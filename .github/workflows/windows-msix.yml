@@ -1,0 +1,35 @@
+name: Windows MSIX Package
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-msix:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Build Windows MSIX and Store upload package
+        run: npm run build:windows
+      - name: Upload Windows package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: QScans-Windows-MSIX
+          path: |
+            release/*.msixupload
+            release/*.msix
+          if-no-files-found: error
+          retention-days: 30
