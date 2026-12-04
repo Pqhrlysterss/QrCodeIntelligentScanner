@@ -1,17 +1,55 @@
 const { app, BrowserWindow, shell } = require("electron");
-const path = require("node:path");
+
+const APP_URL = "https://www.qscans.top";
+const APP_HOSTS = new Set(["www.qscans.top", "qscans.top"]);
+
+function isAppUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && APP_HOSTS.has(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1440, height: 920, minWidth: 900, minHeight: 650,
+    width: 1440,
+    height: 920,
+    minWidth: 900,
+    minHeight: 650,
     title: "QScans — Intelligent Workspace",
     backgroundColor: "#0b1220",
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    autoHideMenuBar: true,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
   });
-  win.loadFile(path.join(__dirname, "../dist/index.html"));
+
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("https://") || url.startsWith("http://")) shell.openExternal(url);
+    if (url.startsWith("https://")) shell.openExternal(url);
     return { action: "deny" };
   });
+
+  win.webContents.on("will-navigate", (event, url) => {
+    if (!isAppUrl(url)) {
+      event.preventDefault();
+      if (url.startsWith("https://")) shell.openExternal(url);
+    }
+  });
+
+  win.loadURL(APP_URL);
 }
-app.whenReady().then(() => { createWindow(); app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); }); });
-app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
+
+app.whenReady().then(() => {
+  createWindow();
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});
