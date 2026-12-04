@@ -12,7 +12,7 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "start:desktop": "electron .",
-    "build:windows": "npm run build && electron-builder --win msix --x64"
+    "build:windows": "npm run build && electron-builder --win appx --x64"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
