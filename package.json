@@ -30,18 +30,34 @@
   },
   "build": {
     "appId": "QScans.IntelligentScanner",
-    "directories": { "output": "release" },
-    "files": ["dist/**/*", "electron/**/*", "package.json"],
-    "win": { "target": [{ "target": "msix", "arch": ["x64"] }] },
-    "msix": {
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "appx",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "appx": {
       "applicationId": "QScans",
       "identityName": "QhrlysterssPsalms.QrCodeIntelligentScanner",
       "publisher": "CN=B018550A-FE61-49E6-AE0C-B3B66ADA8E24",
       "publisherDisplayName": "Qhrlysterss Psalms",
       "displayName": "QScans — Intelligent Workspace",
-      "languages": ["en-US"],
-      "minVersion": "10.0.17763.0",
-      "createMsixupload": true
+      "languages": [
+        "en-US"
+      ],
+      "minVersion": "10.0.17763.0"
     }
   }
 }
