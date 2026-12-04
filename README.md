@@ -1,0 +1,2 @@
+# QrCodeIntelligentScanner
+Qr Technology services
