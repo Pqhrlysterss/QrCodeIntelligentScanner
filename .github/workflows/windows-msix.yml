@@ -3,6 +3,12 @@ name: Windows MSIX Package
 on:
   push:
     branches: [main]
+    paths:
+      - "electron/**"
+      - "package.json"
+      - "src/**"
+      - "index.html"
+      - ".github/workflows/windows-msix.yml"
   workflow_dispatch:
 
 permissions:
@@ -10,35 +16,38 @@ permissions:
 
 jobs:
   build-msix:
+    name: Build QScans Windows package
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: package.json
+
       - name: Install dependencies
-        run: npm install
-      - name: Build Windows MSIX and Store upload package
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows APPX package
         run: npm run build:windows
-      - name: Create Microsoft Store upload bundle
+
+      - name: Verify package output
         shell: pwsh
         run: |
           $package = Get-ChildItem -Path release -Filter *.appx -File | Select-Object -First 1
-          if (-not $package) { throw "No APPX package was produced in release/" }
-          $upload = Join-Path $package.DirectoryName ($package.BaseName + ".appxupload")
-          if (Test-Path $upload) { Remove-Item $upload -Force }
-          Compress-Archive -LiteralPath $package.FullName -DestinationPath $upload -CompressionLevel Optimal
-          Write-Host "Created Store upload bundle: $upload"
-      - name: Upload Windows package artifacts
+          if (-not $package) { throw "No APPX package was produced in release/." }
+          Write-Host "Package: $($package.FullName)"
+          Write-Host "Size: $([math]::Round($package.Length / 1MB, 2)) MB"
+
+      - name: Upload Microsoft Store package
         uses: actions/upload-artifact@v4
         with:
-          name: QScans-Windows-MSIX
-          path: |
-            release/*.msixupload
-            release/*.msix
-            release/*.appx
+          name: QScans-Windows-APPX
+          path: release/*.appx
           if-no-files-found: error
           retention-days: 30
