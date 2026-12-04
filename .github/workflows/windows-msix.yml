@@ -23,6 +23,15 @@ jobs:
         run: npm install
       - name: Build Windows MSIX and Store upload package
         run: npm run build:windows
+      - name: Create Microsoft Store upload bundle
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem -Path release -Filter *.appx -File | Select-Object -First 1
+          if (-not $package) { throw "No APPX package was produced in release/" }
+          $upload = Join-Path $package.DirectoryName ($package.BaseName + ".appxupload")
+          if (Test-Path $upload) { Remove-Item $upload -Force }
+          Compress-Archive -LiteralPath $package.FullName -DestinationPath $upload -CompressionLevel Optimal
+          Write-Host "Created Store upload bundle: $upload"
       - name: Upload Windows package artifacts
         uses: actions/upload-artifact@v4
         with:
