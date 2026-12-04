@@ -46,3 +46,6 @@ A successful workflow run and a real artifact are required before uploading to P
 - Connect authentication and database APIs through server-side endpoints with authorization checks.
 - Validate file uploads, apply size/type limits, and use private storage for user documents.
 - Test the Windows package on a clean Windows machine and verify the Store package identity before submission.
+
+
+Windows packaging workflow: npm dependency caching is intentionally disabled until a lockfile is committed.
