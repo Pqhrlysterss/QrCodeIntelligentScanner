@@ -1,12 +1,16 @@
 {
   "name": "qscans-intelligent-scanner",
+  "productName": "QScans — Intelligent Workspace",
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "start:desktop": "electron .",
+    "build:windows": "npm run build && electron-builder --win msix --x64"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
@@ -18,5 +22,25 @@
     "qrcode": "latest",
     "jsbarcode": "latest"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "QScans.IntelligentScanner",
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "electron/**/*", "package.json"],
+    "win": { "target": [{ "target": "msix", "arch": ["x64"] }] },
+    "msix": {
+      "applicationId": "QScans",
+      "identityName": "QhrlysterssPsalms.QrCodeIntelligentScanner",
+      "publisher": "CN=B018550A-FE61-49E6-AE0C-B3B66ADA8E24",
+      "publisherDisplayName": "Qhrlysterss Psalms",
+      "displayName": "QScans — Intelligent Workspace",
+      "languages": ["en-US"],
+      "minVersion": "10.0.17763.0",
+      "createMsixupload": true
+    },
+    "toolsets": { "winCodeSign": "1.1.0" }
+  }
 }
