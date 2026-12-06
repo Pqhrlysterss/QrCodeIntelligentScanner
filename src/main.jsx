@@ -158,7 +158,7 @@ function App() {
   const sections = [
     {name:"Workspace",items:[["Overview",LayoutDashboard],["Business Workspaces",Building2],["Template Library",Sparkles],["Account History",FileText],["QR & Barcode Studio",QrCode],["Smart Scanner",ScanLine],["Document Scanner",ScanLine],["Scan History",FileText],["Documents",FileText],["Office Suite",FileText],["Word Studio",FileText],["PDF Studio",FileText],["Document Studio",FileText],["Spreadsheet Studio",FileText],["Slide Studio",FileText],["Creative Studio",Sparkles],["Vecta Studio",Sparkles],["Passport Photo Creator",ImageIcon],["Sound Detector",ScanLine]]},
     {name:"Business",items:[["Business Services",LayoutDashboard],["Service Requests",FileText],["Domains & Email",Link2],["Virtual Numbers",Mail],["Global Virtual Office",LayoutDashboard],["Virtual Office Plan",Crown],["Virtual Office Marketplace",LayoutDashboard],["Submit Office Documents",FileText],["Plans & Billing",Crown],["Public Compliance Centre",ShieldCheck]]},
-    {name:"Information",items:[["Compliance",ShieldCheck],["About Us",FileText],["FAQ",FileText],["Terms of Service",FileText],["Refund Policy",FileText],["Privacy Policy",ShieldCheck],["Copyright & Trademark",ShieldCheck],["Contact Us",Mail]]},
+    {name:"Information",items:[["Compliance",ShieldCheck],["About Us",FileText],["FAQ",FileText],["Terms of Service",FileText],["Refund Policy",FileText],["Privacy Policy",ShieldCheck],["Copyright & Trademark",ShieldCheck],["Data Subject Rights",ShieldCheck],["Contact Us",Mail],["Install App",Download],["Qizmoney",CreditCard]]},
     {name:"Management",items:[["Admin & Security",ShieldCheck],["Settings",Settings]]}
   ];
   const makeQr = async () => {
