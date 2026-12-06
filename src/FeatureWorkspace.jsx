@@ -12,7 +12,7 @@ function Panel({title,description,children,action}) {
 }
 function Field({label,...props}) { return <label className="feature-field"><span>{label}</span><input {...props}/></label>; }
 function TextArea({label,...props}) { return <label className="feature-field"><span>{label}</span><textarea {...props}/></label>; }
-function DownloadBlob({blob,name}) { const url=URL.createObjectURL(blob); const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
+function DownloadBlob(blobOrOptions,name) { const blob=blobOrOptions?.blob??blobOrOptions; const filename=blobOrOptions?.name??name??"qscans-download"; if(!blob)return; const url=URL.createObjectURL(blob); const a=document.createElement("a");a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
 
 export default function FeatureWorkspace({active,supabase,user,setActive,legacyRole="Free"}) {
   const [payload,setPayload]=useState("https://www.qscans.top");
