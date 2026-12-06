@@ -12,6 +12,7 @@ const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supa
 
 function App() {
   const [session, setSession] = useState(null);
+  const [legacyRole, setLegacyRole] = useState("Free");
   const [authReady, setAuthReady] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authEmail, setAuthEmail] = useState("");
@@ -25,10 +26,26 @@ function App() {
     return () => subscription.unsubscribe();
   }, []);
   useEffect(() => {
-    if (!session?.user || !supabase) return;
-    const displayName = session.user.user_metadata?.full_name || session.user.email?.split("@")[0] || "QScans user";
-    supabase.from("qscans_profiles").upsert({ user_id: session.user.id, display_name: displayName }, { onConflict: "user_id" })
-      .then(({ error }) => { if (error) console.error("QScans profile sync failed", error); });
+    if (!session?.user || !supabase) { setLegacyRole("Free"); return; }
+    let cancelled = false;
+    const syncAccount = async () => {
+      const email = session.user.email || "";
+      const { data: legacy, error: legacyError } = await supabase
+        .from("qscans_legacy_users")
+        .select("display_name, legacy_role")
+        .maybeSingle();
+      if (legacyError) console.warn("Legacy QScans account lookup failed", legacyError);
+      const role = legacy?.legacy_role || "Free";
+      const displayName = legacy?.display_name || session.user.user_metadata?.full_name || email.split("@")[0] || "QScans user";
+      if (!cancelled) setLegacyRole(role);
+      const { error } = await supabase.from("qscans_profiles").upsert(
+        { user_id: session.user.id, display_name: displayName, legacy_role: role },
+        { onConflict: "user_id" }
+      );
+      if (error) console.error("QScans profile sync failed", error);
+    };
+    syncAccount();
+    return () => { cancelled = true; };
   }, [session]);
   const handleAuth = async (event) => {
     event.preventDefault(); setAuthError(""); setAuthBusy(true);
@@ -80,13 +97,13 @@ function App() {
   return <div className="app-shell">
     <aside className={"sidebar "+(mobileNav?"show":"")}>
       <div className="brand"><div className="brand-mark"><QrCode size={23}/></div><div><b>QScans</b><small>INTELLIGENT WORKSPACE</small></div><button className="close-nav" onClick={()=>setMobileNav(false)}>×</button></div>
-      <div className="workspace"><div className="avatar">Q</div><div><b>Personal workspace</b><small>Free workspace</small></div><span>⌄</span></div>
+      <div className="workspace"><div className="avatar">Q</div><div><b>Personal workspace</b><small>{legacyRole} workspace</small></div><span>⌄</span></div>
       {sections.map(section=><div className="nav-section" key={section.name}><small className="nav-label">{section.name}</small>{section.items.map(([name,Icon])=><button key={name} className={"nav-item "+(active===name?"selected":"")} onClick={()=>{setActive(name);setMobileNav(false)}}><Icon size={17}/><span>{name}</span>{name==="Plans & Billing"&&<Crown size={14} className="nav-crown"/>}</button>)}</div>)}
-      <div className="sidebar-bottom"><div className="upgrade"><div className="upgrade-icon"><Sparkles size={17}/></div><b>Unlock the full workspace</b><p>Go Premium for an ad-free experience and advanced tools.</p><button onClick={()=>setActive("Plans & Billing")}>Explore plans <ArrowUpRight size={14}/></button></div><div className="profile"><div className="avatar">QP</div><div><b>QScans user</b><small>Free plan</small></div><Settings size={16}/></div></div>
+      <div className="sidebar-bottom"><div className="upgrade"><div className="upgrade-icon"><Sparkles size={17}/></div><b>Unlock the full workspace</b><p>Go Premium for an ad-free experience and advanced tools.</p><button onClick={()=>setActive("Plans & Billing")}>Explore plans <ArrowUpRight size={14}/></button></div><div className="profile"><div className="avatar">QP</div><div><b>{session.user.email}</b><small>{legacyRole} plan</small></div><Settings size={16}/></div></div>
     </aside>
     {mobileNav&&<button className="scrim" onClick={()=>setMobileNav(false)} aria-label="Close navigation"/>}
     <main className="main">
-      <header className="topbar"><button className="menu-btn" onClick={()=>setMobileNav(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div><div className="top-actions"><div className="search"><Search size={15}/><span>Search tools...</span><kbd>⌘ K</kbd></div><span className="status-dot"/> <span className="plan-pill">FREE PLAN</span><button className="logout-btn" onClick={signOut}><LogOut size={14}/> Sign out</button><div className="avatar small-avatar">{(session.user.email||"Q").slice(0,1).toUpperCase()}</div></div></header>
+      <header className="topbar"><button className="menu-btn" onClick={()=>setMobileNav(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div><div className="top-actions"><div className="search"><Search size={15}/><span>Search tools...</span><kbd>⌘ K</kbd></div><span className="status-dot"/> <span className="plan-pill">{legacyRole.toUpperCase()} PLAN</span><button className="logout-btn" onClick={signOut}><LogOut size={14}/> Sign out</button><div className="avatar small-avatar">{(session.user.email||"Q").slice(0,1).toUpperCase()}</div></div></header>
       <section className="content">
         <div className="welcome-row"><div><div className="eyebrow">YOUR DIGITAL WORKSPACE</div><h1>{active==="QR & Barcode Studio"?"Create. Scan. Organise.":active}</h1><p className="subtitle">One intelligent workspace for QR codes, barcodes and your documents.</p></div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-code"><QrCode size={60}/></div><Sparkles className="art-spark" size={22}/></div></div>
         {active==="QR & Barcode Studio" ? <><div className="stats"><div className="stat-card"><span className="stat-icon purple"><QrCode/></span><div><small>QR & BARCODE STUDIO</small><b>Ready to create</b><em>Fast code generation</em></div></div><div className="stat-card"><span className="stat-icon blue"><ScanLine/></span><div><small>DAILY SCAN ALLOWANCE</small><b>5 free scans</b><em>Resets every day</em></div></div><div className="stat-card"><span className="stat-icon green"><ShieldCheck/></span><div><small>WORKSPACE SECURITY</small><b>Protected session</b><em>Secure app interface</em></div></div></div>
