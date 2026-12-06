@@ -22,7 +22,8 @@
     "react-dom": "latest",
     "lucide-react": "latest",
     "qrcode": "latest",
-    "jsbarcode": "latest"
+    "jsbarcode": "latest",
+    "@supabase/supabase-js": "2.57.4"
   },
   "devDependencies": {
     "electron": "latest",
