@@ -118,6 +118,16 @@ function App() {
   const [notice, setNotice] = useState("Create a QR code or barcode from a link, text or identifier.");
   const [fileName, setFileName] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  const [editorText, setEditorText] = useState("");
+  const downloadEditorText = () => {
+    const blob = new Blob([editorText], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "qscans-document.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   const saveCode = async (symbology) => {
     if (!session?.user || !supabase) return;
     const { error } = await supabase.from("qscans_qr_codes").insert({ user_id: session.user.id, name: label, content_type: "text", content: value, symbology });
