@@ -197,3 +197,16 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .office-notice{padding:11px 14px;border-radius:9px;background:#eef8f2;color:#277b53;font-size:11px}
 .office-module-links{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:700px){.office-hero{padding:17px}.office-hero h1{font-size:21px}.office-paper{padding:12px}.office-word-page{min-height:480px;padding:25px 18px;font-size:13px}.office-slide-layout{grid-template-columns:1fr}.office-slide-list{flex-direction:row;overflow-x:auto}.office-slide-list button{min-width:105px}}
+
+/* Professional information, compliance and service request pages */
+.feature-detail-list{display:flex;flex-direction:column;gap:0}
+.feature-request-form{display:flex;flex-direction:column;gap:12px}
+.feature-request-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.feature-request-grid .feature-field{min-width:0;margin:0}
+.feature-request-form .feature-field{margin:0}
+.feature-request-form textarea{min-height:115px;resize:vertical}
+.feature-request-form button:disabled{opacity:.45;cursor:not-allowed}
+.feature-detail-list .feature-list-row{padding:16px 2px}
+.feature-detail-list .feature-list-row b{font-size:13px;color:#273650}
+.feature-detail-list .feature-list-row p{font-size:12px;line-height:1.7;color:#64728a}
+@media(max-width:760px){.feature-request-grid{grid-template-columns:1fr}}
