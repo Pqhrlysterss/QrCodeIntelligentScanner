@@ -57,6 +57,7 @@ export default function SmartScanner({ supabase, user }) {
     return () => {
       stopped = true;
       if (timer) window.clearTimeout(timer);
+      stream.getTracks().forEach(track => track.stop());
     };
   }, [stream, supabase, user]);
 
