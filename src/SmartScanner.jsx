@@ -6,6 +6,7 @@ export default function SmartScanner({ supabase, user }) {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [manual, setManual] = useState("");
+  const [imageBusy, setImageBusy] = useState(false);
   const videoRef = useRef(null);
 
   useEffect(() => {
@@ -75,6 +76,40 @@ export default function SmartScanner({ supabase, user }) {
     if (stream) stream.getTracks().forEach(track => track.stop());
     setStream(null);
   };
+  const scanImage = async event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setError("Choose an image file."); return; }
+    if (!("BarcodeDetector" in window) || !window.createImageBitmap) {
+      setError("Image scanning is not supported in this browser. Try a recent version of Chrome or Edge.");
+      return;
+    }
+    setImageBusy(true);
+    setError("");
+    try {
+      const bitmap = await window.createImageBitmap(file);
+      try {
+        const detector = new window.BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "pdf417", "data_matrix", "aztec"] });
+        const codes = await detector.detect(bitmap);
+        if (!codes.length || !codes[0].rawValue) {
+          setError("No supported QR code or barcode was found in this image.");
+        } else {
+          const value = codes[0].rawValue;
+          setResult(value);
+          if (supabase && user) {
+            const { error: saveError } = await supabase.from("qscans_scan_events").insert({
+              user_id: user.id, event_type: "image_scan", source: "uploaded_image",
+              metadata: { value, format: codes[0].format || "unknown", file_name: file.name }
+            });
+            if (saveError) setError("Code detected, but its scan history could not be saved: " + saveError.message);
+          }
+        }
+      } finally { bitmap.close(); }
+    } catch (e) {
+      setError("Could not scan this image: " + (e.message || "unsupported image format"));
+    } finally { setImageBusy(false); }
+  };
   const saveManual = async () => {
     const value = manual.trim();
     if (!value) return;
@@ -97,6 +132,7 @@ export default function SmartScanner({ supabase, user }) {
     </div>
     {error && <div className="auth-message">{error}</div>}
     {result && <div className="scan-result"><b>Scanned content</b><p>{result}</p><button className="secondary-btn" onClick={() => navigator.clipboard?.writeText(result)}><Copy size={14}/> Copy result</button></div>}
+    <div className="document-upload"><label className="upload-btn"><input type="file" accept="image/*" onChange={scanImage} disabled={imageBusy}/><span><Camera size={16}/>{imageBusy ? "Scanning image…" : "Scan a QR/barcode image"}</span></label><small>Choose a photo or screenshot containing a code.</small></div>
     <div className="manual-scan"><label className="field-label">ENTER OR PASTE A CODE MANUALLY</label><div className="input-wrap"><Type size={17}/><input value={manual} onChange={e => setManual(e.target.value)} placeholder="Scanned text or URL"/></div><button className="primary-btn" onClick={saveManual}>Save scan result</button></div>
   </div>;
 }
