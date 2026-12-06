@@ -7,6 +7,7 @@ import { LayoutDashboard, QrCode, ScanLine, FileText, Sparkles, ShieldCheck, Set
 import "./style.css";
 import SmartScanner from "./SmartScanner.jsx";
 import DocumentManager from "./DocumentManager.jsx";
+import FeatureWorkspace from "./FeatureWorkspace.jsx";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -241,7 +242,7 @@ function App() {
             </div>
           </div>
           <p className="history-footnote">Imported history is read-only. Payment records do not activate subscriptions; only verified payment-provider events can do that.</p>
-        </div> : <div className="panel placeholder-panel"><div className="placeholder-icon"><ActiveIcon size={30}/></div><h2>{active}</h2><p>This workspace module is scaffolded in the app shell. Its production features require their respective backend services and integrations to be configured.</p><button className="secondary-btn" onClick={()=>setActive("Account History")}>Open account history</button></div>}
+        </div> : <FeatureWorkspace active={active} supabase={supabase} user={session.user} setActive={setActive} legacyRole={legacyRole}/>}
         <footer><span>© 2026 QScans. All rights reserved.</span><span>Privacy · Terms · Copyright & Trademark</span></footer>
       </section>
     </main>
