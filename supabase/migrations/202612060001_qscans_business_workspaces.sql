@@ -43,3 +43,7 @@ drop policy if exists "workspace members read projects" on public.qscans_project
 create policy "workspace members read projects" on public.qscans_projects for select to authenticated using(exists(select 1 from public.qscans_workspaces w where w.id=workspace_id and w.owner_id=auth.uid()));
 drop policy if exists "workspace owners create projects" on public.qscans_projects;
 create policy "workspace owners create projects" on public.qscans_projects for insert to authenticated with check(created_by=auth.uid() and exists(select 1 from public.qscans_workspaces w where w.id=workspace_id and w.owner_id=auth.uid()));
+
+GRANT SELECT, INSERT, UPDATE ON public.qscans_workspaces TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.qscans_workspace_members TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.qscans_projects TO authenticated;
