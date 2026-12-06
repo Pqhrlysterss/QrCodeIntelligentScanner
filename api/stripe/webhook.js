@@ -1,0 +1,125 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export const config = { api: { bodyParser: false } };
+
+function send(res, status, body) {
+  res.status(status).setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify(body));
+}
+
+async function rawBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  return Buffer.concat(chunks);
+}
+
+function verifySignature(raw, header, secret) {
+  if (!header || !secret) return false;
+  const parts = header.split(",").map(x => x.split("="));
+  const timestamp = parts.find(x => x[0] === "t")?.[1];
+  const signatures = parts.filter(x => x[0] === "v1").map(x => x[1]);
+  if (!timestamp || !signatures.length || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+  const expected = createHmac("sha256", secret).update(timestamp + "." + raw.toString("utf8")).digest("hex");
+  const expectedBuffer = Buffer.from(expected, "hex");
+  return signatures.some(value => {
+    try {
+      const supplied = Buffer.from(value, "hex");
+      return supplied.length === expectedBuffer.length && timingSafeEqual(supplied, expectedBuffer);
+    } catch { return false; }
+  });
+}
+
+async function stripeGet(path, secret) {
+  const response = await fetch("https://api.stripe.com/v1/" + path, { headers: { Authorization: "Bearer " + secret } });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data?.error?.message || "Stripe subscription lookup failed.");
+  return data;
+}
+
+async function upsertSubscription(subscription, secret, supabaseUrl, serviceKey, overrideStatus) {
+  const userId = subscription.metadata?.qscans_user_id;
+  if (!userId) throw new Error("Subscription is missing its QScans user metadata.");
+  const firstItem = subscription.items?.data?.[0];
+  const row = {
+    user_id: userId,
+    provider: "stripe",
+    provider_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id,
+    provider_subscription_id: subscription.id,
+    product_id: typeof firstItem?.price?.product === "string" ? firstItem.price.product : firstItem?.price?.product?.id,
+    plan_code: subscription.metadata?.plan_code || "premium",
+    status: overrideStatus || subscription.status || "inactive",
+    current_period_start: subscription.current_period_start ? new Date(subscription.current_period_start * 1000).toISOString() : null,
+    current_period_end: subscription.current_period_end ? new Date(subscription.current_period_end * 1000).toISOString() : null,
+    cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
+    updated_at: new Date().toISOString()
+  };
+  const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/rest/v1/qscans_subscriptions?on_conflict=provider_subscription_id", {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: "Bearer " + serviceKey,
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=minimal"
+    },
+    body: JSON.stringify(row)
+  });
+  if (!response.ok) throw new Error("Supabase subscription update failed: " + await response.text());
+}
+
+async function recordEvent(event, userId, supabaseUrl, serviceKey) {
+  const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/rest/v1/qscans_payment_events?on_conflict=provider_event_id", {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: "Bearer " + serviceKey,
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=minimal"
+    },
+    body: JSON.stringify({
+      provider: "stripe",
+      provider_event_id: event.id,
+      event_type: event.type,
+      user_id: userId || null,
+      payload: { object_id: event.data?.object?.id || null, livemode: event.livemode },
+      processed_at: new Date().toISOString()
+    })
+  });
+  if (!response.ok) throw new Error("Supabase payment event log failed: " + await response.text());
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
+  const secret = process.env.STRIPE_SECRET_KEY;
+  const signingSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret || !signingSecret || !supabaseUrl || !serviceKey) {
+    return send(res, 503, { error: "Stripe webhook is missing server configuration." });
+  }
+  try {
+    const raw = await rawBody(req);
+    if (!verifySignature(raw, req.headers["stripe-signature"], signingSecret)) return send(res, 400, { error: "Invalid Stripe webhook signature." });
+    const event = JSON.parse(raw.toString("utf8"));
+    const object = event.data?.object || {};
+    let subscription = null;
+    let userId = object.metadata?.qscans_user_id || null;
+    if (event.type === "checkout.session.completed" && object.mode === "subscription" && object.subscription) {
+      subscription = await stripeGet("subscriptions/" + object.subscription, secret);
+      userId = subscription.metadata?.qscans_user_id || userId;
+    } else if (event.type.startsWith("customer.subscription.") && object.id) {
+      subscription = object;
+      userId = subscription.metadata?.qscans_user_id || userId;
+    } else if ((event.type === "invoice.paid" || event.type === "invoice.payment_failed") && object.subscription) {
+      subscription = await stripeGet("subscriptions/" + object.subscription, secret);
+      userId = subscription.metadata?.qscans_user_id || userId;
+    }
+    if (subscription) {
+      const statusOverride = event.type === "invoice.payment_failed" ? "past_due" : null;
+      await upsertSubscription(subscription, secret, supabaseUrl, serviceKey, statusOverride);
+    }
+    await recordEvent(event, userId, supabaseUrl, serviceKey);
+    return send(res, 200, { received: true });
+  } catch (error) {
+    return send(res, 500, { error: error.message || "Webhook processing failed." });
+  }
+}
