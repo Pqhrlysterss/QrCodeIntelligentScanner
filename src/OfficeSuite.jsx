@@ -3,9 +3,9 @@ import {Document,Packer,Paragraph,TextRun,HeadingLevel} from "docx";
 import * as XLSX from "xlsx";
 import pptxgen from "pptxgenjs";
 import {PDFDocument,StandardFonts,rgb} from "pdf-lib";
-import {FileText,FileSpreadsheet,Presentation,FilePdf,Download,Upload,Bold,Italic,Underline,AlignLeft,AlignCenter,AlignRight,Plus,Trash2,Calculator,Save} from "lucide-react";
+import {FileText,FileSpreadsheet,Presentation,FileType,Download,Upload,Bold,Italic,Underline,AlignLeft,AlignCenter,AlignRight,Plus,Trash2,Calculator,Save} from "lucide-react";
 
-const tabs=[["Word Studio",FileText],["PDF Studio",FilePdf],["Spreadsheet Studio",FileSpreadsheet],["Slide Studio",Presentation]];
+const tabs=[["Word Studio",FileText],["PDF Studio",FileType],["Spreadsheet Studio",FileSpreadsheet],["Slide Studio",Presentation]];
 const saveBlob=(blob,name)=>{const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);};
 function ToolbarButton({children,onClick,title}){return <button type="button" className="office-tool-button" title={title} onClick={onClick}>{children}</button>;}
 export default function OfficeSuite({initialTab="Word Studio"}) {
