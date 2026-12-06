@@ -313,3 +313,35 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .office-word-page p{font-size:13px;color:#37465d}
 @media(max-width:1050px){.team-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.team-template-grid{grid-template-columns:1fr}.biz-template-thumb{height:180px}.team-selected{align-items:stretch;flex-direction:column}.team-selected .primary-btn{width:100%;justify-content:center}}
+
+
+/* Signup, OAuth and public navigation readability improvements */
+.auth-card{padding:38px}
+.auth-card>p{font-size:13px;line-height:1.75;color:#68768d}
+.auth-card>label{font-size:12px}
+.auth-input input{font-size:13px}
+.auth-submit,.google-submit{height:46px;font-size:13px}
+.auth-switch{font-size:12px}
+.auth-message{font-size:12px;line-height:1.65;padding:12px 14px}
+.public-nav nav{gap:27px}
+.public-nav nav a{font-size:14px;font-weight:600;color:#53627a}
+.public-login,.public-signup{font-size:12px}
+.public-copy>p{font-size:16px;line-height:1.85}
+.public-note{font-size:11px}
+.public-section-heading h2{font-size:30px}
+.public-section-heading p{font-size:14px;line-height:1.7}
+.public-feature-grid article b{font-size:14px}
+.public-feature-grid article p{font-size:12px;line-height:1.8}
+.public-footer{padding:30px 28px;font-size:12px;line-height:1.7;color:#64748b}
+.public-footer button{font-size:12px}
+.content footer{font-size:11px;line-height:1.7;color:#718097}
+.commercial-tabs button,.commercial-legal-grid article>button{font-size:12px}
+.commercial-heading p,.commercial-compliance-intro p,.commercial-rights>p{font-size:13px;line-height:1.75}
+.commercial-legal-grid article>p{font-size:12px;line-height:1.8}
+@media(max-width:620px){
+  .auth-card{padding:28px 22px}
+  .public-nav nav{gap:7px}
+  .public-nav nav a{font-size:12px}
+  .public-copy>p{font-size:14px}
+  .public-footer{padding:22px 18px;font-size:11px;flex-wrap:wrap}
+}
