@@ -47,7 +47,21 @@ function App() {
         .eq("email", email)
         .maybeSingle();
       if (legacyError) console.warn("Legacy QScans account lookup failed", legacyError);
-      const role = legacy?.legacy_role || "Free";
+      const { data: paidRows, error: paidError } = await supabase
+        .from("qscans_subscriptions")
+        .select("plan_code,status,current_period_end")
+        .eq("user_id", session.user.id)
+        .in("status", ["active", "trialing"])
+        .order("current_period_end", { ascending: false })
+        .limit(1);
+      if (paidError) console.warn("QScans billing entitlement lookup failed", paidError);
+      const paidPlan = paidRows?.[0]?.plan_code || "";
+      const legacyPlan = legacy?.legacy_role || "Free";
+      const role = String(legacyPlan).toLowerCase() === "admin"
+        ? "Admin"
+        : paidPlan === "premium" ? "Premium"
+        : paidPlan === "starter" ? "Starter"
+        : legacyPlan;
       const displayName = legacy?.display_name || session.user.user_metadata?.full_name || email.split("@")[0] || "QScans user";
       if (!cancelled) setLegacyRole(role);
       const { error } = await supabase.from("qscans_profiles").upsert(
