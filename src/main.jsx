@@ -152,8 +152,9 @@ function App() {
     else setNotice("Code created and saved securely to your QScans account.");
   };
   const sections = [
-    {name:"Workspace",items:[["Overview",LayoutDashboard],["Account History",FileText],["QR & Barcode Studio",QrCode],["Smart Scanner",ScanLine],["Documents",FileText],["Document Studio",FileText],["Creative Studio",Sparkles]]},
-    {name:"Business",items:[["Virtual Office",LayoutDashboard],["Domains & Email",Link2],["Plans & Billing",Crown]]},
+    {name:"Workspace",items:[["Overview",LayoutDashboard],["Account History",FileText],["QR & Barcode Studio",QrCode],["Smart Scanner",ScanLine],["Document Scanner",ScanLine],["Scan History",FileText],["Documents",FileText],["Document Studio",FileText],["Spreadsheet Studio",FileText],["Slide Studio",FileText],["Creative Studio",Sparkles],["Vecta Studio",Sparkles],["Passport Photo Creator",ImageIcon],["Sound Detector",ScanLine]]},
+    {name:"Business",items:[["Business Services",LayoutDashboard],["Service Requests",FileText],["Domains & Email",Link2],["Virtual Numbers",Mail],["Global Virtual Office",LayoutDashboard],["Virtual Office Plan",Crown],["Virtual Office Marketplace",LayoutDashboard],["Submit Office Documents",FileText],["Plans & Billing",Crown]]},
+    {name:"Information",items:[["Compliance",ShieldCheck],["About Us",FileText],["FAQ",FileText],["Terms of Service",FileText],["Refund Policy",FileText],["Privacy Policy",ShieldCheck],["Copyright & Trademark",ShieldCheck],["Contact Us",Mail]]},
     {name:"Management",items:[["Admin & Security",ShieldCheck],["Settings",Settings]]}
   ];
   const makeQr = async () => {
@@ -184,6 +185,12 @@ function App() {
       <div className="sidebar-bottom"><div className="upgrade"><div className="upgrade-icon"><Sparkles size={17}/></div><b>Unlock the full workspace</b><p>Go Premium for an ad-free experience and advanced tools.</p><button onClick={()=>setActive("Plans & Billing")}>Explore plans <ArrowUpRight size={14}/></button></div><div className="profile"><div className="avatar">QP</div><div><b>{session.user.email}</b><small>{legacyRole} plan</small></div><Settings size={16}/></div></div>
     </aside>
     {mobileNav&&<button className="scrim" onClick={()=>setMobileNav(false)} aria-label="Close navigation"/>}
+    <aside className="pages-rail" aria-label="All QScans pages">
+      <div className="pages-rail-heading"><b>All pages</b><small>{sections.reduce((n,group)=>n+group.items.length,0)} workspace pages</small></div>
+      <div className="pages-rail-scroll">
+        {sections.map(section=><div className="pages-rail-group" key={section.name}><small>{section.name}</small>{section.items.filter(([name])=>name!=="Admin & Security"||legacyRole.toLowerCase()==="admin").map(([name,Icon])=><button key={name} className={active===name?"active":""} onClick={()=>setActive(name)}><Icon size={14}/><span>{name}</span></button>)}</div>)}
+      </div>
+    </aside>
     <main className="main">
       <header className="topbar"><button className="menu-btn" onClick={()=>setMobileNav(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div><div className="top-actions"><div className="search"><Search size={15}/><span>Search tools...</span><kbd>⌘ K</kbd></div><span className="status-dot"/> <span className="plan-pill">{legacyRole.toUpperCase()} PLAN</span><button className="logout-btn" onClick={signOut}><LogOut size={14}/> Sign out</button><div className="avatar small-avatar">{(session.user.email||"Q").slice(0,1).toUpperCase()}</div></div></header>
       <section className="content">
