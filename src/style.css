@@ -63,3 +63,17 @@
 .back-home{color:#8994a5}
 @media(max-width:850px){.public-hero{gap:25px;padding-top:50px}.public-feature-grid{grid-template-columns:repeat(2,1fr)}.public-float{font-size:9px;padding:10px}}
 @media(max-width:620px){.public-nav{height:68px;padding:0 16px}.public-nav nav{gap:8px}.public-nav nav a{display:none}.public-login,.public-signup{height:35px;padding:0 11px;font-size:10px}.public-brand{font-size:19px}.public-brand span{width:36px;height:36px}.public-hero{display:block;padding:52px 22px 40px}.public-copy h1{font-size:48px}.public-copy>p{font-size:13px}.public-visual{min-height:340px;margin-top:20px}.public-preview{width:285px;min-height:320px}.public-preview-code{width:145px;height:145px}.public-preview-code svg{width:95px}.float-a{left:-3px;top:55px}.float-b{right:-3px;bottom:48px}.public-feature-grid{grid-template-columns:1fr}.public-features{padding:50px 18px}.public-section-heading h2{font-size:24px}.public-footer{padding:22px 18px;flex-direction:column;align-items:flex-start}}
+
+.module-panel{padding:22px;display:flex;flex-direction:column;gap:16px}
+.scanner-stage{min-height:300px;border:1px dashed #dce2ee;border-radius:12px;background:#f7f8fc;display:grid;place-items:center;overflow:hidden}
+.scanner-stage video{display:block;width:100%;max-height:440px;object-fit:contain;background:#111827}
+.scan-result{padding:14px;border:1px solid #dfe5ef;border-radius:10px;background:#f8f9fc;overflow-wrap:anywhere}
+.scan-result b{font:800 12px Manrope;color:#26344b}.scan-result p{font-size:12px;line-height:1.6;color:#526078;white-space:pre-wrap}
+.manual-scan{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid #edf0f5}
+.document-upload{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px;background:#f8f9fc;border:1px dashed #dce2ee;border-radius:10px}
+.document-upload small{font-size:10px;color:#8994a5}
+.document-actions{display:flex;gap:7px;flex-wrap:wrap}
+.document-actions .secondary-btn{height:31px;font-size:9px;padding:0 9px}
+.document-editor{width:100%;min-height:430px;resize:vertical;border:1px solid #dfe5ef;border-radius:10px;padding:16px;font:13px/1.7 'DM Sans',sans-serif;color:#26344b;outline:none}
+.document-editor:focus{border-color:#8a7af0;box-shadow:0 0 0 3px #8170f418}
+@media(max-width:650px){.module-panel{padding:15px}.scanner-stage{min-height:220px}.document-upload{align-items:flex-start;flex-direction:column}.document-actions{width:100%}}
