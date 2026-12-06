@@ -1,0 +1,101 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Camera, Copy, StopCircle, Type } from "lucide-react";
+
+export default function SmartScanner({ supabase, user }) {
+  const [stream, setStream] = useState(null);
+  const [result, setResult] = useState("");
+  const [error, setError] = useState("");
+  const [manual, setManual] = useState("");
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    if (!stream || !videoRef.current) return;
+    const video = videoRef.current;
+    video.srcObject = stream;
+    video.play().catch(() => setError("Camera preview could not start. Check browser permissions."));
+    let stopped = false;
+    let timer;
+    const detector = "BarcodeDetector" in window
+      ? new window.BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "pdf417", "data_matrix", "aztec"] })
+      : null;
+    const detect = async () => {
+      if (stopped) return;
+      if (!detector) {
+        setError("Live barcode detection is not supported in this browser. Try Chrome or Edge, or enter the result manually.");
+        return;
+      }
+      if (video.readyState >= 2) {
+        try {
+          const codes = await detector.detect(video);
+          if (codes.length && codes[0].rawValue) {
+            const value = codes[0].rawValue;
+            setResult(value);
+            if (supabase && user) {
+              await supabase.from("qscans_scan_events").insert({
+                user_id: user.id,
+                event_type: "camera_scan",
+                source: "camera",
+                metadata: { value, format: codes[0].format || "unknown" }
+              });
+            }
+            stop();
+            return;
+          }
+        } catch {
+          setError("The camera could not read this code. Adjust the angle or lighting and try again.");
+        }
+      }
+      timer = window.setTimeout(detect, 350);
+    };
+    const stop = () => {
+      stopped = true;
+      if (timer) window.clearTimeout(timer);
+      stream.getTracks().forEach(track => track.stop());
+      setStream(null);
+    };
+    timer = window.setTimeout(detect, 350);
+    return () => {
+      stopped = true;
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [stream, supabase, user]);
+
+  const start = async () => {
+    setError("");
+    setResult("");
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera access requires HTTPS and a supported browser.");
+      setStream(await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }));
+    } catch (e) {
+      setError(e.message || "Camera permission was denied.");
+    }
+  };
+  const stop = () => {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    setStream(null);
+  };
+  const saveManual = async () => {
+    const value = manual.trim();
+    if (!value) return;
+    setResult(value);
+    setError("");
+    if (supabase && user) {
+      const { error: saveError } = await supabase.from("qscans_scan_events").insert({
+        user_id: user.id, event_type: "manual_scan", source: "manual", metadata: { value }
+      });
+      if (saveError) setError("Result shown, but it could not be saved: " + saveError.message);
+    }
+  };
+  return <div className="panel module-panel">
+    <div className="panel-heading"><div><h2>Smart QR & barcode scanner</h2><p>Scan supported QR codes and barcodes with your device camera.</p></div><span className="preview-label">LIVE SCANNER</span></div>
+    <div className="scanner-stage">
+      {stream ? <video ref={videoRef} autoPlay playsInline muted /> : <div className="empty-code"><div><Camera size={48}/></div><b>Camera scanner</b><span>Start the camera and point it at a code</span></div>}
+    </div>
+    <div className="action-row">
+      {!stream ? <button className="primary-btn" onClick={start}><Camera size={16}/> Start camera</button> : <button className="secondary-btn" onClick={stop}><StopCircle size={16}/> Stop camera</button>}
+    </div>
+    {error && <div className="auth-message">{error}</div>}
+    {result && <div className="scan-result"><b>Scanned content</b><p>{result}</p><button className="secondary-btn" onClick={() => navigator.clipboard?.writeText(result)}><Copy size={14}/> Copy result</button></div>}
+    <div className="manual-scan"><label className="field-label">ENTER OR PASTE A CODE MANUALLY</label><div className="input-wrap"><Type size={17}/><input value={manual} onChange={e => setManual(e.target.value)} placeholder="Scanned text or URL"/></div><button className="primary-btn" onClick={saveManual}>Save scan result</button></div>
+  </div>;
+}
