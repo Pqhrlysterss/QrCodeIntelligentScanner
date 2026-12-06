@@ -14,6 +14,7 @@ function App() {
   const [session, setSession] = useState(null);
   const [legacyRole, setLegacyRole] = useState("Free");
   const [legacyHistory, setLegacyHistory] = useState({ scans: [], exports: [], payments: [], requests: [] });
+  const [legacyUsers, setLegacyUsers] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [authReady, setAuthReady] = useState(false);
@@ -57,15 +58,17 @@ function App() {
     const loadLegacyHistory = async () => {
       setHistoryLoading(true);
       setHistoryError("");
-      const [scans, exports, payments, requests] = await Promise.all([
+      const [scans, exports, payments, requests, users] = await Promise.all([
         supabase.from("qscans_legacy_scans").select("id,scan_code,content,scan_type,verdict,domain,risk_notes,source,favorite,notes,scanned_at").order("scanned_at", { ascending: false }).limit(100),
         supabase.from("qscans_legacy_exports").select("id,format,exported_at").order("exported_at", { ascending: false }).limit(100),
         supabase.from("qscans_legacy_payments").select("id,reference,provider,plan,status,amount,currency,payment_created_at").order("payment_created_at", { ascending: false }).limit(100),
-        supabase.from("qscans_legacy_service_requests").select("id,request_reference,customer_name,service_category,status,request_notes,requested_at").order("requested_at", { ascending: false }).limit(100)
+        supabase.from("qscans_legacy_service_requests").select("id,request_reference,customer_name,service_category,status,request_notes,requested_at").order("requested_at", { ascending: false }).limit(100),
+        supabase.from("qscans_legacy_users").select("softr_user_id,email,display_name,legacy_role,softr_status,softr_created_at,last_seen_at").order("email", { ascending: true })
       ]);
       if (cancelled) return;
       setLegacyHistory({ scans: scans.data || [], exports: exports.data || [], payments: payments.data || [], requests: requests.data || [] });
-      const errors = [scans, exports, payments, requests].filter(x => x.error).map(x => x.error.message);
+      setLegacyUsers(users.data || []);
+      const errors = [scans, exports, payments, requests, users].filter(x => x.error).map(x => x.error.message);
       if (errors.length) setHistoryError("Some history could not be loaded: " + errors.join(" · "));
       setHistoryLoading(false);
     };
@@ -136,7 +139,7 @@ function App() {
         <div className="panel preview-panel"><div className="panel-heading"><div><h2>Live preview</h2><p>Your generated code appears here.</p></div><span className="preview-label">PREVIEW</span></div><div className="preview-stage">{qr?<img src={qr} alt="Generated QR code"/>:barcode?<img src={barcode} alt="Generated barcode"/>:<div className="empty-code"><div><QrCode size={52}/></div><b>Your code will appear here</b><span>Enter your content and generate a code</span></div>}</div><div className="preview-footer"><span><ShieldCheck size={15}/> High quality output</span><span>PNG · Ready to save</span></div></div></div>
         <div className="panel import-panel"><div className="import-copy"><span className="import-icon"><ImageIcon/></span><div><h3>Start with a file</h3><p>Choose an image or document. File upload and document conversion will be enabled when storage services are connected.</p>{fileName&&<small className="file-name">{fileName}</small>}</div></div><label className="upload-btn"><input type="file" accept="image/*,.pdf,.doc,.docx,.txt" onChange={onFile}/><span><ImageIcon size={16}/> Choose file</span></label></div>
         </> : (active === "Overview" || active === "Account History") ? <div className="history-dashboard">
-          <div className="history-toolbar"><div><h2>{active === "Overview" ? "Your QScans activity" : "Imported account history"}</h2><p>Legacy records transferred from Softr and now read from your Supabase account.</p></div><button className="secondary-btn" onClick={async()=>{setHistoryLoading(true);const [s,e,p,r]=await Promise.all([supabase.from("qscans_legacy_scans").select("id,scan_code,content,scan_type,verdict,domain,risk_notes,source,favorite,notes,scanned_at").order("scanned_at",{ascending:false}).limit(100),supabase.from("qscans_legacy_exports").select("id,format,exported_at").order("exported_at",{ascending:false}).limit(100),supabase.from("qscans_legacy_payments").select("id,reference,provider,plan,status,amount,currency,payment_created_at").order("payment_created_at",{ascending:false}).limit(100),supabase.from("qscans_legacy_service_requests").select("id,request_reference,customer_name,service_category,status,request_notes,requested_at").order("requested_at",{ascending:false}).limit(100)]);setLegacyHistory({scans:s.data||[],exports:e.data||[],payments:p.data||[],requests:r.data||[]});const errs=[s,e,p,r].filter(x=>x.error).map(x=>x.error.message);setHistoryError(errs.join(" · "));setHistoryLoading(false);}}>↻ Refresh history</button></div>
+          <div className="history-toolbar"><div><h2>{active === "Overview" ? "Your QScans activity" : "Imported account history"}</h2><p>Legacy records transferred from Softr and now read from your Supabase account.</p></div><button className="secondary-btn" onClick={async()=>{setHistoryLoading(true);const [s,e,p,r,u]=await Promise.all([supabase.from("qscans_legacy_scans").select("id,scan_code,content,scan_type,verdict,domain,risk_notes,source,favorite,notes,scanned_at").order("scanned_at",{ascending:false}).limit(100),supabase.from("qscans_legacy_exports").select("id,format,exported_at").order("exported_at",{ascending:false}).limit(100),supabase.from("qscans_legacy_payments").select("id,reference,provider,plan,status,amount,currency,payment_created_at").order("payment_created_at",{ascending:false}).limit(100),supabase.from("qscans_legacy_service_requests").select("id,request_reference,customer_name,service_category,status,request_notes,requested_at").order("requested_at",{ascending:false}).limit(100),supabase.from("qscans_legacy_users").select("softr_user_id,email,display_name,legacy_role,softr_status,softr_created_at,last_seen_at").order("email",{ascending:true})]);setLegacyHistory({scans:s.data||[],exports:e.data||[],payments:p.data||[],requests:r.data||[]});setLegacyUsers(u.data||[]);const errs=[s,e,p,r,u].filter(x=>x.error).map(x=>x.error.message);setHistoryError(errs.join(" · "));setHistoryLoading(false);}}>↻ Refresh history</button></div>
           {historyError && <div className="history-error">{historyError}</div>}
           {historyLoading && <div className="history-loading">Loading your migrated records…</div>}
           <div className="history-stats">
@@ -144,6 +147,9 @@ function App() {
             <div className="history-stat"><span>EXPORT HISTORY</span><b>{legacyHistory.exports.length}</b><small>Saved export records</small></div>
             <div className="history-stat"><span>PAYMENT HISTORY</span><b>{legacyHistory.payments.length}</b><small>All recorded attempts</small></div>
             <div className="history-stat"><span>SERVICE REQUESTS</span><b>{legacyHistory.requests.length}</b><small>Submitted requests</small></div>
+          </div>
+          <div className="panel history-panel users-history-panel"><div className="panel-heading"><div><h2>Imported users & access roles</h2><p>Verified legacy account emails and their previous QScans roles.</p></div><span className="preview-label">{legacyUsers.length} ACCOUNTS</span></div>
+            {legacyUsers.length ? <div className="history-list">{legacyUsers.map(user=><div className="history-row" key={user.softr_user_id}><div className="history-row-main"><b>{user.display_name || user.email}</b><span>{user.email}</span><small>{user.softr_status || "Legacy account"} · Created {user.softr_created_at ? new Date(user.softr_created_at).toLocaleDateString() : "date unavailable"}</small></div><span className={"history-status "+(String(user.legacy_role||"Free").toLowerCase()==="admin"?"admin-role":"neutral")}>{user.legacy_role || "Free"}</span></div>)}</div> : <div className="history-empty">No legacy account is linked to this sign-in email.</div>}
           </div>
           <div className="history-columns">
             <div className="panel history-panel"><div className="panel-heading"><div><h2>Recent scans</h2><p>Saved scan results from your Softr account.</p></div><span className="preview-label">{legacyHistory.scans.length} RECORDS</span></div>
