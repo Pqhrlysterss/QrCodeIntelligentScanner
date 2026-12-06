@@ -166,3 +166,34 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 @media(max-width:760px){.feature-hero{padding:19px}.feature-hero h1{font-size:21px}.feature-panel{padding:16px}.feature-info-grid{grid-template-columns:1fr}.feature-panel-head{align-items:flex-start;flex-direction:column}}
 
 .feature-art-canvas{display:block;width:100%;height:auto;min-height:260px;border:1px solid #e0e5ef;border-radius:10px;background-color:#fff;touch-action:none;cursor:crosshair}
+
+/* QScans Office Suite: Word, PDF, Excel-style sheets and PowerPoint */
+.office-suite{display:flex;flex-direction:column;gap:16px;min-width:0}
+.office-hero{display:flex;align-items:center;justify-content:space-between;padding:23px 27px;border:1px solid #e5e9f3;border-radius:16px;background:linear-gradient(120deg,#fff,#f1f4ff)}
+.office-hero h1{margin:7px 0;color:#1c2942;font-size:26px}.office-hero p{margin:0;color:#78859a;font-size:12px}
+.office-brand-mark{display:grid;place-items:center;width:62px;height:62px;border-radius:17px;background:#e7eaff;color:#445bc3;font-size:32px;font-weight:900}
+.office-tabs{display:flex;gap:7px;overflow-x:auto;padding:4px 0 9px;scrollbar-width:thin}
+.office-tabs button,.office-module-links button{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:10px 14px;border:1px solid #e5e9f1;border-radius:9px;background:#fff;color:#65728a;font-size:11px;font-weight:700;cursor:pointer}
+.office-tabs button.active{background:#263b70;border-color:#263b70;color:#fff}
+.office-paper{min-width:0;padding:19px;border:1px solid #e5e9f1;border-radius:14px;background:#fff;box-shadow:0 4px 16px #23304c08}
+.office-doc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.office-doc-head>input{flex:1;min-width:180px;max-width:440px;padding:10px 12px;border:1px solid #e1e6ef;border-radius:8px;font-size:13px;font-weight:700;color:#293750}
+.office-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.office-tool-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;border:1px solid #dfe5ee;border-radius:8px;background:#fff;color:#52617a;font-size:11px;font-weight:700;cursor:pointer}
+.import-office{position:relative;overflow:hidden}.import-office input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.office-toolbar{display:flex;gap:5px;flex-wrap:wrap;padding:9px;border:1px solid #e5e9f1;border-bottom:0;border-radius:9px 9px 0 0;background:#f7f8fb}
+.office-tool-button:hover{background:#f0efff;color:#5f50c7}
+.office-word-page{min-height:570px;max-width:900px;margin:0 auto;padding:55px 64px;border:1px solid #e6e9ef;background:#fff;color:#202b3f;font:15px/1.8 Arial,sans-serif;outline:none;overflow-wrap:anywhere}
+.office-word-page:focus{border-color:#b8b0f1}.office-word-page h1{font-size:28px}.office-word-page h2{font-size:22px}
+.office-hint{margin:12px 2px 0;color:#8590a2;font-size:10px;line-height:1.65}
+.office-field{display:flex;flex-direction:column;gap:8px;color:#4c5970;font-size:11px;font-weight:700}.office-field textarea,.office-slide-edit textarea{width:100%;padding:13px;border:1px solid #e1e6ef;border-radius:9px;color:#27344b;font:13px/1.7 'DM Sans',sans-serif;resize:vertical}
+.office-sheet-wrap{max-width:100%;overflow:auto;margin:12px 0;border:1px solid #e3e8f0;border-radius:9px}
+.office-sheet{width:100%;min-width:620px;border-collapse:collapse}.office-sheet th{width:36px;background:#f5f6fa;color:#8994a5;font-size:10px}.office-sheet td{min-width:135px;position:relative;border:1px solid #e9edf3;padding:0}
+.office-sheet td input{width:100%;padding:10px 8px;border:0;outline:0;color:#2d3b52;font-size:11px}.office-sheet td input:focus{box-shadow:inset 0 0 0 2px #7c70d7}
+.office-sheet td small{display:block;padding:0 8px 4px;color:#318267;font-size:9px}
+.office-slide-layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:15px}
+.office-slide-list{display:flex;flex-direction:column;gap:7px}.office-slide-list button{padding:11px;text-align:left;border:1px solid #e3e8f0;border-radius:8px;background:#fff;color:#56647a;font-size:11px}.office-slide-list button.selected{border-color:#aaa0ef;background:#f5f3ff;color:#5548b7}.office-slide-list small{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8994a5}
+.office-slide-edit{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid #e4e8f0;border-radius:10px;background:#fafbfe}.office-slide-edit input{padding:12px;border:1px solid #e1e6ef;border-radius:8px;font-size:17px;font-weight:800;color:#263b70}
+.office-notice{padding:11px 14px;border-radius:9px;background:#eef8f2;color:#277b53;font-size:11px}
+.office-module-links{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:700px){.office-hero{padding:17px}.office-hero h1{font-size:21px}.office-paper{padding:12px}.office-word-page{min-height:480px;padding:25px 18px;font-size:13px}.office-slide-layout{grid-template-columns:1fr}.office-slide-list{flex-direction:row;overflow-x:auto}.office-slide-list button{min-width:105px}}
