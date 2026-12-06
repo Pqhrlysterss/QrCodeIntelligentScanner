@@ -33,3 +33,5 @@
 .history-footnote{font-size:9px;line-height:1.6;color:#929db0;margin:0}
 @media(max-width:950px){.history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.history-columns{grid-template-columns:1fr}}
 @media(max-width:600px){.history-toolbar{align-items:flex-start;flex-direction:column}.history-toolbar .secondary-btn{width:100%}.history-stats{gap:8px}.history-stat{padding:12px}.history-stat b{font-size:21px}.history-row{align-items:flex-start}.history-status{margin-top:2px}}
+
+.history-status.admin-role{background:#eeeaff;color:#6655ca}
