@@ -32,12 +32,13 @@ export default function SmartScanner({ supabase, user }) {
             const value = codes[0].rawValue;
             setResult(value);
             if (supabase && user) {
-              await supabase.from("qscans_scan_events").insert({
+              const { error: saveError } = await supabase.from("qscans_scan_events").insert({
                 user_id: user.id,
                 event_type: "camera_scan",
                 source: "camera",
                 metadata: { value, format: codes[0].format || "unknown" }
               });
+              if (saveError) setError("Code detected, but its scan history could not be saved: " + saveError.message);
             }
             stop();
             return;
