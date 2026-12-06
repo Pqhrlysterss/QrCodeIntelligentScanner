@@ -157,6 +157,8 @@ function App() {
   };
   const signOut = async () => { if (supabase) await supabase.auth.signOut(); };
   const [active, setActive] = useState("Overview");
+  useEffect(() => { const billing = new URLSearchParams(window.location.search).get("billing"); if (["success", "cancelled", "returned"].includes(billing)) setActive("Plans & Billing"); }, []);
+  useEffect(() => { if (!session?.user || !supabase || active !== "Plans & Billing") return; let alive = true; let timer = null; let stop = null; const refreshPlan = async () => { const { data, error } = await supabase.from("qscans_subscriptions").select("plan_code,status").eq("user_id", session.user.id).in("status", ["active", "trialing"]).order("current_period_end", { ascending: false }).limit(1); if (!alive || error || !data?.[0]) return; const plan = data[0].plan_code; setLegacyRole(current => current.toLowerCase() === "admin" ? current : plan === "premium" ? "Premium" : plan === "starter" ? "Starter" : plan === "virtual_office" ? "Virtual Office" : current); }; refreshPlan(); if (new URLSearchParams(window.location.search).get("billing") === "success") { timer = window.setInterval(refreshPlan, 2500); stop = window.setTimeout(() => window.clearInterval(timer), 30000); } return () => { alive = false; if (timer) window.clearInterval(timer); if (stop) window.clearTimeout(stop); }; }, [session, active]);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [mode, setMode] = useState("qr");
   const [value, setValue] = useState("https://www.qscans.top");
