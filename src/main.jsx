@@ -1,11 +1,48 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
-import { LayoutDashboard, QrCode, ScanLine, FileText, Sparkles, ShieldCheck, Settings, Download, Link2, Type, Image as ImageIcon, Barcode, Menu, Search, Crown, ArrowUpRight } from "lucide-react";
+import { LayoutDashboard, QrCode, ScanLine, FileText, Sparkles, ShieldCheck, Settings, Download, Link2, Type, Image as ImageIcon, Barcode, Menu, Search, Crown, ArrowUpRight, LogIn, LogOut, Mail, LockKeyhole } from "lucide-react";
 import "./style.css";
 
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+
 function App() {
+  const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  useEffect(() => {
+    if (!supabase) { setAuthReady(true); return; }
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
+    return () => subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    if (!session?.user || !supabase) return;
+    const displayName = session.user.user_metadata?.full_name || session.user.email?.split("@")[0] || "QScans user";
+    supabase.from("qscans_profiles").upsert({ user_id: session.user.id, display_name: displayName }, { onConflict: "user_id" })
+      .then(({ error }) => { if (error) console.error("QScans profile sync failed", error); });
+  }, [session]);
+  const handleAuth = async (event) => {
+    event.preventDefault(); setAuthError(""); setAuthBusy(true);
+    try {
+      if (!supabase) throw new Error("Supabase environment variables are missing in the Vercel project.");
+      const result = authMode === "signup"
+        ? await supabase.auth.signUp({ email: authEmail, password: authPassword, options: { data: { full_name: authEmail.split("@")[0] }, emailRedirectTo: window.location.origin } })
+        : await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword });
+      if (result.error) throw result.error;
+      if (authMode === "signup" && !result.data.session) setAuthError("Check your email to confirm your account, then return here to sign in.");
+    } catch (error) { setAuthError(error.message || "Authentication failed. Please try again."); }
+    finally { setAuthBusy(false); }
+  };
+  const signOut = async () => { if (supabase) await supabase.auth.signOut(); };
   const [active, setActive] = useState("QR & Barcode Studio");
   const [mode, setMode] = useState("qr");
   const [value, setValue] = useState("https://www.qscans.top");
@@ -15,21 +52,29 @@ function App() {
   const [notice, setNotice] = useState("Create a QR code or barcode from a link, text or identifier.");
   const [fileName, setFileName] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  const saveCode = async (symbology) => {
+    if (!session?.user || !supabase) return;
+    const { error } = await supabase.from("qscans_qr_codes").insert({ user_id: session.user.id, name: label, content_type: "text", content: value, symbology });
+    if (error) setNotice("Code created, but could not save to your QScans account: " + error.message);
+    else setNotice("Code created and saved securely to your QScans account.");
+  };
   const sections = [
     {name:"Workspace",items:[["Overview",LayoutDashboard],["QR & Barcode Studio",QrCode],["Smart Scanner",ScanLine],["Documents",FileText],["Document Studio",FileText],["Creative Studio",Sparkles]]},
     {name:"Business",items:[["Virtual Office",LayoutDashboard],["Domains & Email",Link2],["Plans & Billing",Crown]]},
     {name:"Management",items:[["Admin & Security",ShieldCheck],["Settings",Settings]]}
   ];
   const makeQr = async () => {
-    try { setQr(await QRCode.toDataURL(value || " ", {width:420, margin:2, errorCorrectionLevel:"H", color:{dark:"#101a35",light:"#ffffff"}})); setBarcode(""); setNotice("QR code created. Download it as a PNG."); }
+    try { setQr(await QRCode.toDataURL(value || " ", {width:420, margin:2, errorCorrectionLevel:"H", color:{dark:"#101a35",light:"#ffffff"}})); setBarcode(""); setNotice("QR code created. Download it as a PNG."); await saveCode("QR_CODE"); }
     catch { setNotice("Could not create the QR code. Check the input."); }
   };
-  const makeBarcode = () => {
-    try { const canvas=document.createElement("canvas"); JsBarcode(canvas, value || "QSCANS", {format:"CODE128",displayValue:true,lineColor:"#101a35",background:"#ffffff",width:2,height:100,margin:16}); setBarcode(canvas.toDataURL("image/png")); setQr(""); setNotice("Barcode created. Download it as a PNG."); }
+  const makeBarcode = async () => {
+    try { const canvas=document.createElement("canvas"); JsBarcode(canvas, value || "QSCANS", {format:"CODE128",displayValue:true,lineColor:"#101a35",background:"#ffffff",width:2,height:100,margin:16}); setBarcode(canvas.toDataURL("image/png")); setQr(""); setNotice("Barcode created. Download it as a PNG."); await saveCode("CODE128"); }
     catch { setNotice("Barcode input is not valid for CODE128."); }
   };
   const download = () => { const src=mode==="qr"?qr:barcode; if(!src){setNotice("Create your code first.");return;} const a=document.createElement("a");a.href=src;a.download=mode==="qr"?"qscans-qr.png":"qscans-barcode.png";a.click(); };
   const onFile = (e) => { const f=e.target.files?.[0]; if(f){setFileName(f.name);setNotice("Selected "+f.name+". File-to-code conversion and document uploads require the connected backend.");} };
+  if (!authReady) return <div className="auth-screen"><div className="auth-card"><div className="auth-brand"><QrCode size={28}/><b>QScans</b></div><p>Preparing your secure workspace…</p></div></div>;
+  if (!session) return <div className="auth-screen"><form className="auth-card" onSubmit={handleAuth}><div className="auth-brand"><span><QrCode size={28}/></span><b>QScans</b></div><div className="auth-kicker">SECURE DIGITAL WORKSPACE</div><h1>{authMode === "login" ? "Welcome back" : "Create your account"}</h1><p>Sign in to access your QR codes, documents and workspace.</p><label>Email address</label><div className="auth-input"><Mail size={17}/><input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email"/></div><label>Password</label><div className="auth-input"><LockKeyhole size={17}/><input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required autoComplete={authMode === "login" ? "current-password" : "new-password"}/></div>{authError&&<div className="auth-message">{authError}</div>}<button className="auth-submit" disabled={authBusy||!supabase}><LogIn size={17}/>{authBusy?"Please wait…":authMode==="login"?"Sign in":"Create account"}</button><button type="button" className="auth-switch" onClick={()=>{setAuthMode(authMode==="login"?"signup":"login");setAuthError("");}}>{authMode==="login"?"New to QScans? Create an account":"Already registered? Sign in"}</button>{!supabase&&<div className="auth-message">Supabase connection is not configured in this deployment.</div>}<small className="auth-foot">Your account is secured by Supabase authentication.</small></form></div>;
   const currentIcon = sections.flatMap(s=>s.items).find(x=>x[0]===active)?.[1] || LayoutDashboard;
   const ActiveIcon = currentIcon;
   return <div className="app-shell">
@@ -41,7 +86,7 @@ function App() {
     </aside>
     {mobileNav&&<button className="scrim" onClick={()=>setMobileNav(false)} aria-label="Close navigation"/>}
     <main className="main">
-      <header className="topbar"><button className="menu-btn" onClick={()=>setMobileNav(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div><div className="top-actions"><div className="search"><Search size={15}/><span>Search tools...</span><kbd>⌘ K</kbd></div><span className="status-dot"/> <span className="plan-pill">FREE PLAN</span><div className="avatar small-avatar">QP</div></div></header>
+      <header className="topbar"><button className="menu-btn" onClick={()=>setMobileNav(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div><div className="top-actions"><div className="search"><Search size={15}/><span>Search tools...</span><kbd>⌘ K</kbd></div><span className="status-dot"/> <span className="plan-pill">FREE PLAN</span><button className="logout-btn" onClick={signOut}><LogOut size={14}/> Sign out</button><div className="avatar small-avatar">{(session.user.email||"Q").slice(0,1).toUpperCase()}</div></div></header>
       <section className="content">
         <div className="welcome-row"><div><div className="eyebrow">YOUR DIGITAL WORKSPACE</div><h1>{active==="QR & Barcode Studio"?"Create. Scan. Organise.":active}</h1><p className="subtitle">One intelligent workspace for QR codes, barcodes and your documents.</p></div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-code"><QrCode size={60}/></div><Sparkles className="art-spark" size={22}/></div></div>
         {active==="QR & Barcode Studio" ? <><div className="stats"><div className="stat-card"><span className="stat-icon purple"><QrCode/></span><div><small>QR & BARCODE STUDIO</small><b>Ready to create</b><em>Fast code generation</em></div></div><div className="stat-card"><span className="stat-icon blue"><ScanLine/></span><div><small>DAILY SCAN ALLOWANCE</small><b>5 free scans</b><em>Resets every day</em></div></div><div className="stat-card"><span className="stat-icon green"><ShieldCheck/></span><div><small>WORKSPACE SECURITY</small><b>Protected session</b><em>Secure app interface</em></div></div></div>
