@@ -13,6 +13,9 @@ const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supa
 function App() {
   const [session, setSession] = useState(null);
   const [legacyRole, setLegacyRole] = useState("Free");
+  const [legacyHistory, setLegacyHistory] = useState({ scans: [], exports: [], payments: [], requests: [] });
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const [authReady, setAuthReady] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authEmail, setAuthEmail] = useState("");
@@ -33,18 +36,40 @@ function App() {
       const { data: legacy, error: legacyError } = await supabase
         .from("qscans_legacy_users")
         .select("display_name, legacy_role")
+        .eq("email", email)
         .maybeSingle();
       if (legacyError) console.warn("Legacy QScans account lookup failed", legacyError);
       const role = legacy?.legacy_role || "Free";
       const displayName = legacy?.display_name || session.user.user_metadata?.full_name || email.split("@")[0] || "QScans user";
       if (!cancelled) setLegacyRole(role);
       const { error } = await supabase.from("qscans_profiles").upsert(
-        { user_id: session.user.id, display_name: displayName, legacy_role: role },
+        { user_id: session.user.id, display_name: displayName },
         { onConflict: "user_id" }
       );
       if (error) console.error("QScans profile sync failed", error);
     };
     syncAccount();
+    return () => { cancelled = true; };
+  }, [session]);
+  useEffect(() => {
+    if (!session?.user || !supabase) return;
+    let cancelled = false;
+    const loadLegacyHistory = async () => {
+      setHistoryLoading(true);
+      setHistoryError("");
+      const [scans, exports, payments, requests] = await Promise.all([
+        supabase.from("qscans_legacy_scans").select("id,scan_code,content,scan_type,verdict,domain,risk_notes,source,favorite,notes,scanned_at").order("scanned_at", { ascending: false }).limit(100),
+        supabase.from("qscans_legacy_exports").select("id,format,exported_at").order("exported_at", { ascending: false }).limit(100),
+        supabase.from("qscans_legacy_payments").select("id,reference,provider,plan,status,amount,currency,payment_created_at").order("payment_created_at", { ascending: false }).limit(100),
+        supabase.from("qscans_legacy_service_requests").select("id,request_reference,customer_name,service_category,status,request_notes,requested_at").order("requested_at", { ascending: false }).limit(100)
+      ]);
+      if (cancelled) return;
+      setLegacyHistory({ scans: scans.data || [], exports: exports.data || [], payments: payments.data || [], requests: requests.data || [] });
+      const errors = [scans, exports, payments, requests].filter(x => x.error).map(x => x.error.message);
+      if (errors.length) setHistoryError("Some history could not be loaded: " + errors.join(" · "));
+      setHistoryLoading(false);
+    };
+    loadLegacyHistory();
     return () => { cancelled = true; };
   }, [session]);
   const handleAuth = async (event) => {
@@ -76,7 +101,7 @@ function App() {
     else setNotice("Code created and saved securely to your QScans account.");
   };
   const sections = [
-    {name:"Workspace",items:[["Overview",LayoutDashboard],["QR & Barcode Studio",QrCode],["Smart Scanner",ScanLine],["Documents",FileText],["Document Studio",FileText],["Creative Studio",Sparkles]]},
+    {name:"Workspace",items:[["Overview",LayoutDashboard],["Account History",FileText],["QR & Barcode Studio",QrCode],["Smart Scanner",ScanLine],["Documents",FileText],["Document Studio",FileText],["Creative Studio",Sparkles]]},
     {name:"Business",items:[["Virtual Office",LayoutDashboard],["Domains & Email",Link2],["Plans & Billing",Crown]]},
     {name:"Management",items:[["Admin & Security",ShieldCheck],["Settings",Settings]]}
   ];
@@ -110,7 +135,32 @@ function App() {
         <div className="studio-grid"><div className="panel create-panel"><div className="panel-heading"><div><h2>Code generator</h2><p>Turn any text or web address into a scannable code.</p></div><span className="live-tag"><i/> READY</span></div><div className="mode-tabs"><button className={mode==="qr"?"active":""} onClick={()=>{setMode("qr");setNotice("Create a QR code from a link or text.")}}><QrCode size={16}/> QR code</button><button className={mode==="barcode"?"active":""} onClick={()=>{setMode("barcode");setNotice("Create a Code 128 barcode from text or an identifier.")}}><Barcode size={16}/> Barcode</button></div><label className="field-label">CONTENT</label><div className="input-wrap"><Type size={17}/><input value={value} onChange={e=>setValue(e.target.value)} placeholder="Enter a link, text or code"/></div><div className="field-hint">Paste a website URL, plain text, contact detail or product code.</div><div className="field-row"><div><label className="field-label">CODE FORMAT</label><div className="select-like">{mode==="qr"?"QR Code · High correction":"Code 128 · Standard"} <span>⌄</span></div></div><div><label className="field-label">DISPLAY NAME</label><input className="plain-input" value={label} onChange={e=>setLabel(e.target.value)} /></div></div><div className="action-row"><button className="primary-btn" onClick={mode==="qr"?makeQr:makeBarcode}><Sparkles size={16}/> Generate {mode==="qr"?"QR code":"barcode"}</button><button className="secondary-btn" onClick={download}><Download size={16}/> Download</button></div><div className="notice"><i/> {notice}</div></div>
         <div className="panel preview-panel"><div className="panel-heading"><div><h2>Live preview</h2><p>Your generated code appears here.</p></div><span className="preview-label">PREVIEW</span></div><div className="preview-stage">{qr?<img src={qr} alt="Generated QR code"/>:barcode?<img src={barcode} alt="Generated barcode"/>:<div className="empty-code"><div><QrCode size={52}/></div><b>Your code will appear here</b><span>Enter your content and generate a code</span></div>}</div><div className="preview-footer"><span><ShieldCheck size={15}/> High quality output</span><span>PNG · Ready to save</span></div></div></div>
         <div className="panel import-panel"><div className="import-copy"><span className="import-icon"><ImageIcon/></span><div><h3>Start with a file</h3><p>Choose an image or document. File upload and document conversion will be enabled when storage services are connected.</p>{fileName&&<small className="file-name">{fileName}</small>}</div></div><label className="upload-btn"><input type="file" accept="image/*,.pdf,.doc,.docx,.txt" onChange={onFile}/><span><ImageIcon size={16}/> Choose file</span></label></div>
-        </> : <div className="panel placeholder-panel"><div className="placeholder-icon"><ActiveIcon size={30}/></div><h2>{active}</h2><p>This workspace module is scaffolded in the app shell. Its production features require their respective backend services and integrations to be configured.</p><button className="secondary-btn" onClick={()=>setActive("QR & Barcode Studio")}>Return to QR & Barcode Studio</button></div>}
+        </> : (active === "Overview" || active === "Account History") ? <div className="history-dashboard">
+          <div className="history-toolbar"><div><h2>{active === "Overview" ? "Your QScans activity" : "Imported account history"}</h2><p>Legacy records transferred from Softr and now read from your Supabase account.</p></div><button className="secondary-btn" onClick={async()=>{setHistoryLoading(true);const [s,e,p,r]=await Promise.all([supabase.from("qscans_legacy_scans").select("id,scan_code,content,scan_type,verdict,domain,risk_notes,source,favorite,notes,scanned_at").order("scanned_at",{ascending:false}).limit(100),supabase.from("qscans_legacy_exports").select("id,format,exported_at").order("exported_at",{ascending:false}).limit(100),supabase.from("qscans_legacy_payments").select("id,reference,provider,plan,status,amount,currency,payment_created_at").order("payment_created_at",{ascending:false}).limit(100),supabase.from("qscans_legacy_service_requests").select("id,request_reference,customer_name,service_category,status,request_notes,requested_at").order("requested_at",{ascending:false}).limit(100)]);setLegacyHistory({scans:s.data||[],exports:e.data||[],payments:p.data||[],requests:r.data||[]});const errs=[s,e,p,r].filter(x=>x.error).map(x=>x.error.message);setHistoryError(errs.join(" · "));setHistoryLoading(false);}}>↻ Refresh history</button></div>
+          {historyError && <div className="history-error">{historyError}</div>}
+          {historyLoading && <div className="history-loading">Loading your migrated records…</div>}
+          <div className="history-stats">
+            <div className="history-stat"><span>SCAN HISTORY</span><b>{legacyHistory.scans.length}</b><small>Imported scans</small></div>
+            <div className="history-stat"><span>EXPORT HISTORY</span><b>{legacyHistory.exports.length}</b><small>Saved export records</small></div>
+            <div className="history-stat"><span>PAYMENT HISTORY</span><b>{legacyHistory.payments.length}</b><small>All recorded attempts</small></div>
+            <div className="history-stat"><span>SERVICE REQUESTS</span><b>{legacyHistory.requests.length}</b><small>Submitted requests</small></div>
+          </div>
+          <div className="history-columns">
+            <div className="panel history-panel"><div className="panel-heading"><div><h2>Recent scans</h2><p>Saved scan results from your Softr account.</p></div><span className="preview-label">{legacyHistory.scans.length} RECORDS</span></div>
+              {legacyHistory.scans.length ? <div className="history-list">{legacyHistory.scans.slice(0, active === "Overview" ? 5 : 100).map(item=><div className="history-row" key={item.id}><div className="history-row-main"><b>{item.scan_code || "Imported scan"}</b><span>{(item.content || "No content recorded").replace(/\s+/g," ").slice(0,120)}</span><small>{item.scan_type || "Unknown type"} · {item.source || "Source not recorded"} · {item.scanned_at ? new Date(item.scanned_at).toLocaleString() : "Date unavailable"}</small></div><span className={"history-status "+String(item.verdict||"Unrated").toLowerCase()}>{item.verdict || "Unrated"}</span></div>)}</div> : <div className="history-empty">No scan records are linked to this account.</div>}
+            </div>
+            <div className="panel history-panel"><div className="panel-heading"><div><h2>Exports</h2><p>Previously generated file formats.</p></div><span className="preview-label">{legacyHistory.exports.length} RECORDS</span></div>
+              {legacyHistory.exports.length ? <div className="history-list">{legacyHistory.exports.slice(0, active === "Overview" ? 5 : 100).map(item=><div className="history-row" key={item.id}><div className="history-row-main"><b>{item.format || "File export"}</b><small>{item.exported_at ? new Date(item.exported_at).toLocaleString() : "Date unavailable"}</small></div><span className="history-status neutral">Imported</span></div>)}</div> : <div className="history-empty">No exports are linked to this account.</div>}
+            </div>
+            <div className="panel history-panel"><div className="panel-heading"><div><h2>Payments</h2><p>Historical payment attempts. Status is shown exactly as recorded.</p></div><span className="preview-label">{legacyHistory.payments.length} RECORDS</span></div>
+              {legacyHistory.payments.length ? <div className="history-list">{legacyHistory.payments.slice(0, active === "Overview" ? 5 : 100).map(item=><div className="history-row" key={item.id}><div className="history-row-main"><b>{item.provider || "Payment"} · {item.plan || "Plan not recorded"}</b><span>{item.amount != null ? Number(item.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (item.currency || "") : "Amount unavailable"} · Ref …{item.reference ? String(item.reference).slice(-7) : "none"}</span><small>{item.payment_created_at ? new Date(item.payment_created_at).toLocaleString() : "Date unavailable"}</small></div><span className={"history-status "+String(item.status||"unknown").toLowerCase()}>{item.status || "Unknown"}</span></div>)}</div> : <div className="history-empty">No payment records are linked to this account.</div>}
+            </div>
+            <div className="panel history-panel"><div className="panel-heading"><div><h2>Business service requests</h2><p>Requests submitted through the previous app.</p></div><span className="preview-label">{legacyHistory.requests.length} RECORDS</span></div>
+              {legacyHistory.requests.length ? <div className="history-list">{legacyHistory.requests.map(item=><div className="history-row" key={item.id}><div className="history-row-main"><b>{item.request_reference || item.service_category || "Service request"}</b><span>{item.service_category || "Service"} · {item.customer_name || "Customer"}</span><small>{item.request_notes || "No additional notes"} · {item.requested_at ? new Date(item.requested_at).toLocaleString() : "Date unavailable"}</small></div><span className="history-status neutral">{item.status || "Received"}</span></div>)}</div> : <div className="history-empty">No service requests are linked to this account.</div>}
+            </div>
+          </div>
+          <p className="history-footnote">Imported history is read-only. Payment records do not activate subscriptions; only verified payment-provider events can do that.</p>
+        </div> : <div className="panel placeholder-panel"><div className="placeholder-icon"><ActiveIcon size={30}/></div><h2>{active}</h2><p>This workspace module is scaffolded in the app shell. Its production features require their respective backend services and integrations to be configured.</p><button className="secondary-btn" onClick={()=>setActive("Account History")}>Open account history</button></div>}
         <footer><span>© 2026 QScans. All rights reserved.</span><span>Privacy · Terms · Copyright & Trademark</span></footer>
       </section>
     </main>
