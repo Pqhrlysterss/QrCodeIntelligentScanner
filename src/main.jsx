@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import QRCode from "qrcode";
@@ -107,7 +107,7 @@ function App() {
     setAuthError(error ? error.message : "If this email has a QScans account, a password reset link has been sent.");
   };
   const signOut = async () => { if (supabase) await supabase.auth.signOut(); };
-  const [active, setActive] = useState("QR & Barcode Studio");
+  const [active, setActive] = useState("Overview");
   const [mode, setMode] = useState("qr");
   const [value, setValue] = useState("https://www.qscans.top");
   const [label, setLabel] = useState("QScans — Intelligent Scanner");
