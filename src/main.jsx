@@ -237,7 +237,6 @@ function App() {
   };
   const download = () => { const src=mode==="qr"?qr:barcode; if(!src){setNotice("Create your code first.");return;} const a=document.createElement("a");a.href=src;a.download=mode==="qr"?"qscans-qr.png":"qscans-barcode.png";a.click(); };
   const onFile = (e) => { const f=e.target.files?.[0]; if(f){setFileName(f.name);setNotice("Selected "+f.name+". File-to-code conversion and document uploads require the connected backend.");} };
-  if (!authReady) return <div className="auth-screen"><div className="auth-card"><div className="auth-brand"><QrCode size={28}/><b>QScans</b></div><p>Preparing your secure workspace…</p></div></div>;
   if (!session && authMode === "home") return <div className="public-home">
     <header className="public-nav"><a className="public-brand" href="/"><span><QrCode size={25}/></span><b>QScans</b></a><nav><a href="#features">Features</a><a href="#security">Security</a><button className="public-login" onClick={()=>setAuthMode("login")}>Sign in</button><button className="public-signup" onClick={()=>setAuthMode("signup")}>Create account</button></nav></header>
     {authError && <div className="auth-message" role="status" style={{maxWidth:960,margin:"16px auto"}}>{authError}</div>}
