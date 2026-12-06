@@ -134,35 +134,60 @@ function App() {
     return () => { cancelled = true; };
   }, [session]);
   const handleAuth = async (event) => {
-    event.preventDefault(); setAuthError(""); setAuthBusy(true);
+    event.preventDefault();
+    setAuthError("");
+    setAuthBusy(true);
+    const email = authEmail.trim().toLowerCase();
+    setAuthEmail(email);
     try {
-      if (!supabase) throw new Error("Supabase environment variables are missing in the Vercel project.");
+      if (!supabase) throw new Error("Account services are temporarily unavailable. Please contact QScans support.");
+      if (!email) throw new Error("Enter a valid email address.");
+      if (authMode === "signup" && authPassword.length < 8) {
+        throw new Error("Your password must contain at least 8 characters.");
+      }
       const result = authMode === "signup"
-        ? await supabase.auth.signUp({ email: authEmail, password: authPassword, options: { data: { full_name: authEmail.split("@")[0] }, emailRedirectTo: window.location.origin } })
+        ? await supabase.auth.signUp({
+            email,
+            password: authPassword,
+            options: { data: { full_name: email.split("@")[0] }, emailRedirectTo: window.location.origin }
+          })
         : authMode === "emailCode"
-          ? await supabase.auth.verifyOtp({ email: authEmail, token: authCode, type: "email" })
-          : await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword });
+          ? await supabase.auth.verifyOtp({ email, token: authCode.trim(), type: "email" })
+          : await supabase.auth.signInWithPassword({ email, password: authPassword });
       if (result.error) throw result.error;
-      if (authMode === "signup" && !result.data.session) setAuthError("Check your email to confirm your account, then return here to sign in.");
-      if (authMode === "emailCode") setAuthError("");
-    } catch (error) { setAuthError(error.message || "Authentication failed. Please try again."); }
-    finally { setAuthBusy(false); }
+      if (authMode === "signup") {
+        if (result.data?.user && Array.isArray(result.data.user.identities) && result.data.user.identities.length === 0) {
+          throw new Error("An account with this email may already exist. Sign in instead or use Forgot password to recover access.");
+        }
+        if (!result.data?.session) {
+          setAuthMode("login");
+          setAuthPassword("");
+          setAuthError("Your account registration was received. Check your inbox for the confirmation email, then sign in.");
+        }
+      } else if (authMode === "emailCode") {
+        setAuthError("Your email sign-in code has been verified.");
+      }
+    } catch (error) {
+      const message = error?.message || "Authentication failed. Please try again.";
+      setAuthError(/invalid login credentials/i.test(message)
+        ? "Email or password is incorrect. Check your details or use Forgot password."
+        : /user already registered/i.test(message)
+          ? "An account with this email already exists. Please sign in."
+          : message);
+    } finally {
+      setAuthBusy(false);
+    }
   };
   const signInWithGoogle = async () => {
     setAuthError("");
     if (!supabase) { setAuthError("Supabase authentication is not configured."); return; }
     setAuthBusy(true);
     try {
-      // Use one canonical production return URL for both QScans hostnames.
-      const redirectTo = window.location.hostname.endsWith("qscans.top")
-        ? "https://www.qscans.top/"
-        : window.location.origin + "/";
+      // Return to the same host that started OAuth; add each production host to Supabase's redirect allow-list.
+      const redirectTo = new URL("/", window.location.origin).toString();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: {
-          redirectTo,
-          queryParams: { prompt: "select_account" }
-        }
+        options: { redirectTo, queryParams: { prompt: "select_account" } }
       });
       if (error) throw error;
     } catch (error) {
