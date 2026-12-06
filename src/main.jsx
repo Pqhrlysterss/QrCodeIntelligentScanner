@@ -101,11 +101,23 @@ function App() {
     setAuthError("");
     if (!supabase) { setAuthError("Supabase authentication is not configured."); return; }
     setAuthBusy(true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin }
-    });
-    if (error) { setAuthError(error.message || "Google sign-in could not start."); setAuthBusy(false); }
+    try {
+      // Use one canonical production return URL for both QScans hostnames.
+      const redirectTo = window.location.hostname.endsWith("qscans.top")
+        ? "https://www.qscans.top/"
+        : window.location.origin + "/";
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+          queryParams: { prompt: "select_account" }
+        }
+      });
+      if (error) throw error;
+    } catch (error) {
+      setAuthError(error.message || "Google sign-in could not start. Check the Google OAuth and Supabase provider configuration.");
+      setAuthBusy(false);
+    }
   };
   const sendPasswordReset = async () => {
     setAuthError("");
