@@ -31,10 +31,47 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   useEffect(() => {
-    if (!supabase) { setAuthReady(true); return; }
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
-    return () => subscription.unsubscribe();
+    if (!supabase) {
+      setAuthError("Supabase is not configured. Please contact QScans support.");
+      setAuthReady(true);
+      return undefined;
+    }
+
+    let active = true;
+    let timeoutId;
+    // Subscribe before reading the stored session so an auth event cannot be
+    // overwritten by a slower initial getSession() response.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (active) setSession(nextSession);
+    });
+
+    const finishInitialization = async () => {
+      try {
+        const timeout = new Promise((_, reject) => {
+          timeoutId = window.setTimeout(() => reject(new Error("QScans could not reach the authentication service in time. Check your connection and retry.")), 12000);
+        });
+        const result = await Promise.race([supabase.auth.getSession(), timeout]);
+        if (!active) return;
+        if (result?.error) throw result.error;
+        setSession(result?.data?.session ?? null);
+        setAuthError("");
+      } catch (error) {
+        if (!active) return;
+        console.error("QScans authentication initialization failed:", error);
+        setSession(null);
+        setAuthError(error?.message || "Unable to initialize secure sign-in. Please check your connection and retry.");
+      } finally {
+        window.clearTimeout(timeoutId);
+        if (active) setAuthReady(true);
+      }
+    };
+
+    finishInitialization();
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+      subscription.unsubscribe();
+    };
   }, []);
   useEffect(() => {
     if (!session?.user || !supabase) { setLegacyRole("Free"); return; }
