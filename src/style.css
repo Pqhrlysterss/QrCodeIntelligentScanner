@@ -396,3 +396,59 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
   .qs-section-head p,.qs-feature p,.qs-warning p,.qs-cta p { font-size: 12px; }
   .qs-footer,.qs-footer-links { font-size: 11px; }
 }
+
+
+/* Readability pass: typography only; keep QScans layouts, colours and component geometry unchanged. */
+.qscans-site { font-size: 15px; }
+.qs-top nav a,.qs-top button { font-size: 13px; }
+.qs-trending a { font-size: 13px; }
+.qs-hero p { font-size: 15px; line-height: 1.8; }
+.qs-points { font-size: 12px; }
+.qs-photo-note span { font-size: 11px; }
+.qs-section-head p,.qs-feature p,.qs-warning p,.qs-cta p { font-size: 14px; line-height: 1.8; }
+.qs-card-body>b { font-size: 15px; }
+.qs-card-body p { font-size: 13px; line-height: 1.7; }
+.qs-card-body button,.qs-section-head>a { font-size: 13px; }
+.qs-feature ul { font-size: 13px; line-height: 1.85; }
+.qs-plans p { font-size: 13px; line-height: 1.75; }
+.qs-warning li b { font-size: 13px; }
+.qs-warning li span,.qs-benefits p { font-size: 12px; line-height: 1.75; }
+.qs-benefits b { font-size: 14px; }
+.qs-footer,.qs-footer-links { font-size: 13px; line-height: 1.85; }
+.qs-public-footer-nav { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.qs-public-footer-nav button { border:0; padding:0; background:transparent; color:#24548c; font:600 13px/1.7 'DM Sans',sans-serif; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.qs-public-footer-nav button:hover { color:#123b6b; }
+.public-info-shell { max-width:1280px; margin:0 auto; padding:18px 24px 42px; }
+.public-info-toolbar { display:flex; justify-content:space-between; gap:12px; margin:0 0 18px; }
+.public-info-toolbar button { border:1px solid #dfe5ee; border-radius:8px; background:#fff; color:#42536c; padding:10px 14px; font:600 13px 'DM Sans',sans-serif; cursor:pointer; }
+.workspace-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.workspace-footer nav { display:flex; flex-wrap:wrap; gap:8px 18px; }
+.workspace-footer nav button { border:0; padding:0; background:transparent; color:#5267a5; font:600 13px/1.7 'DM Sans',sans-serif; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.content footer { font-size:13px; line-height:1.8; }
+.subtitle { font-size:14px; line-height:1.7; }
+.panel-heading p,.import-copy p,.placeholder-panel p { font-size:13px; line-height:1.75; }
+.stat-card small { font-size:10px; }
+.stat-card em { font-size:11px; }
+.history-row-main b { font-size:13px; }
+.history-row-main span { font-size:12px; line-height:1.65; }
+.history-row-main small,.history-footnote { font-size:11px; line-height:1.7; }
+.commercial-hero p,.commercial-heading p,.commercial-compliance-intro p,.commercial-rights>p { font-size:14px; line-height:1.8; }
+.commercial-tabs button,.commercial-legal-grid article>button { font-size:13px; }
+.commercial-legal-grid article>p { font-size:13px; line-height:1.85; }
+.commercial-disclaimer { font-size:11px; line-height:1.75; }
+@media(max-width:760px) {
+  .qs-top nav a { font-size:12px; }
+  .qs-trending a { font-size:11px; }
+  .qs-hero p { font-size:14px; }
+  .qs-card-body>b { font-size:13px; }
+  .qs-card-body p { font-size:12px; }
+  .qs-section-head p,.qs-feature p,.qs-warning p,.qs-cta p { font-size:13px; }
+  .qs-footer,.qs-footer-links { font-size:12px; }
+  .qs-public-footer-nav { gap:8px 13px; }
+  .qs-public-footer-nav button { font-size:12px; }
+  .workspace-footer { align-items:flex-start; flex-direction:column; }
+  .workspace-footer nav { gap:8px 14px; }
+  .workspace-footer nav button { font-size:12px; }
+  .public-info-shell { padding:12px 14px 28px; }
+  .public-info-toolbar button { font-size:12px; }
+}
