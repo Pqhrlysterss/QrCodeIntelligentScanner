@@ -470,3 +470,21 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .commercial-detail-links button:hover,.commercial-detail-top button:hover{background:#edf4fc}
 .commercial-detail-page .commercial-disclaimer{margin:22px 0 0;color:#718096;font-size:12px;line-height:1.75}
 @media(max-width:700px){.commercial-detail-page{padding:20px 14px 32px}.commercial-detail-grid{grid-template-columns:1fr}.commercial-detail-card{padding:18px}.commercial-detail-card h2{font-size:17px}.commercial-detail-card p{font-size:13px}.commercial-detail-top{align-items:flex-start;flex-direction:column}.commercial-detail-links{padding:18px}}
+
+
+/* Homepage footer: real semantic page links and recognizable payment brand marks. */
+.qs-payments{display:flex;flex-direction:column;gap:12px;padding:4px 0 18px}
+.qs-payments-title{color:#34465c;font-size:13px;font-weight:800}
+.qs-payment-logos{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.qs-payment-item{min-width:104px;min-height:54px;padding:8px 12px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #e5eaf0;border-radius:8px;background:#fff}
+.qs-payment-item img{display:block;width:54px;height:26px;object-fit:contain}
+.qs-payment-item small{font-size:10px;color:#66758a;font-weight:700;white-space:nowrap}
+.qs-payment-wordmark{flex-direction:column;gap:2px;align-items:center}
+.qs-payment-wordmark b{font-size:19px;line-height:1;font-weight:900;letter-spacing:-.8px}
+.qs-payment-wordmark small{font-size:9px}
+.qs-lenco b{color:#173c78}
+.qs-pawapay b{color:#56369f}
+.qs-pawapay b span{color:#00a98b}
+.qs-public-footer-nav a{display:inline-flex;align-items:center;color:#24548c;font:600 13px/1.7 'DM Sans',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.qs-public-footer-nav a:hover{color:#123b6b}
+@media(max-width:760px){.qs-payment-logos{gap:8px}.qs-payment-item{min-width:94px;padding:7px 9px}.qs-payment-item img{width:48px;height:23px}.qs-public-footer-nav a{font-size:12px}}
