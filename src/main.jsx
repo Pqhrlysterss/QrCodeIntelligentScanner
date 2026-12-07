@@ -346,7 +346,7 @@ function App() {
           </div>
           <p className="history-footnote">Imported history is read-only. Payment records do not activate subscriptions; only verified payment-provider events can do that.</p>
         </div> : <FeatureWorkspace active={active} supabase={supabase} user={session.user} setActive={setActive} legacyRole={legacyRole}/>}
-        <footer className="workspace-footer"><span>© 2026 QScans. All rights reserved.</span><nav aria-label="Legal pages"><button type="button" onClick={()=>setActive("Privacy Policy")}>Privacy Policy</button><button type="button" onClick={()=>setActive("Terms of Service")}>Terms of Service</button><button type="button" onClick={()=>setActive("Copyright & Trademark")}>Copyright & Trademark</button></nav></footer>
+        <footer className="workspace-footer"><span>© 2026 QScans. All rights reserved.</span><nav aria-label="Information and legal pages">{["About Us","Privacy Policy","Terms of Service","Refund Policy","Copyright & Trademark","Data Subject Rights","FAQ","Compliance","Contact Us"].map(page=><button type="button" key={page} onClick={()=>setActive(page)}>{page}</button>)}</nav></footer>
       </section>
     </main>
   </div>;
