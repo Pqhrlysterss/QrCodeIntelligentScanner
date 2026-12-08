@@ -19,6 +19,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const [codeType,setCodeType]=useState("qr");
   const [barcodeFormat,setBarcodeFormat]=useState("CODE128");
   const [generated,setGenerated]=useState("");
+  const [referenceNumber,setReferenceNumber]=useState("");
   const [message,setMessage]=useState("");
   const [history,setHistory]=useState([]);
   const [file,setFile]=useState(null);
@@ -42,8 +43,8 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     setMessage("");
     try {
       if(!payload.trim()) throw new Error("Enter text or a link first.");
-      if(codeType==="qr") setGenerated(await QRCode.toDataURL(payload,{width:640,margin:2,errorCorrectionLevel:"H"}));
-      else { const canvas=document.createElement("canvas");JsBarcode(canvas,payload,{format:barcodeFormat,width:3,height:120,displayValue:true,margin:12});setGenerated(canvas.toDataURL("image/png")); }
+      if(codeType==="qr") { setGenerated(await QRCode.toDataURL(payload,{width:640,margin:2,errorCorrectionLevel:"H"})); setReferenceNumber(""); }
+      else { const canvas=document.createElement("canvas");JsBarcode(canvas,payload,{format:barcodeFormat,width:3,height:120,displayValue:false,margin:12});setGenerated(canvas.toDataURL("image/png"));setReferenceNumber(String(Date.now()).slice(-10)+String(Math.floor(Math.random()*1000)).padStart(3,"0")); }
       setMessage("Your code is ready to download.");
     } catch(e){setMessage(e.message||"Could not generate this code. Check the content and barcode format.");}
   };
@@ -73,7 +74,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
       <div className="feature-controls"><label className="feature-field"><span>Code type</span><select value={codeType} onChange={e=>{setCodeType(e.target.value);setGenerated("");}}><option value="qr">QR Code</option><option value="barcode">Barcode</option></select></label>{codeType==="barcode"&&<label className="feature-field"><span>Barcode format</span><select value={barcodeFormat} onChange={e=>setBarcodeFormat(e.target.value)}>{["CODE128","CODE39","EAN13","EAN8","UPC","ITF14","ITF"].map(x=><option key={x}>{x}</option>)}</select></label>}</div>
       <TextArea label="Website link, text, reference or product code" rows={4} value={payload} onChange={e=>setPayload(e.target.value)} placeholder="Enter the content to encode"/>
       <div className="feature-actions"><button className={btn} onClick={generate}><QrCode size={16}/> Generate {codeType==="qr"?"QR code":"barcode"}</button>{generated&&<button className={secondary} onClick={downloadGenerated}><Download size={16}/> Download PNG</button>}</div>
-      {generated&&<div className="feature-preview"><img src={generated} alt="Generated code"/><small>{payload}</small></div>}
+      {generated&&<div className="feature-preview"><img src={generated} alt={codeType==="qr"?"Generated QR code":"Generated barcode"}/>{codeType==="barcode"&&<small>Reference number: {referenceNumber}</small>}<small>{codeType==="barcode"?"The encoded content is only revealed when the barcode is scanned.":"QR code generated successfully."}</small></div>}
       {message&&<p className="feature-message">{message}</p>}
     </Panel>
     <div className="feature-info-grid"><div><QrCode/><b>QR codes</b><p>Encode website URLs, plain text, contact details and other text payloads.</p></div><div><Barcode/><b>Barcodes</b><p>Create supported Code 128, Code 39, EAN and ITF formats.</p></div><div><Download/><b>PNG export</b><p>Download generated codes for documents, labels and print layouts.</p></div></div>
@@ -117,6 +118,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     "Admin & Security":{eyebrow:"RESTRICTED ADMINISTRATION",title:"Admin & Security",intro:"Administrative access is limited to authorised QScans administrators.",sections:[["Access control","Grant administrative permissions only to trusted, authorised operators."],["Operational review","Review account access, service status, security events and configuration changes."],["Data handling","Use least-privilege access and avoid exposing customer documents or credentials."]],action:"Open account history"}
   };
   const page=pageContent[active]||{eyebrow:"QSCANS WORKSPACE",title:active,intro:"Use this workspace to access the tools and information available for this service.",sections:[["Getting started","Choose the relevant tool from the workspace navigation."],["Account access","Some actions require an authenticated account."],["Help","Contact QScans support if you encounter a problem."]],action:"Contact support"};
+  const serviceChecklist=[`Confirm that ${page.title.toLowerCase()} is the service you need.`,`Review the information and any provider terms before sharing documents or making a payment.`,`Keep a copy of your request and any confirmation reference for follow-up.`];
   const [formName,setFormName]=useState(user?.user_metadata?.full_name||"");
   const [formEmail,setFormEmail]=useState(user?.email||"");
   const [formDetails,setFormDetails]=useState("");
@@ -141,6 +143,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     <div className="feature-hero"><div><span className="eyebrow">{page.eyebrow}</span><h1>{page.title}</h1><p>{page.intro}</p></div><Sparkles size={42}/></div>
     <div className="feature-info-grid">{page.sections.slice(0,3).map(([heading,body],i)=><div key={heading}><ShieldCheck/><b>{heading}</b><p>{body}</p></div>)}</div>
     {page.sections.length>3&&<Panel title="More information" description="Guidance and important details"><div className="feature-detail-list">{page.sections.slice(3).map(([heading,body])=><div className="feature-list-row" key={heading}><b>{heading}</b><p>{body}</p></div>)}</div></Panel>}
+    <Panel title="Before you continue" description={`A practical checklist for ${page.title.toLowerCase()}`}><div className="feature-detail-list">{serviceChecklist.map((item,i)=><div className="feature-list-row" key={i}><b>Step {i+1}</b><p>{item}</p></div>)}</div><p className="feature-message">This workspace prepares information and files. A request, booking or provider service is not submitted or confirmed unless a connected service explicitly confirms it.</p></Panel>
     <Panel title={page.action} description="Prepare an enquiry with the details needed for follow-up.">
       <div id="qscans-request-form" className="feature-request-form">
         <div className="feature-request-grid"><Field label="Your name" value={formName} onChange={e=>setFormName(e.target.value)} placeholder="Full name"/><Field label="Email address" type="email" value={formEmail} onChange={e=>setFormEmail(e.target.value)} placeholder="name@example.com"/><Field label="Location (optional)" value={formLocation} onChange={e=>setFormLocation(e.target.value)} placeholder="City, country"/></div>
