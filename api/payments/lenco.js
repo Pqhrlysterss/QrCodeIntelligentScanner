@@ -10,7 +10,7 @@ export default async function handler(req,res){
   const order={plan_code:body.plan_code,plan:plan.plan,period_days:plan.days,price_id:plan.priceId,base_amount:plan.baseAmount,base_currency:plan.baseCurrency,exchange_rate:plan.exchangeRate,fx_rate_source:plan.rateSource,fx_rate_fetched_at:plan.rateFetchedAt,amount:plan.amount,currency:"ZMW",phone:phone.local,operator};
   // Persist the order before requesting a wallet charge, so an unrecorded payment can never be initiated.
   await savePayment("lenco",reference,user,order,"pending");
-  const response=await fetch(providerBase("lenco")+"/collections/mobile-money",{method:"POST",headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({amount:Number(plan.amount),reference,phone:phone.local,operator,country:"zm",bearer:"merchant"})});
+  const response=await fetch(providerBase("lenco")+"/collections/mobile-money",{method:"POST",headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({amount:Number(plan.amount),reference,phone:phone.local,operator,country:"zm",bearer:"merchant",metadata:{application:"QScans",userId:user.id,planCode:body.plan_code,priceId:plan.priceId,provider:"lenco"}})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||result.status===false||!result.data?.status){
    const providerMessage=String(result.message||result.error||"Lenco rejected the collection request.");
