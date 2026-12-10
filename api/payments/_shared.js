@@ -34,28 +34,10 @@ export async function pawaDepositNetworks(token){
  return networks.map(x=>({...x,status:availability[x.correspondent]||"UNKNOWN"}));
 }
 export async function pawaProvider(operator,token){
- const providers={mtn:"MTN_MOMO_ZMB",airtel:"AIRTEL_OAPI_ZMB",zamtel:"ZAMTEL_ZMB"};
- const correspondent=providers[String(operator||"").toLowerCase()];
- if(!correspondent)throw new Error("Choose MTN, Airtel or Zamtel.");
- const response=await fetch(providerBase("pawapay")+"/v2/active-conf",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
- const config=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(config.errorMessage||"PawaPay active configuration could not be checked.");
- const country=(config.countries||[]).find(x=>x.country==="ZMB");
- const network=(country?.correspondents||[]).find(x=>x.correspondent===correspondent&&x.currency==="ZMW");
- const depositEnabled=(network?.operationTypes||[]).some(x=>x.operationType==="DEPOSIT");
- if(!network||!depositEnabled)throw new Error("The selected PawaPay network is not enabled for ZMW deposits on this merchant account.");
- try{
-  const statusResponse=await fetch(providerBase("pawapay")+"/v2/availability",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
-  if(statusResponse.ok){
-   const availability=await statusResponse.json().catch(()=>[]);
-   const countries=Array.isArray(availability)?availability:(availability.countries||[]);
-   const activeCountry=countries.find(x=>x.country==="ZMB");
-   const activeNetwork=(activeCountry?.correspondents||[]).find(x=>x.correspondent===correspondent);
-   const depositStatus=(activeNetwork?.operationTypes||[]).find(x=>x.operationType==="DEPOSIT")?.status;
-   if(depositStatus&&depositStatus!=="OPERATIONAL")throw new Error("The selected PawaPay network is currently "+depositStatus.toLowerCase()+" for ZMW deposits. Choose another network or try later.");
-  }
- }catch(error){if(/currently/.test(error.message))throw error;}
- return correspondent;
+ const networks=await pawaDepositNetworks(token),selected=networks.find(x=>x.operator===String(operator||"").toLowerCase());
+ if(!selected)throw new Error("This mobile network is not enabled for ZMW deposits on your PawaPay merchant account. Select an enabled network or ask PawaPay to activate it.");
+ if(selected.status!=="UNKNOWN"&&selected.status!=="OPERATIONAL")throw new Error("PawaPay "+selected.label+" deposits are currently "+selected.status.toLowerCase().replaceAll("_"," ")+". Choose another enabled network or try again later.");
+ return selected.correspondent;
 }
 export async function updatePayment(provider,reference,user,details,status){return savePayment(provider,reference,user,{...details,status},status);}
 async function stripePrice(priceId){
