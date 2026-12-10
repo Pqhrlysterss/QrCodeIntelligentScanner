@@ -60,7 +60,7 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
  const [docFooter,setDocFooter]=useState(()=>readDraft("docFooter",""));
  const [pageOrientation,setPageOrientation]=useState(()=>readDraft("pageOrientation","portrait"));
  const editor=useRef(null);
- const [pdfText,setPdfText]=useState(()=>readDraft("pdfText","QScans PDF document\\n\\nType your content here and export it as a PDF file."));
+ const [pdfText,setPdfText]=useState(()=>readDraft("pdfText","QScans PDF document\n\nType your content here and export it as a PDF file."));
  const [pdfTitle,setPdfTitle]=useState(()=>readDraft("pdfTitle","QScans document"));
  const [pdfSourceBytes,setPdfSourceBytes]=useState(null);
  const [pdfSourceName,setPdfSourceName]=useState("");
