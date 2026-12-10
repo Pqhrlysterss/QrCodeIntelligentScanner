@@ -36,7 +36,10 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
  const money=useMemo(()=>({USD:"$",EUR:"€",GBP:"£",ZMW:"K",ZAR:"R",KES:"KSh",NGN:"₦",INR:"₹",CAD:"C$",AUD:"A$",JPY:"¥"}),[]);
  const [notice,setNotice]=useState("");
  const [checkoutBusy,setCheckoutBusy]=useState("");
- const [portalBusy,setPortalBusy]=useState(false);\n const [liveCatalog,setLiveCatalog]=useState({});\n const [mobileMoneyAmount,setMobileMoneyAmount]=useState(null);\n useEffect(()=>{let alive=true;fetch("/api/stripe/catalog").then(r=>r.json()).then(data=>{if(alive&&data.plans){const next={};for(const plan of data.plans)next[plan.code]=plan;setLiveCatalog(next);}}).catch(()=>{});return()=>{alive=false;};},[]);
+ const [portalBusy,setPortalBusy]=useState(false);
+ const [liveCatalog,setLiveCatalog]=useState({});
+ const [mobileMoneyAmount,setMobileMoneyAmount]=useState(null);
+ useEffect(()=>{let alive=true;fetch("/api/stripe/catalog").then(r=>r.json()).then(data=>{if(alive&&data.plans){const next={};for(const plan of data.plans)next[plan.code]=plan;setLiveCatalog(next);}}).catch(()=>{});return()=>{alive=false;};},[]);
  const [mobileMoneyPlan,setMobileMoneyPlan]=useState("");
  const [mobileMoneyPhone,setMobileMoneyPhone]=useState("");
  const [mobileMoneyOperator,setMobileMoneyOperator]=useState("mtn");
