@@ -18,3 +18,7 @@ The React screen sends { action: "start" } to the qscansShazamKit message handle
 - ShazamKit matching requires the native iOS host, the ShazamKit capability and microphone permission. It will not run in Chrome, Edge, or a regular PWA.
 - No Shazam API key is required for on-device ShazamKit catalog matching. Apple platform signing and capability configuration are still required.
 - The bridge processes live microphone audio for matching. Explain this clearly in the app's privacy notice and request permission only after the user taps Identify.
+
+## Android support
+
+The QScans Sound Detector web UI also supports an Android WebView bridge. See `native/android/QScansShazamKitBridge.kt` for the Android adapter and the setup instructions above. The Android host must bundle Apple's ShazamKit AAR and inject a `DeveloperTokenProvider` backed by a short-lived token endpoint. Apple requires an Apple Developer token for matching against the Shazam catalog; keep the Media ID private key server-side.
