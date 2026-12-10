@@ -39,9 +39,9 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
  const [portalBusy,setPortalBusy]=useState(false);
  const [liveCatalog,setLiveCatalog]=useState({});
  const [mobileMoneyAmount,setMobileMoneyAmount]=useState(null);
+ const [mobileMoneyPlan,setMobileMoneyPlan]=useState("");
  useEffect(()=>{if(!mobileMoneyPlan||!supabase)return;let alive=true;setPawaNetworksLoading(true);setPawaNetworksError("");(async()=>{try{const {data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw new Error("Sign in to check merchant-enabled networks.");const response=await fetch("/api/payments/providers",{headers:{Authorization:"Bearer "+session.access_token}});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load PawaPay network availability.");if(alive){setPawaNetworks(data.networks||[]);setPawaNetworksError(data.message||"");}}catch(error){if(alive){setPawaNetworks([]);setPawaNetworksError(error.message||"Could not check PawaPay network availability.");}}finally{if(alive)setPawaNetworksLoading(false);}})();return()=>{alive=false;};},[mobileMoneyPlan,supabase]);
  useEffect(()=>{let alive=true;fetch("/api/stripe/catalog").then(r=>r.json()).then(data=>{if(alive&&data.plans){const next={};for(const plan of data.plans)next[plan.code]=plan;setLiveCatalog(next);}}).catch(()=>{});return()=>{alive=false;};},[]);
- const [mobileMoneyPlan,setMobileMoneyPlan]=useState("");
  const [mobileMoneyPhone,setMobileMoneyPhone]=useState("");
  const [mobileMoneyOperator,setMobileMoneyOperator]=useState("mtn");
  const [mobileMoneyBusy,setMobileMoneyBusy]=useState(false);
