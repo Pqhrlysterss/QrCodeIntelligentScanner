@@ -15,7 +15,12 @@ export default async function handler(req,res){
   }else{
    const response=await fetch(providerBase("pawapay")+"/v2/deposits/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
    const result=await response.json().catch(()=>({}));if(!response.ok)return send(res,502,{error:result.errorMessage||"PawaPay payment status could not be retrieved."});
-   const data=result.data||result;providerStatus=String(data.status||result.status||"").toUpperCase();verifiedAmount=String(data.depositedAmount||data.amount||data.requestedAmount||"");verifiedCurrency=String(data.currency||"");
+   // PawaPay's GET /v2/deposits/{depositId} response is an array.
+   const data=Array.isArray(result)?result[0]:(result.data||result);
+   if(!data)return send(res,404,{error:"PawaPay has no deposit record for this payment reference."});
+   providerStatus=String(data.status||"").toUpperCase();
+   verifiedAmount=String(data.depositedAmount||data.requestedAmount||data.amount||"");
+   verifiedCurrency=String(data.currency||"");
   }
   const expected=Number(payment.amount),actual=Number(verifiedAmount);
   if(providerStatus==="successful"||providerStatus==="completed"||providerStatus==="COMPLETED"){
@@ -23,7 +28,7 @@ export default async function handler(req,res){
    await activatePaidPlan(provider,reference,user,payment);
    return send(res,200,{status:"successful",plan:payment.plan,message:"Payment verified. Your QScans plan is active."});
   }
-  if(["failed","rejected","FAILED","REJECTED"].includes(providerStatus)){
+  if(["failed","rejected","FAILED","REJECTED","CANCELED","CANCELLED"].includes(providerStatus)){
    await updatePayment(provider,reference,user,{...payment,provider_status:providerStatus},"failed");
    return send(res,200,{status:"failed",message:"The mobile-money payment was not completed. No paid access was activated."});
   }
