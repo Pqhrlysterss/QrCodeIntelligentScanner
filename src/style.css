@@ -539,3 +539,12 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .search-results button:hover{background:#eff5fc}.search-results button span{flex:1;font-size:13px;font-weight:700}.search-results button small{color:#8191a6;font-size:10px}.search-results>p{margin:9px;padding:8px;color:#718096;font-size:12px}
 @media(max-width:1000px){.qs-suite-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qs-enterprise{gap:30px}}
 @media(max-width:680px){.qs-platform-suite{padding:58px 20px}.qs-suite-grid{grid-template-columns:1fr}.qs-suite-foot,.qs-enterprise{display:flex;flex-direction:column;align-items:stretch}.qs-suite-foot button{width:100%}.qs-enterprise{padding:58px 22px}.qs-enterprise-panel>div{flex-direction:column;gap:4px}.qs-enterprise-panel>div strong{text-align:left}.search-live input{width:130px}}
+
+/* Authenticated SaaS overview service suites */
+.home-suite-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 24px}
+.home-suite-grid article{display:flex;align-items:flex-start;gap:14px;min-height:180px;padding:20px;border:1px solid #e0e7f0;border-radius:15px;background:#fff;box-shadow:0 5px 20px rgba(24,48,78,.035)}
+.home-suite-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px}
+.home-suite-icon svg{width:20px;height:20px}.home-suite-icon.purple{background:#f0eaff;color:#7250b9}.home-suite-icon.blue{background:#eaf3ff;color:#3476bb}.home-suite-icon.green{background:#e9f8f0;color:#279567}.home-suite-icon.amber{background:#fff4df;color:#b77a18}.home-suite-icon.rose{background:#ffedf1;color:#bb5570}.home-suite-icon.slate{background:#edf1f6;color:#50637c}
+.home-suite-grid article>div{min-width:0}.home-suite-grid article b{display:block;color:#1b3150;font-size:14px;line-height:1.4}.home-suite-grid article p{margin:8px 0 14px;color:#718096;font-size:12px;line-height:1.65}.home-suite-grid article button{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:#2865a4;font-size:12px;font-weight:800;cursor:pointer}
+@media(max-width:1050px){.home-suite-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.home-suite-grid{grid-template-columns:1fr}.home-suite-grid article{min-height:0}}
