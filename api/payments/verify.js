@@ -1,4 +1,4 @@
-import {send,bodyOf,authenticate,providerToken,providerBase,findPayment,updatePayment,activatePaidPlan,mobilePlan} from "./_shared.js";
+import {send,bodyOf,authenticate,providerToken,providerBase,findPayment,updatePayment,activatePaidPlan} from "./_shared.js";
 export default async function handler(req,res){
  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
  try{
@@ -7,7 +7,6 @@ export default async function handler(req,res){
   const token=providerToken(provider);if(!token)return send(res,503,{error:"The selected mobile-money provider credentials are unavailable on the server."});
   const row=await findPayment(provider,reference,user),payment=row.payload||{};
   if(payment.status==="successful")return send(res,200,{status:"successful",plan:payment.plan,message:"Payment already verified; your plan is active."});
-  const plan=mobilePlan(payment.plan_code);
   let providerStatus="",verifiedAmount="",verifiedCurrency="";
   if(provider==="lenco"){
    const response=await fetch(providerBase("lenco")+"/collections/status/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
@@ -18,13 +17,13 @@ export default async function handler(req,res){
    const result=await response.json().catch(()=>({}));if(!response.ok)return send(res,502,{error:result.errorMessage||"PawaPay payment status could not be retrieved."});
    const data=result.data||result;providerStatus=String(data.status||result.status||"").toUpperCase();verifiedAmount=String(data.amount||data.requestedAmount||"");verifiedCurrency=String(data.currency||"");
   }
-  const expected=Number(plan.amount),actual=Number(verifiedAmount);
-  if(providerStatus==="successful"||providerStatus==="completed"){
-   if(!Number.isFinite(actual)||Math.abs(actual-expected)>0.0001||verifiedCurrency!=="ZMW")return send(res,409,{error:"Provider confirmation amount or currency does not match this QScans order. Access was not activated."});
+  const expected=Number(payment.amount),actual=Number(verifiedAmount);
+  if(providerStatus==="successful"||providerStatus==="completed"||providerStatus==="COMPLETED"){
+   if(!Number.isFinite(expected)||!Number.isFinite(actual)||Math.abs(actual-expected)>0.0001||verifiedCurrency!=="ZMW"||payment.currency!=="ZMW")return send(res,409,{error:"Provider confirmation amount or currency does not match this QScans order. Access was not activated."});
    await activatePaidPlan(provider,reference,user,payment);
-   return send(res,200,{status:"successful",plan:plan.plan,message:"Payment verified. Your 30-day QScans plan is active."});
+   return send(res,200,{status:"successful",plan:payment.plan,message:"Payment verified. Your QScans plan is active."});
   }
-  if(["failed","rejected"].includes(providerStatus)){
+  if(["failed","rejected","FAILED","REJECTED"].includes(providerStatus)){
    await updatePayment(provider,reference,user,{...payment,provider_status:providerStatus},"failed");
    return send(res,200,{status:"failed",message:"The mobile-money payment was not completed. No paid access was activated."});
   }
