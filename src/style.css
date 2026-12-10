@@ -761,3 +761,5 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .qscans-passport-preview{display:block;width:min(100%,240px);max-height:360px;object-fit:contain;margin:14px 0;border:1px solid #dce4ef;border-radius:10px;background:#fff}
 .qscans-document-tools .feature-info-grid{margin:14px 0}
 @media(max-width:640px){.team-wps-library{align-items:flex-start;flex-direction:column}.team-wps-library a{width:100%;text-align:center}.qscans-document-tools .feature-controls{display:grid;grid-template-columns:1fr}}
+
+.qscans-signature-pad{display:grid;gap:9px;margin:12px 0;padding:14px;border:1px solid #dce4ef;border-radius:12px;background:#f8fafd}.qscans-signature-pad canvas{display:block;width:min(100%,600px);height:150px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;touch-action:none}.qscans-signature-pad b{color:#304968;font-size:13px}
