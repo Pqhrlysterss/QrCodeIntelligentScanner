@@ -17,7 +17,7 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
  const [docTitle,setDocTitle]=useState(()=>readDraft("wordTitle","Untitled document"));
  const [docHtml,setDocHtml]=useState(()=>readDraft("wordHtml","<h1>Welcome to QScans Word</h1><p>Start writing your document here. Use the toolbar to format your text.</p>"));
  const editor=useRef(null);
- const [pdfText,setPdfText]=useState("QScans PDF document\n\nType your content here and export it as a PDF file.");
+ const [pdfText,setPdfText]=useState(()=>readDraft("pdfText","QScans PDF document\\n\\nType your content here and export it as a PDF file."));
  const [pdfTitle,setPdfTitle]=useState(()=>readDraft("pdfTitle","QScans document"));
  const [sheetName,setSheetName]=useState(()=>readDraft("sheetName","Sheet1"));
  const [cells,setCells]=useState(()=>readDraft("cells",[["Item","Quantity","Unit price","Total"],["Product A","2","10","=B2*C2"],["Product B","3","15","=B3*C3"],["Total","","","=SUM(D2:D3)"]]));
