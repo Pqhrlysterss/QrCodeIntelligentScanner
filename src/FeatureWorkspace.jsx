@@ -65,11 +65,13 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   };
   const stopSound=()=>{if(audioFrame.current)cancelAnimationFrame(audioFrame.current);audioRef.current?.getTracks().forEach(t=>t.stop());audioRef.current=null;setMicActive(false);setAudioLevel(0);};
   const identifyWithShazam=()=>{
-    const bridge=window.webkit?.messageHandlers?.qscansShazamKit;
-    if(!bridge){setMessage("ShazamKit song recognition requires the QScans iOS app with the ShazamKit native bridge. Microphone level detection works in this browser, but browser-only pages cannot load Apple's ShazamKit framework.");return;}
+    const androidBridge=window.QScansShazamKit;
+    const appleBridge=window.webkit?.messageHandlers?.qscansShazamKit;
+    if(!androidBridge?.startRecognition&&!appleBridge){setMessage("ShazamKit requires the QScans native Android or iOS app with the ShazamKit SDK installed. Microphone level detection works in this browser, but a regular website cannot load the native SDK.");return;}
     setRecognizedSong(null);
     setMessage("Listening for a song with ShazamKit…");
-    bridge.postMessage({action:"start"});
+    if(androidBridge?.startRecognition) androidBridge.startRecognition();
+    else appleBridge.postMessage({action:"start"});
   };
   const [recognizedSong,setRecognizedSong]=useState(null);
   useEffect(()=>{
