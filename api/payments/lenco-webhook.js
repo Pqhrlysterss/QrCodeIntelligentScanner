@@ -4,6 +4,8 @@ export const config={api:{bodyParser:false}};
 async function rawBody(req){const chunks=[];for await(const chunk of req)chunks.push(Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk));return Buffer.concat(chunks);}
 function safeEqualHex(a,b){if(!/^[a-f0-9]+$/i.test(a)||!/^[a-f0-9]+$/i.test(b)||a.length!==b.length)return false;return timingSafeEqual(Buffer.from(a,"hex"),Buffer.from(b,"hex"));}
 export default async function handler(req,res){
+ if(req.method==="GET"||req.method==="HEAD")return send(res,200,{ok:true,service:"QScans Lenco webhook",endpoint:"/api/payments/lenco-webhook",method:"POST"});
+ if(req.method==="OPTIONS")return send(res,200,{ok:true,allowedMethods:["GET","HEAD","POST","OPTIONS"]});
  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
  try{
   const token=providerToken("lenco"),signature=String(req.headers["x-lenco-signature"]||"");
