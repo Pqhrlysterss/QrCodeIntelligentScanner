@@ -50,6 +50,7 @@ export default async function handler(req, res) {
     params.set("subscription_data[metadata][plan_code]", item.plan);
     params.set("subscription_data[metadata][product_id]", item.product);
     params.set("locale", "auto");
+    params.set("adaptive_pricing[enabled]", "true");
     const stripeResponse = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
       headers: { Authorization: "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded" },
