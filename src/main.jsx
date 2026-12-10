@@ -16,6 +16,35 @@ import DesignStudio from "./DesignStudio.jsx";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+const getAuthRedirectUrl = () => {
+  const configured = import.meta.env.VITE_AUTH_REDIRECT_URL;
+  try {
+    const url = new URL(configured || "/", window.location.origin);
+    if (url.protocol !== "https:" && url.hostname !== "localhost") {
+      throw new Error("The authentication redirect must use HTTPS.");
+    }
+    return url.toString();
+  } catch (error) {
+    console.error("QScans auth redirect configuration is invalid:", error);
+    return new URL("/", window.location.origin).toString();
+  }
+};
+const friendlyGoogleAuthError = (error) => {
+  const message = String(error?.message || error || "Google sign-in could not start.");
+  if (/redirect.*(not allowed|allow.?list)|not a valid redirect url/i.test(message)) {
+    return "Google sign-in was blocked because this QScans address is not on the Supabase Auth redirect allow-list. Add https://www.qscans.top/** and the preview host pattern in Supabase Authentication → URL Configuration.";
+  }
+  if (/provider.*(disabled|not enabled|unsupported)/i.test(message)) {
+    return "Google authentication is not enabled for this Supabase project. Enable the Google provider and configure its OAuth client ID and secret.";
+  }
+  if (/invalid client|unauthorized client|invalid_client/i.test(message)) {
+    return "Google rejected the OAuth client configuration. Check that the Google Client ID and secret in Supabase match the Google Cloud OAuth client.";
+  }
+  if (/access_denied|user denied/i.test(message)) {
+    return "Google sign-in was cancelled. You can try again or use your email and password.";
+  }
+  return message;
+};
 const publicInfoPages = new Set(["About Us", "FAQ", "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark", "Data Subject Rights", "Contact Us", "Compliance", "Public Compliance Centre"]);
 
 function App() {
@@ -152,7 +181,7 @@ function App() {
         ? await supabase.auth.signUp({
             email,
             password: authPassword,
-            options: { data: { full_name: email.split("@")[0] }, emailRedirectTo: window.location.origin }
+            options: { data: { full_name: email.split("@")[0] }, emailRedirectTo: getAuthRedirectUrl() }
           })
         : authMode === "emailCode"
           ? await supabase.auth.verifyOtp({ email, token: authCode.trim(), type: "email" })
@@ -187,14 +216,14 @@ function App() {
     setAuthBusy(true);
     try {
       // Return to the same host that started OAuth; add each production host to Supabase's redirect allow-list.
-      const redirectTo = new URL("/", window.location.origin).toString();
+      const redirectTo = getAuthRedirectUrl();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo, queryParams: { prompt: "select_account" } }
       });
       if (error) throw error;
     } catch (error) {
-      setAuthError(error.message || "Google sign-in could not start. Check the Google OAuth and Supabase provider configuration.");
+      setAuthError(friendlyGoogleAuthError(error));
       setAuthBusy(false);
     }
   };
@@ -203,7 +232,7 @@ function App() {
     if (!authEmail) { setAuthError("Enter your account email address first."); return; }
     if (!supabase) { setAuthError("Supabase authentication is not configured."); return; }
     setAuthBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(authEmail, { redirectTo: window.location.origin });
+    const { error } = await supabase.auth.resetPasswordForEmail(authEmail, { redirectTo: getAuthRedirectUrl() });
     setAuthBusy(false);
     setAuthError(error ? error.message : "If this email has a QScans account, a password reset link has been sent.");
   };
@@ -214,7 +243,7 @@ function App() {
     setAuthBusy(true);
     const { error } = await supabase.auth.signInWithOtp({
       email: authEmail,
-      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin }
+      options: { shouldCreateUser: false, emailRedirectTo: getAuthRedirectUrl() }
     });
     setAuthBusy(false);
     if (error) setAuthError(error.message);
@@ -358,7 +387,7 @@ function App() {
         <div className="studio-grid"><div className="panel create-panel"><div className="panel-heading"><div><h2>Code generator</h2><p>Turn any text or web address into a scannable code.</p></div><span className="live-tag"><i/> READY</span></div><div className="mode-tabs"><button className={mode==="qr"?"active":""} onClick={()=>{setMode("qr");setNotice("Create a QR code from a link or text.")}}><QrCode size={16}/> QR code</button><button className={mode==="barcode"?"active":""} onClick={()=>{setMode("barcode");setNotice("Create a Code 128 barcode from text or an identifier.")}}><Barcode size={16}/> Barcode</button></div><label className="field-label">CONTENT</label><div className="input-wrap"><Type size={17}/><input value={value} onChange={e=>setValue(e.target.value)} placeholder="Enter a link, text or code"/></div><div className="field-hint">Paste a website URL, plain text, contact detail or product code.</div><div className="field-row"><div><label className="field-label">CODE FORMAT</label><div className="select-like">{mode==="qr"?"QR Code · High correction":"Code 128 · Standard"} <span>⌄</span></div></div><div><label className="field-label">DISPLAY NAME</label><input className="plain-input" value={label} onChange={e=>setLabel(e.target.value)} /></div></div><div className="action-row"><button className="primary-btn" onClick={mode==="qr"?makeQr:makeBarcode}><Sparkles size={16}/> Generate {mode==="qr"?"QR code":"barcode"}</button><button className="secondary-btn" onClick={download}><Download size={16}/> Download</button></div><div className="notice"><i/> {notice}</div></div>
         <div className="panel preview-panel"><div className="panel-heading"><div><h2>Live preview</h2><p>Your generated code appears here.</p></div><span className="preview-label">PREVIEW</span></div><div className="preview-stage">{qr?<img src={qr} alt="Generated QR code"/>:barcode?<img src={barcode} alt="Generated barcode"/>:<div className="empty-code"><div><QrCode size={52}/></div><b>Your code will appear here</b><span>Enter your content and generate a code</span></div>}</div><div className="preview-footer"><span><ShieldCheck size={15}/> High quality output</span><span>PNG · Ready to save</span></div></div></div>
         <div className="panel import-panel"><div className="import-copy"><span className="import-icon"><ImageIcon/></span><div><h3>Start with a file</h3><p>Choose an image or document. File upload and document conversion will be enabled when storage services are connected.</p>{fileName&&<small className="file-name">{fileName}</small>}</div></div><label className="upload-btn"><input type="file" accept="image/*,.pdf,.doc,.docx,.txt" onChange={onFile}/><span><ImageIcon size={16}/> Choose file</span></label></div>
-        </> : ["Office Suite","Word Studio","PDF Studio","Spreadsheet Studio","Slide Studio","Document Studio"].includes(active) ? <OfficeSuite initialTab={active==="Office Suite"||active==="Document Studio"?"Word Studio":active} initialTemplate={selectedTemplate}/> : active === "Business Workspaces" || active === "Template Library" ? <TeamWorkspace supabase={supabase} user={session.user} setActive={setActive} setSelectedTemplate={setSelectedTemplate} initialQuery={templateSearchQuery}/> : ["Plans & Billing","Compliance","Privacy Policy","Terms of Service","Refund Policy","Public Compliance Centre","Data Subject Rights"].includes(active) ? <CommercialCompliance supabase={supabase} active={active} onNavigate={setActive}/> : active === "Smart Scanner" ? <SmartScanner supabase={supabase} user={session.user}/> : active === "Documents" ? <DocumentManager supabase={supabase} user={session.user}/> : active === "Vecta Studio" ? <DesignStudio initialTemplate={selectedTemplate}/> : active === "Document Studio" ? <div className="panel module-panel"><div className="panel-heading"><div><h2>Text document editor</h2><p>Create and edit plain-text notes and download them as .txt files.</p></div><span className="preview-label">BASIC EDITOR</span></div><textarea className="document-editor" value={editorText} onChange={e=>setEditorText(e.target.value)} placeholder="Start writing your document here…"/><div className="action-row"><button className="primary-btn" onClick={downloadEditorText}><Download size={16}/> Download .txt</button><button className="secondary-btn" onClick={()=>setEditorText("")}>Clear editor</button></div><p className="history-footnote">This is a basic text editor. Full DOCX/PDF layout editing and conversion are still to be implemented.</p></div> : active === "Overview" ? <div className="home-dashboard">
+        </> : ["Office Suite","Word Studio","PDF Studio","Spreadsheet Studio","Slide Studio","Document Studio"].includes(active) ? <OfficeSuite supabase={supabase} user={session.user} initialTab={active==="Office Suite"||active==="Document Studio"?"Word Studio":active} initialTemplate={selectedTemplate}/> : active === "Business Workspaces" || active === "Template Library" ? <TeamWorkspace supabase={supabase} user={session.user} setActive={setActive} setSelectedTemplate={setSelectedTemplate} initialQuery={templateSearchQuery}/> : ["Plans & Billing","Compliance","Privacy Policy","Terms of Service","Refund Policy","Public Compliance Centre","Data Subject Rights"].includes(active) ? <CommercialCompliance supabase={supabase} active={active} onNavigate={setActive}/> : active === "Smart Scanner" ? <SmartScanner supabase={supabase} user={session.user}/> : active === "Documents" ? <DocumentManager supabase={supabase} user={session.user}/> : active === "Vecta Studio" ? <DesignStudio initialTemplate={selectedTemplate}/> : active === "Document Studio" ? <div className="panel module-panel"><div className="panel-heading"><div><h2>Text document editor</h2><p>Create and edit plain-text notes and download them as .txt files.</p></div><span className="preview-label">BASIC EDITOR</span></div><textarea className="document-editor" value={editorText} onChange={e=>setEditorText(e.target.value)} placeholder="Start writing your document here…"/><div className="action-row"><button className="primary-btn" onClick={downloadEditorText}><Download size={16}/> Download .txt</button><button className="secondary-btn" onClick={()=>setEditorText("")}>Clear editor</button></div><p className="history-footnote">This is a basic text editor. Full DOCX/PDF layout editing and conversion are still to be implemented.</p></div> : active === "Overview" ? <div className="home-dashboard">
           <div className="home-welcome panel"><div><div className="eyebrow">WELCOME TO YOUR WORKSPACE</div><h2>Your tools are ready to use</h2><p>Choose a tool below to create codes, scan, manage documents and access QScans services.</p></div><div className="home-welcome-icon"><QrCode size={44}/></div></div>
           <div className="home-section-title"><div><h2>Everyday tools</h2><p>Open a working tool directly instead of your account history.</p></div></div>
           <div className="home-tool-grid">
