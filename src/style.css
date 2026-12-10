@@ -712,3 +712,19 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .pdf-form-field-row label{display:grid;gap:5px;flex:1;min-width:180px;color:#53647c;font-size:12px;font-weight:700}
 .pdf-form-field-row input{min-height:34px;padding:7px 9px;border:1px solid #d6deea;border-radius:7px;background:#fff;color:#203652}
 .pdf-form-field-row span{padding-bottom:9px;color:#74839a;font-size:11px}
+
+.office-slide-element-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.office-slide-element-toolbar button{display:inline-flex;align-items:center;gap:5px}
+.office-slide-preview{position:relative;overflow:hidden;aspect-ratio:16/9;width:100%;margin:14px 0;padding:4.5% 5%;border:1px solid #d5deea;border-radius:10px;box-shadow:0 8px 24px rgba(16,26,53,.12)}
+.office-slide-preview h2{position:relative;z-index:1;margin:0 0 3%;color:#263b70;font-size:clamp(15px,2.3vw,30px)}
+.office-slide-preview p{position:relative;z-index:1;max-width:70%;margin:0;color:#39465c;font-size:clamp(10px,1.4vw,19px);white-space:pre-wrap}
+.office-slide-preview>img{position:absolute;right:6%;top:25%;width:32%;height:48%;object-fit:contain}
+.office-slide-elements{display:grid;gap:6px;margin:10px 0}
+.office-slide-elements>div{display:flex;align-items:center;gap:7px;padding:7px;border:1px solid #e0e7f0;border-radius:8px;background:#fff}
+.office-slide-elements>div.selected{border-color:#6c8db8;background:#edf4ff}
+.office-slide-elements button{padding:5px 8px;border:0;background:transparent;color:#344968;font-size:12px}
+.office-slide-elements button:first-child{flex:1;text-align:left}
+.office-slide-element-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0;padding:12px;border:1px solid #dce4ef;border-radius:10px;background:#f8fafd}
+.office-slide-element-edit label{display:grid;gap:5px;color:#53647c;font-size:11px}
+.office-slide-element-edit input{min-width:0;width:100%;padding:7px;border:1px solid #d6deea;border-radius:7px;background:#fff}
+@media(max-width:560px){.office-slide-element-edit{grid-template-columns:1fr}}
