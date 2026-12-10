@@ -13,13 +13,9 @@ export default async function handler(req,res){
   const response=await fetch(providerBase("lenco")+"/collections/mobile-money",{method:"POST",headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({amount:Number(plan.amount),reference,phone:phone.local,operator,country:"zm",bearer:"merchant"})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||result.status===false||!result.data?.status){
-   const providerMessage=String(result.message||result.error||"Lenco rejected the collection.");
-   const ipBlocked=/no ip address.*whitelist|ip address.*not.*whitelist|ip.*not allowed/i.test(providerMessage);
-   const customerMessage=ipBlocked
-    ?"Lenco is blocking QScans because its server egress IP is not on your Lenco API allowlist. Enable Vercel Static IPs for this project, then add every assigned egress IP to the Lenco whitelist; alternatively ask Lenco to remove the IP restriction for this API token. No payment was started."
-    :providerMessage;
-   await updatePayment("lenco",reference,user,{...order,provider_status:"failed",failure_reason:providerMessage},"failed");
-   return send(res,502,{error:customerMessage,code:ipBlocked?"LENCO_IP_NOT_WHITELISTED":"LENCO_COLLECTION_REJECTED",providerStatus:response.status});
+   const providerMessage=String(result.message||result.error||"Lenco rejected the collection request.");
+   await updatePayment("lenco",reference,user,{...order,provider_status:"failed",failure_reason:providerMessage}, "failed");
+   return send(res,502,{error:providerMessage,code:"LENCO_COLLECTION_REJECTED",providerStatus:response.status});
   }
   await updatePayment("lenco",reference,user,{...order,provider_reference:result.data.lencoReference||null,provider_status:result.data.status},"pending");
   return send(res,200,{provider:"lenco",reference,status:result.data.status,amount:plan.amount,currency:"ZMW",message:result.data.status==="pay-offline"?"Approve the payment request on your mobile phone.":"Your Lenco payment request has been created."});
