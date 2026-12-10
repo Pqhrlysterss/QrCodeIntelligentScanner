@@ -32,14 +32,15 @@ export default async function handler(req, res) {
     if (!/^price_[A-Za-z0-9]+$/.test(priceId)) return send(res, 400, { error: "Choose a valid active Stripe subscription price." });
     const priceResponse = await fetch("https://api.stripe.com/v1/prices/" + encodeURIComponent(priceId) + "?expand[]=product", {headers: {Authorization: "Bearer " + stripeKey}});
     const price = await priceResponse.json();
-    if (!priceResponse.ok || !price.active || !price.recurring || !price.product?.active) return send(res, 400, { error: price?.error?.message || "This Stripe subscription price is not active or is not available for recurring checkout." });
+    if (!priceResponse.ok || !price.active || !price.product?.active) return send(res, 400, { error: price?.error?.message || "This Stripe price is not active or available for checkout." });
     const product = price.product;
     const service = String(product.metadata?.service || "").toLowerCase();
     if (service === "mediaflow white-label manager" || String(product.name || "").toLowerCase().includes("mediaflow")) return send(res, 403, { error: "This product belongs to a different service and cannot be purchased through QScans." });
     if (!Number.isInteger(price.unit_amount) || !price.currency) return send(res, 400, { error: "This Stripe price does not have a supported fixed amount." });
     const planCode = KNOWN_PLANS[price.id] || product.metadata?.plan || slug(product.name);
     const base = "https://www.qscans.top",params = new URLSearchParams();
-    params.set("mode", "subscription");
+    const checkoutMode = price.recurring ? "subscription" : "payment";
+    params.set("mode", checkoutMode);
     params.set("line_items[0][price]", price.id);
     params.set("line_items[0][quantity]", "1");
     params.set("success_url", base + "/?billing=success&session_id={CHECKOUT_SESSION_ID}");
@@ -50,12 +51,14 @@ export default async function handler(req, res) {
     params.set("metadata[plan_code]", planCode);
     params.set("metadata[product_id]", product.id);
     params.set("metadata[price_id]", price.id);
-    params.set("subscription_data[metadata][qscans_user_id]", user.id);
-    params.set("subscription_data[metadata][plan_code]", planCode);
-    params.set("subscription_data[metadata][product_id]", product.id);
-    params.set("subscription_data[metadata][price_id]", price.id);
+    if (checkoutMode === "subscription") {
+      params.set("subscription_data[metadata][qscans_user_id]", user.id);
+      params.set("subscription_data[metadata][plan_code]", planCode);
+      params.set("subscription_data[metadata][product_id]", product.id);
+      params.set("subscription_data[metadata][price_id]", price.id);
+    }
     params.set("locale", "auto");
-    params.set("adaptive_pricing[enabled]", "true");
+    if (checkoutMode === "subscription") params.set("adaptive_pricing[enabled]", "true");
     const stripeResponse = await fetch("https://api.stripe.com/v1/checkout/sessions", {method: "POST", headers: {Authorization: "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded"}, body: params});
     const session = await stripeResponse.json();
     if (!stripeResponse.ok) return send(res, 502, { error: session?.error?.message || "Stripe could not create the Checkout Session." });
