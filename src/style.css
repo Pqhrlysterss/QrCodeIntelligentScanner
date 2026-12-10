@@ -548,3 +548,26 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .home-suite-grid article>div{min-width:0}.home-suite-grid article b{display:block;color:#1b3150;font-size:14px;line-height:1.4}.home-suite-grid article p{margin:8px 0 14px;color:#718096;font-size:12px;line-height:1.65}.home-suite-grid article button{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:#2865a4;font-size:12px;font-weight:800;cursor:pointer}
 @media(max-width:1050px){.home-suite-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.home-suite-grid{grid-template-columns:1fr}.home-suite-grid article{min-height:0}}
+
+/* QScans Design Studio */
+.design-studio-layout{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:22px;align-items:start;margin-top:22px}
+.design-editor-panel,.design-preview-panel{background:#fff;border:1px solid #dce4ef;border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(16,26,53,.05);min-width:0}
+.design-panel-heading,.design-preview-head{display:flex;align-items:center;gap:10px;margin-bottom:18px;color:#142b4d}
+.design-preview-head{justify-content:space-between}
+.design-preview-head span{font-size:12px;color:#64748b}
+.design-preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.design-preset-grid button,.design-colour-picker button{border:1px solid #dce4ef;border-radius:10px;background:#f8fafc;color:#243750;padding:10px;font-size:12px;text-align:left;cursor:pointer}
+.design-preset-grid button.active,.design-colour-picker button.active{border-color:#315b96;background:#eef4ff;box-shadow:0 0 0 2px rgba(49,91,150,.1)}
+.design-editor-panel>label{display:grid;gap:7px;margin:14px 0;color:#31445f;font-size:13px;font-weight:650}
+.design-editor-panel input:not([type=color]),.design-editor-panel textarea,.design-editor-panel select{width:100%;border:1px solid #d7e0ec;border-radius:9px;padding:11px;background:#fff;color:#142b4d;font:inherit}
+.design-editor-panel input[type=color]{width:100%;height:42px;border:1px solid #d7e0ec;border-radius:9px;background:#fff;padding:4px}
+.design-colour-picker>b{display:block;margin-bottom:10px;color:#31445f;font-size:13px}
+.design-colour-picker>div{display:flex;gap:8px;flex-wrap:wrap}
+.design-colour-picker button{display:flex;gap:3px;padding:5px}
+.design-colour-picker button i{display:block;width:18px;height:18px;border-radius:50%}
+.design-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.design-artboard{width:min(100%,680px);margin:0 auto;aspect-ratio:1;overflow:hidden;border-radius:12px;background:#f5f7fb;box-shadow:0 16px 45px rgba(16,26,53,.14)}
+.design-artboard svg{display:block;width:100%;height:100%}
+.design-preview-panel>.office-hint,.design-editor-panel>.office-hint{line-height:1.6;margin-top:14px}
+@media(max-width:900px){.design-studio-layout{grid-template-columns:1fr}.design-artboard{width:min(100%,560px)}}
+@media(max-width:520px){.design-editor-panel,.design-preview-panel{padding:15px}.design-actions button{flex:1 1 100%}.design-preset-grid{grid-template-columns:1fr 1fr}}
