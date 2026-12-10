@@ -693,3 +693,15 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .qscans-creative-suite .office-hint{line-height:1.55;color:#64748b}
 @media(max-width:1050px){.creative-workbench{grid-template-columns:1fr}.creative-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.creative-properties{grid-column:1/-1}}
 @media(max-width:650px){.creative-sidebar{grid-template-columns:1fr}.creative-brand-panel{align-items:stretch}.creative-brand-panel>label{flex:1 1 100%}.creative-brand-colours{width:100%}.creative-canvas-area{padding:9px}.creative-canvas-scroll{padding:7px;max-height:65vh}.creative-export-bar button{flex:1 1 100%}.creative-toolbar label{flex:1 1 100%}.creative-template-list{max-height:220px}}
+
+.office-sheet-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0;padding:11px;border:1px solid #dce4ef;border-radius:10px;background:#f8fafd}
+.office-sheet-tools>label{display:flex;align-items:center;gap:6px;color:#53647c;font-size:12px}
+.office-sheet-tools input{min-width:170px;max-width:240px;padding:8px 10px;border:1px solid #d4deea;border-radius:8px;background:#fff}
+.office-sheet-tools select,.office-sheet-chart select{max-width:190px;padding:7px;border:1px solid #d4deea;border-radius:7px;background:#fff;color:#344968}
+.office-sheet-tools button{display:inline-flex;align-items:center;gap:6px}
+.office-sheet-chart{margin:14px 0;padding:14px;border:1px solid #dce4ef;border-radius:12px;background:#fbfcfe}
+.office-sheet-chart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.office-sheet-chart-head b{color:#213c62}
+.office-sheet-chart-head label{display:flex;align-items:center;gap:7px;color:#53647c;font-size:12px}
+.office-sheet-chart svg{display:block;width:100%;height:auto;max-height:270px;overflow:visible}
+@media(max-width:600px){.office-sheet-tools>label{width:100%;justify-content:space-between}.office-sheet-tools input{max-width:none;flex:1}.office-sheet-tools button{flex:1}.office-sheet-chart-head{align-items:flex-start;flex-direction:column}}
