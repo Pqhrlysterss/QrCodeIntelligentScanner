@@ -600,3 +600,17 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .pdf-page-row>div{display:flex;gap:6px;flex-wrap:wrap}
 .pdf-page-row button{padding:5px 9px;border:1px solid #d4dce8;border-radius:7px;background:#f8fafc;color:#344968;font-size:12px}
 .pdf-page-row button:disabled{opacity:.35;cursor:not-allowed}
+
+.office-slide-assets{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:12px 0}
+.office-slide-assets label{display:flex;align-items:center;gap:8px;color:#53647c;font-size:13px}
+.office-slide-assets input[type=color]{width:42px;height:32px;padding:2px;border:1px solid #d8e0eb;border-radius:7px;background:#fff}
+.design-layer-controls{display:grid;gap:10px;margin:16px 0;padding:14px;border:1px solid #dce4ef;border-radius:12px;background:#f8fafd}
+.design-layer-controls>label{display:inline-flex;align-items:center;gap:9px}
+.design-layer-row{display:flex;align-items:center;gap:8px}
+.design-layer-row button:first-child{flex:1;text-align:left}
+.design-layer-row button{padding:7px 9px;border:1px solid #d7e0eb;border-radius:8px;background:#fff;color:#334967}
+.design-layer-row.selected button:first-child{border-color:#436da7;background:#edf4ff}
+.design-layer-edit{display:grid;gap:10px;padding:12px;border:1px solid #e1e7f0;border-radius:9px;background:#fff}
+.design-layer-edit label{display:grid;gap:5px;color:#53647c;font-size:12px}
+.design-layer-edit input:not([type=range]):not([type=color]){min-height:34px;padding:7px 9px;border:1px solid #d6deea;border-radius:7px}
+.design-layer-edit input[type=range]{width:100%}
