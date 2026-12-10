@@ -20,24 +20,19 @@ export async function savePayment(provider,reference,user,details,status="pendin
 export async function findPayment(provider,reference,user){const {url,key}=supabaseConfig();const id=provider+":"+reference;const response=await fetch(url+"/rest/v1/qscans_payment_events?provider_event_id=eq."+encodeURIComponent(id)+"&user_id=eq."+encodeURIComponent(user.id)+"&select=provider_event_id,user_id,payload",{headers:{apikey:key,Authorization:"Bearer "+key}});if(!response.ok)throw new Error("Could not retrieve this QScans payment.");const rows=await response.json();if(!rows?.[0])throw Object.assign(new Error("Payment reference was not found for your account."),{status:404});return rows[0];}
 export async function findPaymentByReference(provider,reference){const {url,key}=supabaseConfig();const id=provider+":"+reference;const response=await fetch(url+"/rest/v1/qscans_payment_events?provider_event_id=eq."+encodeURIComponent(id)+"&select=provider_event_id,user_id,payload",{headers:{apikey:key,Authorization:"Bearer "+key}});if(!response.ok)throw new Error("Could not retrieve this QScans payment.");const rows=await response.json();if(!rows?.[0])return null;return rows[0];}
 export async function pawaDepositNetworks(token){
- const response=await fetch(providerBase("pawapay")+"/v2/active-conf",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
- const config=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(config.errorMessage||"PawaPay merchant configuration could not be loaded.");
- const country=(config.countries||[]).find(x=>x.country==="ZMB");
- const correspondentLabels={MTN_MOMO_ZMB:{operator:"mtn",label:"MTN Mobile Money"},AIRTEL_OAPI_ZMB:{operator:"airtel",label:"Airtel Money"},ZAMTEL_ZMB:{operator:"zamtel",label:"Zamtel Kwacha"}};
- const networks=(country?.correspondents||[]).filter(x=>x.currency==="ZMW"&&(x.operationTypes||[]).some(o=>(typeof o==="string"?o:o.operationType)==="DEPOSIT")).map(x=>({operator:correspondentLabels[x.correspondent].operator,correspondent:x.correspondent,label:correspondentLabels[x.correspondent].label})).filter(x=>x.operator);
- let availability={};
- try{
-  const statusResponse=await fetch(providerBase("pawapay")+"/v2/availability",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
-  if(statusResponse.ok){const value=await statusResponse.json().catch(()=>[]),countries=Array.isArray(value)?value:(value.countries||[]),activeCountry=countries.find(x=>x.country==="ZMB");for(const item of activeCountry?.correspondents||[]){const deposit=(item.operationTypes||[]).find(o=>(typeof o==="string"?o:o.operationType)==="DEPOSIT");availability[item.correspondent]=typeof deposit==="string"?"UNKNOWN":deposit?.status||"UNKNOWN";}}
- }catch{}
- return networks.map(x=>({...x,status:availability[x.correspondent]||"UNKNOWN"}));
+ // The merchant has confirmed MTN and Zamtel are enabled. Do not gate checkout
+ // on an optional active-conf/availability preflight; let the deposit API
+ // validate the actual request and return its authoritative response.
+ return [
+  {operator:"mtn",correspondent:"MTN_MOMO_ZMB",label:"MTN Mobile Money",status:"UNKNOWN"},
+  {operator:"zamtel",correspondent:"ZAMTEL_ZMB",label:"Zamtel Kwacha",status:"UNKNOWN"}
+ ];
 }
 export async function pawaProvider(operator,token){
- const networks=await pawaDepositNetworks(token),selected=networks.find(x=>x.operator===String(operator||"").toLowerCase());
- if(!selected)throw new Error("This mobile network is not enabled for ZMW deposits on your PawaPay merchant account. Select an enabled network or ask PawaPay to activate it.");
- if(selected.status!=="UNKNOWN"&&selected.status!=="OPERATIONAL")throw new Error("PawaPay "+selected.label+" deposits are currently "+selected.status.toLowerCase().replaceAll("_"," ")+". Choose another enabled network or try again later.");
- return selected.correspondent;
+ const correspondents={mtn:"MTN_MOMO_ZMB",zamtel:"ZAMTEL_ZMB"};
+ const key=String(operator||"").toLowerCase();
+ if(!correspondents[key])throw new Error("Choose MTN Mobile Money or Zamtel Kwacha for PawaPay Zambia.");
+ return correspondents[key];
 }
 export async function updatePayment(provider,reference,user,details,status){return savePayment(provider,reference,user,{...details,status},status);}
 async function stripePrice(priceId){
