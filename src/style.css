@@ -508,3 +508,34 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .qs-footer .qs-public-footer-nav a.qs-footer-link span{font-size:12px!important;opacity:.7}
 .qs-footer .qs-public-footer-nav a.qs-footer-link:hover{background:#edf4fc!important;border-color:#9db9d8!important;text-decoration:underline!important}
 @media(max-width:760px){.qs-footer .qs-footer-links{flex-direction:column!important}.qs-footer .qs-payment-item{min-width:110px!important}.qs-footer .qs-public-footer-nav a.qs-footer-link{font-size:12px!important}}
+
+
+/* QScans SaaS expansion: public product architecture and workspace search */
+.qs-platform-suite{padding:84px max(5vw,24px);background:#f3f7fc;color:#14213b}
+.qs-platform-suite .qs-section-head{align-items:flex-end}
+.qs-suite-label{display:inline-flex;align-items:center;padding:9px 13px;border:1px solid #cbd8e8;border-radius:999px;color:#315d91;font-size:11px;font-weight:900;letter-spacing:1.1px;white-space:nowrap}
+.qs-suite-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:28px}
+.qs-suite-grid article{min-height:190px;padding:23px;border:1px solid #dce5f0;border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(23,50,88,.045)}
+.qs-suite-grid article>span{display:inline-flex;margin-bottom:22px;color:#6382a9;font-size:11px;font-weight:900;letter-spacing:1.4px}
+.qs-suite-grid article b{display:block;color:#172d4b;font-size:16px;line-height:1.35}
+.qs-suite-grid article p{margin:10px 0 0;color:#64748b;font-size:13px;line-height:1.7}
+.qs-suite-foot{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-top:20px;padding:23px 26px;border-radius:15px;background:#102b50;color:#fff}
+.qs-suite-foot b{font-size:16px}.qs-suite-foot p{max-width:720px;margin:7px 0 0;color:#c8d7e9;font-size:13px;line-height:1.6}
+.qs-suite-foot button{flex:none;padding:12px 17px;border:0;border-radius:9px;background:#fff;color:#163b68;font-weight:800;cursor:pointer}
+.qs-enterprise{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);align-items:center;gap:7vw;padding:86px max(7vw,28px);background:#fff}
+.qs-enterprise h2{max-width:620px;margin:10px 0 14px;color:#142a48;font-size:clamp(30px,4vw,46px);line-height:1.1;letter-spacing:-1.5px}
+.qs-enterprise p,.qs-enterprise li{color:#64748b;font-size:14px;line-height:1.8}
+.qs-enterprise ul{padding-left:20px;margin:20px 0 0}
+.qs-enterprise-panel{padding:25px;border:1px solid #dce5ef;border-radius:18px;background:linear-gradient(145deg,#f8fbff,#edf4fc);box-shadow:0 18px 48px rgba(25,56,94,.08)}
+.qs-enterprise-panel>b{display:block;margin-bottom:17px;color:#16365f;font-size:19px}
+.qs-enterprise-panel>div{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid #dbe5f0;font-size:12px}
+.qs-enterprise-panel>div span{color:#71839b}.qs-enterprise-panel>div strong{color:#25496f;text-align:right}
+.qs-enterprise-panel>small{display:block;margin-top:15px;color:#7b8da3;font-size:11px;line-height:1.6}
+.search-live{position:relative;display:flex;align-items:center;gap:8px}
+.search-live input{width:190px;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit}
+.search-live input::placeholder{color:inherit;opacity:.65}
+.search-results{position:absolute;z-index:80;top:calc(100% + 12px);right:0;width:min(340px,85vw);padding:8px;border:1px solid #dce5ef;border-radius:12px;background:#fff;box-shadow:0 18px 45px rgba(16,39,70,.18)}
+.search-results button{display:flex;width:100%;align-items:center;gap:10px;padding:11px;border:0;border-radius:8px;background:#fff;color:#203b5d;text-align:left;cursor:pointer}
+.search-results button:hover{background:#eff5fc}.search-results button span{flex:1;font-size:13px;font-weight:700}.search-results button small{color:#8191a6;font-size:10px}.search-results>p{margin:9px;padding:8px;color:#718096;font-size:12px}
+@media(max-width:1000px){.qs-suite-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qs-enterprise{gap:30px}}
+@media(max-width:680px){.qs-platform-suite{padding:58px 20px}.qs-suite-grid{grid-template-columns:1fr}.qs-suite-foot,.qs-enterprise{display:flex;flex-direction:column;align-items:stretch}.qs-suite-foot button{width:100%}.qs-enterprise{padding:58px 22px}.qs-enterprise-panel>div{flex-direction:column;gap:4px}.qs-enterprise-panel>div strong{text-align:left}.search-live input{width:130px}}
