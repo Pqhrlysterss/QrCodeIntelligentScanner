@@ -740,3 +740,24 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
  .office-doc-head,.office-template-bar,.office-toolbar,.office-page-settings,.office-actions,.office-notice,.office-tabs,.office-hero,.office-module-links,.office-cloud-panel{display:none!important}
  .office-editor{border:0!important;box-shadow:none!important;min-height:auto!important}
 }
+
+
+/* QScans document operations */
+.team-wps-library{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:14px 0 18px;padding:18px 20px;border:1px solid #dbe4f0;border-radius:14px;background:linear-gradient(120deg,#f5f8ff,#eef5fb)}
+.team-wps-library b{display:block;color:#203654;font-size:14px}
+.team-wps-library p{margin:5px 0 0;color:#62738a;font-size:12px;line-height:1.55}
+.team-wps-library a{flex-shrink:0;padding:10px 14px;border-radius:9px;background:#234b83;color:#fff;text-decoration:none;font-size:12px;font-weight:700}
+.biz-template-thumb{background-size:cover!important;background-position:center top!important}
+.qscans-document-tools .feature-panel{margin-bottom:18px}
+.qscans-document-tools .feature-upload{margin:14px 0}
+.qscans-document-tools .feature-field{margin:12px 0}
+.qscans-document-tools .feature-controls{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.qscans-document-tools .feature-controls .feature-field{flex:1;min-width:140px}
+.qscans-document-tools .feature-actions{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+.qscans-camera-preview{display:block;width:min(100%,720px);max-height:420px;margin:14px auto;border:1px solid #d9e2ee;border-radius:12px;background:#111827;object-fit:contain}
+.qscans-reader-frame{height:min(72vh,850px);margin:16px 0;border:1px solid #dce4ef;border-radius:12px;overflow:hidden}
+.qscans-reader-frame iframe{width:100%;height:100%;border:0;background:#fff}
+.qscans-reader-text{max-height:65vh;overflow:auto;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #dce4ef;border-radius:12px;background:#fff;color:#243b63;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+.qscans-passport-preview{display:block;width:min(100%,240px);max-height:360px;object-fit:contain;margin:14px 0;border:1px solid #dce4ef;border-radius:10px;background:#fff}
+.qscans-document-tools .feature-info-grid{margin:14px 0}
+@media(max-width:640px){.team-wps-library{align-items:flex-start;flex-direction:column}.team-wps-library a{width:100%;text-align:center}.qscans-document-tools .feature-controls{display:grid;grid-template-columns:1fr}}
