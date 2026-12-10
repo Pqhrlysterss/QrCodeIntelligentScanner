@@ -614,3 +614,15 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .design-layer-edit label{display:grid;gap:5px;color:#53647c;font-size:12px}
 .design-layer-edit input:not([type=range]):not([type=color]){min-height:34px;padding:7px 9px;border:1px solid #d6deea;border-radius:7px}
 .design-layer-edit input[type=range]{width:100%}
+
+.office-hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.office-cloud-panel{margin:16px 0;padding:16px;border:1px solid #dbe4ef;border-radius:14px;background:#f8fafd}
+.office-cloud-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}
+.office-cloud-head h3{margin:0 0 4px;color:#213c62}
+.office-cloud-head p{margin:0;color:#65758c;font-size:13px}
+.office-cloud-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #e3e9f1}
+.office-cloud-row>div:first-child{display:grid;gap:4px;min-width:0}
+.office-cloud-row b{overflow-wrap:anywhere;color:#263d5c}
+.office-cloud-row small{color:#6a7a90}
+.office-cloud-row>div:last-child{display:flex;gap:7px;flex-wrap:wrap}
+@media(max-width:680px){.office-hero-actions{width:100%;justify-content:flex-start}.office-cloud-row{align-items:flex-start;flex-direction:column}.office-cloud-head{align-items:flex-start}}
