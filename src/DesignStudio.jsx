@@ -1,34 +1,175 @@
-import React,{useEffect,useMemo,useState} from "react";
-import {Download,Image as ImageIcon,Palette,LayoutTemplate,RotateCcw} from "lucide-react";
-const palettes=[["#0b1b35","#f4c76b","#ffffff"],["#f5eee3","#1d3557","#c66b45"],["#e7f2ed","#174d3c","#d6a84b"],["#171717","#f7f4ed","#e9b949"],["#f0eaff","#3f2c75","#d6b9ff"],["#fff0f2","#8c2542","#f6b7c5"],["#eaf3fb","#173b67","#5b9bd5"],["#f4f1e8","#4c493e","#a7a18c"]];
-const layouts=["Editorial","Bold poster","Minimal","Corporate","Social campaign","Product launch","Event announcement","Elegant"];
-const presets=["Brand Identity","Business Flyer","Social Media Post","Instagram Carousel","Event Poster","Brochure","Business Card","Restaurant Menu","Podcast Cover","YouTube Thumbnail","Web Banner","Infographic"];
-const escapeXml=value=>String(value||"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-export default function DesignStudio({initialTemplate=null}){
- const [template,setTemplate]=useState(initialTemplate?.name||"Brand Identity");
- const [title,setTitle]=useState(initialTemplate?.name||"Make your next idea unforgettable");
- const [subtitle,setSubtitle]=useState("Thoughtful design for ambitious businesses.");
- const [brand,setBrand]=useState("YOUR BRAND");
- const [layout,setLayout]=useState("Editorial");
- const [palette,setPalette]=useState(0);
- const [accent,setAccent]=useState("#f4c76b");
- const [extraLayers,setExtraLayers]=useState(()=>{try{return JSON.parse(localStorage.getItem("qscans:design:layers")||"[]");}catch{return [];}});
- const [selectedLayer,setSelectedLayer]=useState("");
- const [imageData,setImageData]=useState("");
- const [imageWidth,setImageWidth]=useState(240);
- const [notice,setNotice]=useState("Your design is saved on this device while you work.");
- useEffect(()=>{try{const d=JSON.parse(localStorage.getItem("qscans:design:draft")||"null");if(d){setTemplate(d.template||"Brand Identity");setTitle(d.title||"");setSubtitle(d.subtitle||"");setBrand(d.brand||"");setLayout(d.layout||"Editorial");setPalette(d.palette??0);setAccent(d.accent||"#f4c76b");}}catch{}},[]);
- useEffect(()=>{try{localStorage.setItem("qscans:design:draft",JSON.stringify({template,title,subtitle,brand,layout,palette,accent}));localStorage.setItem("qscans:design:layers",JSON.stringify(extraLayers));}catch{}},[template,title,subtitle,brand,layout,palette,accent,extraLayers]);
- useEffect(()=>{if(initialTemplate?.id){setTemplate(initialTemplate.title||initialTemplate.name);setTitle(initialTemplate.title||initialTemplate.name);setSubtitle(initialTemplate.description||"A polished, editable design for your brand.");setNotice("Template loaded. Edit the text, colour and layout, then export your artwork.");}},[initialTemplate?.id]);
- const colors=palettes[palette]||palettes[0];
- const addTextLayer=()=>{const id="layer-"+Date.now(),item={id,text:"New text layer",x:120,y:720,fontSize:34,color:currentAccent};setExtraLayers(p=>[...p,item]);setSelectedLayer(id);setNotice("Text layer added. Edit its content, position, size and colour.");};
- const updateLayer=(id,patch)=>setExtraLayers(p=>p.map(layer=>layer.id===id?{...layer,...patch}:layer));
- const importDesignImage=e=>{const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{setImageData(String(reader.result));setNotice("Image asset added to the SVG artwork.");};reader.readAsDataURL(file);};
+import React,{useEffect,useMemo,useRef,useState} from "react";
+import {PDFDocument} from "pdf-lib";
+import {Download,Image as ImageIcon,Palette,LayoutTemplate,RotateCcw,Type,Square,Circle,Minus,Star,Copy,Trash2,ArrowUp,ArrowDown,FileImage,FileText,Layers,Shapes,AlignLeft,AlignCenter,AlignRight,Move,Plus,Check} from "lucide-react";
 
- const currentAccent=accent||colors[1];
- const designSvg=useMemo(()=>{const isDark=layout==="Bold poster"||layout==="Social campaign"||layout==="Product launch";const bg=layout==="Minimal"?"#ffffff":colors[0];const ink=layout==="Minimal"?"#1f2937":colors[2];const x=layout==="Corporate"?92:layout==="Social campaign"?70:100;return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="${bg}"/><circle cx="920" cy="180" r="230" fill="${currentAccent}" opacity=".18"/><path d="M0 850 Q330 720 650 900 T1080 820 V1080 H0Z" fill="${currentAccent}" opacity=".16"/><rect x="70" y="70" width="940" height="940" rx="${layout==="Minimal"?0:34}" fill="none" stroke="${currentAccent}" stroke-width="4" opacity=".8"/><text x="${x}" y="190" fill="${currentAccent}" font-family="Arial,sans-serif" font-size="28" font-weight="700" letter-spacing="8">${escapeXml(brand.toUpperCase())}</text><text x="${x}" y="440" fill="${ink}" font-family="Arial,sans-serif" font-size="76" font-weight="700">${escapeXml(title.slice(0,28))}</text><text x="${x}" y="530" fill="${ink}" font-family="Arial,sans-serif" font-size="42" font-weight="700">${escapeXml(title.slice(28,58))}</text><foreignObject x="${x}" y="610" width="790" height="170"><div xmlns="http://www.w3.org/1999/xhtml" style="font:28px Arial,sans-serif;color:${ink};line-height:1.4">${escapeXml(subtitle)}</div></foreignObject><rect x="${x}" y="830" width="270" height="74" rx="12" fill="${currentAccent}"/><text x="${x+30}" y="877" fill="${bg}" font-family="Arial,sans-serif" font-size="24" font-weight="700">DISCOVER MORE</text><text x="100" y="970" fill="${ink}" opacity=".65" font-family="Arial,sans-serif" font-size="20">QSCANS DESIGN STUDIO · ${escapeXml(layout.toUpperCase())}</text>${imageData?`<image href="${imageData}" x="760" y="170" width="${imageWidth}" height="${imageWidth}" preserveAspectRatio="xMidYMid meet"/>`:""}${extraLayers.map(layer=>`<text x="${layer.x}" y="${layer.y}" fill="${layer.color}" font-family="Arial,sans-serif" font-size="${layer.fontSize}" font-weight="600">${escapeXml(layer.text)}</text>`).join("")}</svg>`;},[title,subtitle,brand,layout,colors,currentAccent,imageData,imageWidth,extraLayers]);
- const downloadSvg=()=>{const blob=new Blob([designSvg],{type:"image/svg+xml;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=(template||"qscans-design").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".svg";a.click();URL.revokeObjectURL(url);setNotice("Editable SVG artwork exported. It can be opened in compatible vector-design software.");};
- const downloadPng=()=>{const blob=new Blob([designSvg],{type:"image/svg+xml;charset=utf-8"});const url=URL.createObjectURL(blob);const img=new Image();img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1080;const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);canvas.toBlob(file=>{if(file){const png=URL.createObjectURL(file);const a=document.createElement("a");a.href=png;a.download="qscans-design.png";a.click();URL.revokeObjectURL(png);}URL.revokeObjectURL(url);},"image/png");};img.onerror=()=>{URL.revokeObjectURL(url);setNotice("PNG export could not be prepared in this browser. Try SVG export.");};img.src=url;};
- const reset=()=>{setTitle(template);setSubtitle("Thoughtful design for ambitious businesses.");setBrand("YOUR BRAND");setLayout("Editorial");setPalette(0);setAccent(palettes[0][1]);setNotice("Design reset to the selected template.");};
- return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">QSCANS CREATIVE CLOUD</span><h1>Vecta Design Studio</h1><p>Create brand artwork, flyers, posters, social graphics, brochures and business collateral. Edit locally and export without a network connection.</p></div><Palette size={42}/></div><div className="design-studio-layout"><section className="design-editor-panel"><div className="design-panel-heading"><LayoutTemplate size={18}/><b>Choose a design format</b></div><div className="design-preset-grid">{presets.map(p=><button key={p} className={template===p?"active":""} onClick={()=>{setTemplate(p);setTitle(p);setNotice(p+" design format selected.");}}>{p}</button>)}</div><label>Design title<input value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Supporting text<textarea rows={3} value={subtitle} onChange={e=>setSubtitle(e.target.value)}/></label><label>Brand / organisation<input value={brand} onChange={e=>setBrand(e.target.value)}/></label><label>Layout style<select value={layout} onChange={e=>setLayout(e.target.value)}>{layouts.map(x=><option key={x}>{x}</option>)}</select></label><div className="design-colour-picker"><b>Colour systems</b><div>{palettes.map((p,i)=><button key={i} title={"Palette "+(i+1)} aria-label={"Palette "+(i+1)} className={palette===i?"active":""} onClick={()=>{setPalette(i);setAccent(p[1]);}}><i style={{background:p[0]}}/><i style={{background:p[1]}}/><i style={{background:p[2]}}/></button>)}</div></div><label>Accent colour<input type="color" value={currentAccent} onChange={e=>setAccent(e.target.value)}/></label><div className="design-layer-controls"><div className="design-panel-heading"><b>Layers & assets</b><button type="button" className="secondary-btn" onClick={addTextLayer}>+ Add text layer</button></div><label className="office-tool-button import-office"><ImageIcon size={14}/> Add image asset<input type="file" accept="image/png,image/jpeg,image/webp" onChange={importDesignImage}/></label>{imageData&&<><label>Image width <input type="range" min="100" max="420" step="10" value={imageWidth} onChange={e=>setImageWidth(Number(e.target.value))}/></label><button type="button" className="secondary-btn" onClick={()=>setImageData("")}>Remove image</button></>}{extraLayers.map(layer=><div className={"design-layer-row "+(selectedLayer===layer.id?"selected":"")} key={layer.id}><button type="button" onClick={()=>setSelectedLayer(layer.id)}>Text layer · {layer.text.slice(0,22)||"Untitled"}</button><button type="button" onClick={()=>setExtraLayers(p=>p.filter(x=>x.id!==layer.id))}>×</button></div>)}{extraLayers.filter(layer=>layer.id===selectedLayer).map(layer=><div className="design-layer-edit" key={layer.id}><label>Layer text<input value={layer.text} onChange={e=>updateLayer(layer.id,{text:e.target.value})}/></label><label>Horizontal position <input type="range" min="70" max="850" value={layer.x} onChange={e=>updateLayer(layer.id,{x:Number(e.target.value)})}/></label><label>Vertical position <input type="range" min="160" max="940" value={layer.y} onChange={e=>updateLayer(layer.id,{y:Number(e.target.value)})}/></label><label>Font size <input type="range" min="16" max="100" value={layer.fontSize} onChange={e=>updateLayer(layer.id,{fontSize:Number(e.target.value)})}/></label><label>Layer colour <input type="color" value={layer.color} onChange={e=>updateLayer(layer.id,{color:e.target.value})}/></label></div>)}</div><div className="design-actions"><button className="primary-btn" onClick={downloadPng}><ImageIcon size={15}/> Export PNG</button><button className="secondary-btn" onClick={downloadSvg}><Download size={15}/> Export SVG</button><button className="secondary-btn" onClick={reset}><RotateCcw size={15}/> Reset</button></div><p className="office-hint">{notice}</p></section><section className="design-preview-panel"><div className="design-preview-head"><b>Live artwork preview</b><span>1080 × 1080</span></div><div className="design-artboard" dangerouslySetInnerHTML={{__html:designSvg}}/><p className="office-hint">The preview and exports are generated on this device. Your draft is stored locally in this browser.</p></section></div></div>;
+const palettes=[
+ ["#10233f","#f4c76b","#ffffff"],["#f5eee3","#1d3557","#c66b45"],["#e7f2ed","#174d3c","#d6a84b"],
+ ["#171717","#f7f4ed","#e9b949"],["#f0eaff","#3f2c75","#d6b9ff"],["#fff0f2","#8c2542","#f6b7c5"],
+ ["#eaf3fb","#173b67","#5b9bd5"],["#f4f1e8","#4c493e","#a7a18c"],["#eef2ff","#3730a3","#818cf8"],
+ ["#ecfeff","#155e75","#06b6d4"],["#fff7ed","#9a3412","#fb923c"],["#f0fdf4","#166534","#4ade80"]
+];
+const sizes={
+ "Square post":[1080,1080],"Instagram portrait":[1080,1350],"Story / Reel":[1080,1920],
+ "A4 portrait":[2480,3508],"A4 landscape":[3508,2480],"Poster":[1800,2400],
+ "YouTube thumbnail":[1280,720],"Web banner":[1600,600],"Business card":[1050,600]
+};
+const presets=[
+ {name:"Brand Identity",category:"Branding",title:"Make your mark",subtitle:"A clear identity for a bold new chapter.",size:"Square post",layout:"logo"},
+ {name:"Business Flyer",category:"Marketing",title:"A better way to grow",subtitle:"Professional services. Thoughtful solutions. Real results.",size:"A4 portrait",layout:"editorial"},
+ {name:"Social Media Post",category:"Social",title:"Your next big idea",subtitle:"Create something worth sharing.",size:"Square post",layout:"bold"},
+ {name:"Instagram Story",category:"Social",title:"Something exciting is coming",subtitle:"Stay tuned. More details soon.",size:"Story / Reel",layout:"bold"},
+ {name:"Event Poster",category:"Events",title:"You are invited",subtitle:"Date · Time · Venue · Booking information",size:"Poster",layout:"event"},
+ {name:"Brochure Cover",category:"Print",title:"Discover what is possible",subtitle:"A considered approach to better business.",size:"A4 portrait",layout:"editorial"},
+ {name:"Business Card",category:"Stationery",title:"Your Name",subtitle:"Your role · Phone · Email · Website",size:"Business card",layout:"card"},
+ {name:"Restaurant Menu",category:"Hospitality",title:"The good table",subtitle:"Fresh ingredients · Thoughtful cooking",size:"A4 portrait",layout:"editorial"},
+ {name:"Podcast Cover",category:"Media",title:"THE BIG CONVERSATION",subtitle:"Ideas, people and stories that move us.",size:"Square post",layout:"bold"},
+ {name:"YouTube Thumbnail",category:"Media",title:"WATCH THIS",subtitle:"A fresh perspective starts here.",size:"YouTube thumbnail",layout:"bold"},
+ {name:"Web Banner",category:"Digital",title:"Build your next chapter",subtitle:"Explore the tools and services to move forward.",size:"Web banner",layout:"banner"},
+ {name:"Product Promotion",category:"Marketing",title:"Meet your new favourite",subtitle:"Designed for everyday excellence.",size:"Square post",layout:"product"}
+];
+const safeName=value=>String(value||"qscans-design").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"qscans-design";
+const makeId=()=> "layer-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+const defaultLayers=(preset,colors)=>[
+ {id:"brand",type:"text",name:"Brand name",text:"YOUR BRAND",x:100,y:150,fontSize:28,color:colors[1],weight:700,letterSpacing:5},
+ {id:"headline",type:"text",name:"Headline",text:preset.title,x:100,y:420,fontSize:76,color:colors[2],weight:800,letterSpacing:0},
+ {id:"subtitle",type:"text",name:"Supporting copy",text:preset.subtitle,x:100,y:560,fontSize:30,color:colors[2],weight:400,letterSpacing:0},
+ {id:"accent-shape",type:"circle",name:"Accent circle",x:900,y:180,width:230,height:230,fill:colors[1],opacity:.18,stroke:"none",strokeWidth:0}
+];
+function readDraft(){try{return JSON.parse(localStorage.getItem("qscans:design:studio-v2")||"null");}catch{return null;}}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500);}
+function StarPoints(cx,cy,outer,inner,count=5){const points=[];for(let i=0;i<count*2;i++){const r=i%2?inner:outer,a=-Math.PI/2+i*Math.PI/count;points.push((cx+Math.cos(a)*r)+","+(cy+Math.sin(a)*r));}return points.join(" ");}
+export default function DesignStudio({initialTemplate=null}){
+ const saved=useMemo(()=>readDraft(),[]);
+ const [template,setTemplate]=useState(saved?.template||initialTemplate?.name||"Brand Identity");
+ const [title,setTitle]=useState(saved?.title||"Make your mark");
+ const [subtitle,setSubtitle]=useState(saved?.subtitle||"A clear identity for a bold new chapter.");
+ const [brand,setBrand]=useState(saved?.brand||"YOUR BRAND");
+ const [sizeName,setSizeName]=useState(saved?.sizeName||"Square post");
+ const [palette,setPalette]=useState(saved?.palette??0);
+ const [accent,setAccent]=useState(saved?.accent||palettes[0][1]);
+ const [background,setBackground]=useState(saved?.background||palettes[0][0]);
+ const [transparent,setTransparent]=useState(saved?.transparent??false);
+ const [layers,setLayers]=useState(saved?.layers||defaultLayers(presets[0],palettes[0]));
+ const [selected,setSelected]=useState(saved?.selected||"headline");
+ const [notice,setNotice]=useState("Your editable design is saved in this browser.");
+ const [exportBusy,setExportBusy]=useState("");
+ const [activeCategory,setActiveCategory]=useState("All");
+ const [showGrid,setShowGrid]=useState(false);
+ const [brandFont,setBrandFont]=useState(saved?.brandFont||"Arial");
+ const [logoMark,setLogoMark]=useState(saved?.logoMark||"circle");
+ const svgRef=useRef(null);
+ const dragRef=useRef(null);
+ const fileRef=useRef(null);
+ const [brandKitName,setBrandKitName]=useState(saved?.brandKitName||"My brand kit");
+ const [brandKit,setBrandKit]=useState(saved?.brandKit||false);
+ const [zoom,setZoom]=useState(100);
+ const [showBrandPanel,setShowBrandPanel]=useState(false);
+ const [showTemplatePanel,setShowTemplatePanel]=useState(true);
+ const [showLayerPanel,setShowLayerPanel]=useState(true);
+ const colors=palettes[palette]||palettes[0];
+ const accentColor=accent||colors[1];
+ const [width,height]=sizes[sizeName]||sizes["Square post"];
+ const activeLayer=layers.find(layer=>layer.id===selected)||null;
+ useEffect(()=>{try{localStorage.setItem("qscans:design:studio-v2",JSON.stringify({template,title,subtitle,brand,sizeName,palette,accent,background,transparent,layers,selected,brandFont,logoMark,brandKitName,brandKit}));}catch{setNotice("This design is too large for browser draft storage. Export it to keep a copy.");}},[template,title,subtitle,brand,sizeName,palette,accent,background,transparent,layers,selected,brandFont,logoMark,brandKitName,brandKit]);
+ useEffect(()=>{if(initialTemplate?.id){const name=initialTemplate.title||initialTemplate.name||"Brand Identity";const preset=presets.find(x=>x.name===name)||presets[0];setTemplate(name);setTitle(initialTemplate.title||preset.title);setSubtitle(initialTemplate.description||preset.subtitle);setLayers(defaultLayers({...preset,title:initialTemplate.title||preset.title,subtitle:initialTemplate.description||preset.subtitle},colors));setSelected("headline");setNotice("Template loaded. All text and vector layers are editable.");}},[initialTemplate?.id]);
+ const setLayer=(id,patch)=>setLayers(previous=>previous.map(layer=>layer.id===id?{...layer,...patch}:layer));
+ const addLayer=(type)=>{
+  const id=makeId(),base={id,type,name:type==="text"?"Text layer":type==="image"?"Image asset":type+" shape",x:width*.18,y:height*.65,opacity:1};
+  const item=type==="text"?{...base,text:"Edit this text",fontSize:54,color:colors[2],weight:700,letterSpacing:0,fontFamily:brandFont}:
+   type==="rect"?{...base,width:width*.35,height:height*.16,fill:accentColor,stroke:"none",strokeWidth:0,rx:16}:
+   type==="circle"?{...base,width:width*.22,height:width*.22,fill:accentColor,stroke:"none",strokeWidth:0}:
+   type==="line"?{...base,x2:width*.7,y2:height*.65,stroke:accentColor,strokeWidth:8,fill:"none"}:
+   type==="star"?{...base,width:width*.2,height:width*.2,fill:accentColor,stroke:"none",strokeWidth:0}:
+   {...base,text:"",fontSize:40,color:colors[2]};
+  setLayers(p=>[...p,item]);setSelected(id);setNotice(type==="text"?"Editable text layer added.":"Editable vector shape added.");
+ };
+ const applyPreset=preset=>{
+  const index=Math.max(0,presets.findIndex(x=>x.name===preset.name));
+  const selectedColors=palettes[(index+palette)%palettes.length];
+  setTemplate(preset.name);setTitle(preset.title);setSubtitle(preset.subtitle);setSizeName(preset.size);setBackground(selectedColors[0]);setAccent(selectedColors[1]);setPalette((index+palette)%palettes.length);
+  setLayers(defaultLayers(preset,selectedColors));setSelected("headline");setTransparent(false);setNotice(preset.name+" loaded as an editable design. Change every text and vector element.");
+ };
+ const importImage=e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  if(!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)){setNotice("Use a PNG, JPEG, WebP or SVG image.");e.target.value="";return;}
+  if(file.size>12*1024*1024){setNotice("Image assets must be 12 MB or smaller.");e.target.value="";return;}
+  const reader=new FileReader();reader.onload=()=>{const id=makeId(),item={id,type:"image",name:file.name,x:width*.55,y:height*.22,width:width*.28,height:height*.28,href:String(reader.result),opacity:1};setLayers(p=>[...p,item]);setSelected(id);setNotice("Image imported as a movable, resizable layer.");};reader.readAsDataURL(file);e.target.value="";
+ };
+ const moveLayer=(id,step)=>setLayers(p=>{const from=p.findIndex(x=>x.id===id),to=Math.max(0,Math.min(p.length-1,from+step));if(from<0||to===from)return p;const next=[...p],item=next.splice(from,1)[0];next.splice(to,0,item);return next;});
+ const duplicateLayer=layer=>{const copy={...layer,id:makeId(),name:(layer.name||"Layer")+" copy",x:(layer.x||0)+24,y:(layer.y||0)+24};setLayers(p=>[...p,copy]);setSelected(copy.id);};
+ const removeLayer=id=>{setLayers(p=>p.filter(x=>x.id!==id));if(selected===id)setSelected("");};
+ const onPointerDown=(event,layer)=>{
+  if(event.button!==0)return;event.preventDefault();event.stopPropagation();setSelected(layer.id);
+  const rect=svgRef.current.getBoundingClientRect();dragRef.current={id:layer.id,startX:event.clientX,startY:event.clientY,originX:layer.x||0,originY:layer.y||0,scaleX:width/rect.width,scaleY:height/rect.height};
+  event.currentTarget.setPointerCapture?.(event.pointerId);
+ };
+ const onPointerMove=event=>{
+  if(!dragRef.current)return;const d=dragRef.current,dx=(event.clientX-d.startX)*d.scaleX,dy=(event.clientY-d.startY)*d.scaleY;
+  setLayer(d.id,{x:Math.round(d.originX+dx),y:Math.round(d.originY+dy)});
+ };
+ const onPointerUp=()=>{dragRef.current=null;};
+ const svgMarkup=()=>{
+  if(!svgRef.current)return "";const clone=svgRef.current.cloneNode(true);
+  clone.setAttribute("xmlns","http://www.w3.org/2000/svg");clone.setAttribute("width",String(width));clone.setAttribute("height",String(height));
+  clone.querySelectorAll("[data-editor-only]").forEach(node=>node.remove());
+  clone.querySelectorAll(".qscans-selection").forEach(node=>node.remove());
+  return new XMLSerializer().serializeToString(clone);
+ };
+ const exportSvg=()=>{try{downloadBlob(new Blob([svgMarkup()],{type:"image/svg+xml;charset=utf-8"}),safeName(template)+".svg");setNotice("Editable vector SVG exported.");}catch{setNotice("SVG export failed. Please try again.");}};
+ const renderPng=async()=>{
+  const markup=svgMarkup(),blob=new Blob([markup],{type:"image/svg+xml;charset=utf-8"}),url=URL.createObjectURL(blob);
+  try{return await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d");if(!transparent){ctx.fillStyle=background;ctx.fillRect(0,0,width,height);}ctx.drawImage(img,0,0,width,height);canvas.toBlob(file=>file?resolve(file):reject(new Error("PNG encoding failed.")),"image/png");URL.revokeObjectURL(url);};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("The artwork could not be rendered."));};img.src=url;});}catch(error){URL.revokeObjectURL(url);throw error;}
+ };
+ const exportPng=async()=>{setExportBusy("png");try{const blob=await renderPng();downloadBlob(blob,safeName(template)+(transparent?"-transparent":"")+".png");setNotice("High-resolution "+(transparent?"transparent ":"")+"PNG exported at "+width+" × "+height+".");}catch(error){setNotice(error.message||"PNG export failed.");}finally{setExportBusy("");}};
+ const exportPdf=async()=>{setExportBusy("pdf");try{const png=await renderPng(),bytes=await png.arrayBuffer(),pdf=await PDFDocument.create(),page=pdf.addPage([width*.75,height*.75]),image=await pdf.embedPng(bytes);page.drawImage(image,{x:0,y:0,width:page.getWidth(),height:page.getHeight()});const output=await pdf.save();downloadBlob(new Blob([output],{type:"application/pdf"}),safeName(template)+".pdf");setNotice("Print-ready PDF exported at "+width+" × "+height+" artwork proportions.");}catch(error){setNotice(error.message||"PDF export failed.");}finally{setExportBusy("");}};
+ const saveBrandKit=()=>{setBrandKit(true);setNotice("Brand kit saved with its name, colour palette, logo mark and typeface.");};
+ const categories=["All",...new Set(presets.map(x=>x.category))];
+ const visiblePresets=presets.filter(p=>activeCategory==="All"||p.category===activeCategory);
+ const renderLayer=layer=>{
+  const common={key:layer.id,opacity:layer.opacity??1,onPointerDown:e=>onPointerDown(e,layer),style:{cursor:"move",touchAction:"none"}};
+  const selectedBox=selected===layer.id?<rect className="qscans-selection" x={(layer.x||0)-8} y={(layer.y||0)-8} width={(layer.width||Math.max(160,(layer.fontSize||42)*5))+16} height={(layer.height||Math.max(70,(layer.fontSize||42)*1.6))+16} fill="none" stroke="#2563eb" strokeWidth="3" strokeDasharray="9 7" pointerEvents="none"/>:null;
+  if(layer.type==="text")return <g {...common}><text x={layer.x} y={layer.y} fill={layer.color||"#142b4d"} fontFamily={layer.fontFamily||brandFont} fontSize={layer.fontSize||48} fontWeight={layer.weight||600} letterSpacing={layer.letterSpacing||0} textAnchor={layer.align==="center"?"middle":layer.align==="right"?"end":"start"}>{String(layer.text||"").split("\n").map((line,i)=><tspan key={i} x={layer.x} dy={i===0?0:(layer.fontSize||48)*1.18}>{line}</tspan>)}</text>{selectedBox}</g>;
+  if(layer.type==="rect")return <g {...common}><rect x={layer.x} y={layer.y} width={layer.width||200} height={layer.height||120} rx={layer.rx||0} fill={layer.fill||"none"} stroke={layer.stroke||"none"} strokeWidth={layer.strokeWidth||0}/>{selectedBox}</g>;
+  if(layer.type==="circle")return <g {...common}><ellipse cx={(layer.x||0)+(layer.width||160)/2} cy={(layer.y||0)+(layer.height||160)/2} rx={(layer.width||160)/2} ry={(layer.height||160)/2} fill={layer.fill||"none"} stroke={layer.stroke||"none"} strokeWidth={layer.strokeWidth||0}/>{selectedBox}</g>;
+  if(layer.type==="line")return <g {...common}><line x1={layer.x} y1={layer.y} x2={layer.x2||((layer.x||0)+180)} y2={layer.y2||layer.y} stroke={layer.stroke||accentColor} strokeWidth={layer.strokeWidth||5}/>{selectedBox}</g>;
+  if(layer.type==="star")return <g {...common}><polygon points={StarPoints((layer.x||0)+(layer.width||160)/2,(layer.y||0)+(layer.height||160)/2,(layer.width||160)/2,(layer.width||160)/4)} fill={layer.fill||accentColor} stroke={layer.stroke||"none"} strokeWidth={layer.strokeWidth||0}/>{selectedBox}</g>;
+  if(layer.type==="image")return <g {...common}><image href={layer.href} x={layer.x} y={layer.y} width={layer.width||200} height={layer.height||200} preserveAspectRatio="xMidYMid meet"/>{selectedBox}</g>;
+  return null;
+ };
+ return <div className="feature-workspace qscans-creative-suite">
+  <div className="feature-hero"><div><span className="eyebrow">QSCANS CREATIVE CLOUD</span><h1>Creative Studio</h1><p>Build original logos, brand identities, marketing artwork and social designs with editable vector layers, image assets and print-ready exports.</p></div><Palette size={42}/></div>
+  <div className="creative-toolbar">
+   <label>Artboard<select value={sizeName} onChange={e=>setSizeName(e.target.value)}>{Object.entries(sizes).map(([name,dim])=><option key={name} value={name}>{name} · {dim[0]} × {dim[1]}</option>)}</select></label>
+   <label>Zoom <input type="range" min="50" max="140" step="5" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><span>{zoom}%</span></label>
+   <button type="button" className="secondary-btn" onClick={()=>setShowBrandPanel(p=>!p)}><Palette size={15}/> Brand kit</button>
+   <button type="button" className="secondary-btn" onClick={()=>setTransparent(p=>!p)}>{transparent?<Check size={15}/>:<Square size={15}/>} Transparent export {transparent?"on":"off"}</button>
+  </div>
+  {showBrandPanel&&<section className="creative-brand-panel"><div><b>Brand identity kit</b><p>Save a reusable brand name, colours, typeface and logo mark for your designs.</p></div><label>Brand kit name<input value={brandKitName} onChange={e=>setBrandKitName(e.target.value)}/></label><label>Brand name<input value={brand} onChange={e=>setBrand(e.target.value)}/></label><label>Typeface<select value={brandFont} onChange={e=>setBrandFont(e.target.value)}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option><option>Times New Roman</option></select></label><label>Logo symbol<select value={logoMark} onChange={e=>setLogoMark(e.target.value)}><option value="circle">Circle</option><option value="square">Square</option><option value="star">Star</option></select></label><div className="creative-brand-colours">{[background,accentColor,colors[2]].map((c,i)=><label key={i}>Colour {i+1}<input type="color" value={c} onChange={e=>i===0?setBackground(e.target.value):i===1?setAccent(e.target.value):setPalette(p=>p)}/></label>)}</div><button className="primary-btn" type="button" onClick={saveBrandKit}><Check size={15}/> Save brand kit</button>{brandKit&&<span className="creative-saved"><Check size={14}/> {brandKitName} saved on this device</span>}</section>}
+  <div className="creative-workbench">
+   <aside className="creative-sidebar">
+    <section className="creative-panel"><button className="creative-panel-toggle" onClick={()=>setShowTemplatePanel(p=>!p)}><LayoutTemplate size={16}/> Templates <span>{showTemplatePanel?"−":"+"}</span></button>
+     {showTemplatePanel&&<><div className="creative-category-list">{categories.map(c=><button key={c} className={activeCategory===c?"active":""} onClick={()=>setActiveCategory(c)}>{c}</button>)}</div><div className="creative-template-list">{visiblePresets.map(p=><button key={p.name} className={template===p.name?"active":""} onClick={()=>applyPreset(p)}><b>{p.name}</b><small>{p.category} · {p.size}</small></button>)}</div></>}
+    </section>
+    <section className="creative-panel"><b className="creative-panel-title"><Shapes size={16}/> Add elements</b><div className="creative-add-grid"><button onClick={()=>addLayer("text")}><Type size={17}/> Text</button><button onClick={()=>addLayer("rect")}><Square size={17}/> Rectangle</button><button onClick={()=>addLayer("circle")}><Circle size={17}/> Circle</button><button onClick={()=>addLayer("line")}><Minus size={17}/> Line</button><button onClick={()=>addLayer("star")}><Star size={17}/> Star</button><button onClick={()=>fileRef.current?.click()}><ImageIcon size={17}/> Image</button></div><input ref={fileRef} hidden type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={importImage}/></section>
+    <section className="creative-panel"><button className="creative-panel-toggle" onClick={()=>setShowLayerPanel(p=>!p)}><Layers size={16}/> Layers ({layers.length}) <span>{showLayerPanel?"−":"+"}</span></button>
+     {showLayerPanel&&<><div className="creative-layer-list">{[...layers].reverse().map((layer)=>{const index=layers.findIndex(x=>x.id===layer.id);return <div key={layer.id} className={selected===layer.id?"active":""}><button onClick={()=>setSelected(layer.id)}>{layer.type==="text"?<Type size={14}/>:layer.type==="image"?<ImageIcon size={14}/>:<Shapes size={14}/>}<span>{layer.name||layer.text||layer.type}</span></button><button title="Move forward" onClick={()=>moveLayer(layer.id,1)} disabled={index===layers.length-1}><ArrowUp size={13}/></button><button title="Move backward" onClick={()=>moveLayer(layer.id,-1)} disabled={index===0}><ArrowDown size={13}/></button><button title="Duplicate" onClick={()=>duplicateLayer(layer)}><Copy size={13}/></button><button title="Delete" onClick={()=>removeLayer(layer.id)}><Trash2 size={13}/></button></div>;})}</div></>}
+    </section>
+    {activeLayer&&<section className="creative-panel creative-properties"><b className="creative-panel-title"><Move size={16}/> Edit selected layer</b><label>Layer name<input value={activeLayer.name||""} onChange={e=>setLayer(activeLayer.id,{name:e.target.value})}/></label>
+     {activeLayer.type==="text"&&<><label>Text<textarea rows={3} value={activeLayer.text||""} onChange={e=>setLayer(activeLayer.id,{text:e.target.value})}/></label><label>Typeface<select value={activeLayer.fontFamily||brandFont} onChange={e=>setLayer(activeLayer.id,{fontFamily:e.target.value})}><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option><option>Times New Roman</option></select></label><label>Font size<input type="range" min="12" max="180" value={activeLayer.fontSize||48} onChange={e=>setLayer(activeLayer.id,{fontSize:Number(e.target.value)})}/></label><label>Weight<select value={activeLayer.weight||600} onChange={e=>setLayer(activeLayer.id,{weight:Number(e.target.value)})}><option value="400">Regular</option><option value="600">Semibold</option><option value="700">Bold</option><option value="800">Extra bold</option></select></label><label>Alignment<select value={activeLayer.align||"left"} onChange={e=>setLayer(activeLayer.id,{align:e.target.value})}><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></label><label>Letter spacing<input type="range" min="-2" max="20" value={activeLayer.letterSpacing||0} onChange={e=>setLayer(activeLayer.id,{letterSpacing:Number(e.target.value)})}/></label></>}
+     {["rect","circle","star"].includes(activeLayer.type)&&<><label>Fill colour<input type="color" value={activeLayer.fill||accentColor} onChange={e=>setLayer(activeLayer.id,{fill:e.target.value})}/></label><label>Stroke colour<input type="color" value={activeLayer.stroke&&activeLayer.stroke!=="none"?activeLayer.stroke:"#000000"} onChange={e=>setLayer(activeLayer.id,{stroke:e.target.value,strokeWidth:4})}/></label><label>Stroke width<input type="range" min="0" max="30" value={activeLayer.strokeWidth||0} onChange={e=>setLayer(activeLayer.id,{strokeWidth:Number(e.target.value)})}/></label></>}
+     {activeLayer.type==="line"&&<><label>Line colour<input type="color" value={activeLayer.stroke||accentColor} onChange={e=>setLayer(activeLayer.id,{stroke:e.target.value})}/></label><label>Line width<input type="range" min="1" max="40" value={activeLayer.strokeWidth||5} onChange={e=>setLayer(activeLayer.id,{strokeWidth:Number(e.target.value)})}/></label></>}
+     {activeLayer.type==="image"&&<button className="secondary-btn" onClick={()=>removeLayer(activeLayer.id)}>Remove image</button>}
+     <label>Horizontal position<input type="range" min="0" max={width} value={Math.max(0,Math.min(width,activeLayer.x||0))} onChange={e=>setLayer(activeLayer.id,{x:Number(e.target.value)})}/></label><label>Vertical position<input type="range" min="0" max={height} value={Math.max(0,Math.min(height,activeLayer.y||0))} onChange={e=>setLayer(activeLayer.id,{y:Number(e.target.value)})}/></label>
+     {["rect","circle","star","image"].includes(activeLayer.type)&&<><label>Width<input type="range" min="20" max={width} value={Math.min(width,activeLayer.width||180)} onChange={e=>setLayer(activeLayer.id,{width:Number(e.target.value)})}/></label><label>Height<input type="range" min="20" max={height} value={Math.min(height,activeLayer.height||180)} onChange={e=>setLayer(activeLayer.id,{height:Number(e.target.value)})}/></label></>}
+     <label>Opacity<input type="range" min="0.05" max="1" step="0.05" value={activeLayer.opacity??1} onChange={e=>setLayer(activeLayer.id,{opacity:Number(e.target.value)})}/></label>
+    </section>}
+    <section className="creative-panel"><b className="creative-panel-title"><Palette size={16}/> Brand colours</b><div className="creative-palette-grid">{palettes.map((p,i)=><button key={i} className={palette===i?"active":""} onClick={()=>{setPalette(i);setBackground(p[0]);setAccent(p[1]);}} title={"Palette "+(i+1)}>{p.map((c,j)=><i key={j} style={{background:c}}/>)}</button>)}</div><label>Background<input type="color" value={background} onChange={e=>setBackground(e.target.value)}/></label><label>Accent<input type="color" value={accentColor} onChange={e=>setAccent(e.target.value)}/></label><label>Headline<input type="text" value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Supporting copy<textarea rows={2} value={subtitle} onChange={e=>setSubtitle(e.target.value)}/></label><label>Brand<input value={brand} onChange={e=>setBrand(e.target.value)}/></label></section>
+   </aside>
+   <main className="creative-canvas-area"><div className="creative-canvas-head"><div><b>{template}</b><small>{width} × {height} px · Drag elements to position them</small></div><div><button onClick={()=>setZoom(v=>Math.max(50,v-10))}>−</button><span>{zoom}%</span><button onClick={()=>setZoom(v=>Math.min(140,v+10))}>+</button></div></div>
+    <div className="creative-canvas-scroll"><div className="creative-artboard-frame" style={{width:"min(100%, "+Math.round(720*zoom/100)+"px)",aspectRatio:width+"/"+height}}><svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={"0 0 "+width+" "+height} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} style={{width:"100%",height:"100%",display:"block",background:transparent?"transparent":background,touchAction:"none"}}>{!transparent&&<rect width={width} height={height} fill={background} pointerEvents="none"/>}{showGrid&&<g data-editor-only opacity=".12" stroke="#64748b" strokeWidth="1">{Array.from({length:10},(_,i)=><line key={"v"+i} x1={width*i/10} y1="0" x2={width*i/10} y2={height}/>)}{Array.from({length:10},(_,i)=><line key={"h"+i} x1="0" y1={height*i/10} x2={width} y2={height}/>)}</g>}{layers.map(renderLayer)}</svg></div></div>
+    <div className="creative-canvas-footer"><label><input type="checkbox" checked={showGrid} onChange={e=>setShowGrid(e.target.checked)}/> Show alignment grid</label><span>{layers.length} editable layers</span><button onClick={()=>{setLayers(defaultLayers(presets[0],colors));setSelected("headline");setNotice("Artwork reset to a clean brand layout.");}}><RotateCcw size={14}/> Reset artwork</button></div>
+    <div className="creative-export-bar"><button className="primary-btn" onClick={exportPng} disabled={!!exportBusy}>{exportBusy==="png"?"Preparing PNG…":<><FileImage size={16}/> Export PNG</>}</button><button className="secondary-btn" onClick={exportSvg}><Download size={16}/> Export SVG</button><button className="secondary-btn" onClick={exportPdf} disabled={!!exportBusy}>{exportBusy==="pdf"?"Preparing PDF…":<><FileText size={16}/> Export PDF</>}</button></div><p className="office-hint">{notice}</p>
+   </main>
+  </div>
+ </div>;
 }
