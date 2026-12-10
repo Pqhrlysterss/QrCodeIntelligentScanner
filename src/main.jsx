@@ -243,7 +243,7 @@ function App() {
     setAuthBusy(true);
     const { error } = await supabase.auth.signInWithOtp({
       email: authEmail,
-      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin }
+      options: { shouldCreateUser: false, emailRedirectTo: getAuthRedirectUrl() }
     });
     setAuthBusy(false);
     if (error) setAuthError(error.message);
