@@ -1,0 +1,14 @@
+{
+ "id":"/",
+ "name":"QScans — Intelligent Workspace",
+ "short_name":"QScans",
+ "description":"QR, barcode, office, document and creative productivity workspace.",
+ "start_url":"/",
+ "scope":"/",
+ "display":"standalone",
+ "orientation":"any",
+ "background_color":"#f4f7fb",
+ "theme_color":"#101a35",
+ "categories":["productivity","business","utilities"],
+ "icons":[{"src":"/icons/qscans.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
