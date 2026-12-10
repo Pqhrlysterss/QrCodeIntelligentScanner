@@ -15,7 +15,7 @@ export default async function handler(req,res){
   }else{
    const response=await fetch(providerBase("pawapay")+"/v2/deposits/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
    const result=await response.json().catch(()=>({}));if(!response.ok)return send(res,502,{error:result.errorMessage||"PawaPay payment status could not be retrieved."});
-   const data=result.data||result;providerStatus=String(data.status||result.status||"").toUpperCase();verifiedAmount=String(data.amount||data.requestedAmount||"");verifiedCurrency=String(data.currency||"");
+   const data=result.data||result;providerStatus=String(data.status||result.status||"").toUpperCase();verifiedAmount=String(data.depositedAmount||data.amount||data.requestedAmount||"");verifiedCurrency=String(data.currency||"");
   }
   const expected=Number(payment.amount),actual=Number(verifiedAmount);
   if(providerStatus==="successful"||providerStatus==="completed"||providerStatus==="COMPLETED"){
