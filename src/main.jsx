@@ -16,6 +16,35 @@ import DesignStudio from "./DesignStudio.jsx";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+const getAuthRedirectUrl = () => {
+  const configured = import.meta.env.VITE_AUTH_REDIRECT_URL;
+  try {
+    const url = new URL(configured || "/", window.location.origin);
+    if (url.protocol !== "https:" && url.hostname !== "localhost") {
+      throw new Error("The authentication redirect must use HTTPS.");
+    }
+    return url.toString();
+  } catch (error) {
+    console.error("QScans auth redirect configuration is invalid:", error);
+    return new URL("/", window.location.origin).toString();
+  }
+};
+const friendlyGoogleAuthError = (error) => {
+  const message = String(error?.message || error || "Google sign-in could not start.");
+  if (/redirect.*(not allowed|allow.?list)|not a valid redirect url/i.test(message)) {
+    return "Google sign-in was blocked because this QScans address is not on the Supabase Auth redirect allow-list. Add https://www.qscans.top/** and the preview host pattern in Supabase Authentication → URL Configuration.";
+  }
+  if (/provider.*(disabled|not enabled|unsupported)/i.test(message)) {
+    return "Google authentication is not enabled for this Supabase project. Enable the Google provider and configure its OAuth client ID and secret.";
+  }
+  if (/invalid client|unauthorized client|invalid_client/i.test(message)) {
+    return "Google rejected the OAuth client configuration. Check that the Google Client ID and secret in Supabase match the Google Cloud OAuth client.";
+  }
+  if (/access_denied|user denied/i.test(message)) {
+    return "Google sign-in was cancelled. You can try again or use your email and password.";
+  }
+  return message;
+};
 const publicInfoPages = new Set(["About Us", "FAQ", "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark", "Data Subject Rights", "Contact Us", "Compliance", "Public Compliance Centre"]);
 
 function App() {
@@ -152,7 +181,7 @@ function App() {
         ? await supabase.auth.signUp({
             email,
             password: authPassword,
-            options: { data: { full_name: email.split("@")[0] }, emailRedirectTo: window.location.origin }
+            options: { data: { full_name: email.split("@")[0] }, emailRedirectTo: getAuthRedirectUrl() }
           })
         : authMode === "emailCode"
           ? await supabase.auth.verifyOtp({ email, token: authCode.trim(), type: "email" })
@@ -187,14 +216,14 @@ function App() {
     setAuthBusy(true);
     try {
       // Return to the same host that started OAuth; add each production host to Supabase's redirect allow-list.
-      const redirectTo = new URL("/", window.location.origin).toString();
+      const redirectTo = getAuthRedirectUrl();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo, queryParams: { prompt: "select_account" } }
       });
       if (error) throw error;
     } catch (error) {
-      setAuthError(error.message || "Google sign-in could not start. Check the Google OAuth and Supabase provider configuration.");
+      setAuthError(friendlyGoogleAuthError(error));
       setAuthBusy(false);
     }
   };
@@ -203,7 +232,7 @@ function App() {
     if (!authEmail) { setAuthError("Enter your account email address first."); return; }
     if (!supabase) { setAuthError("Supabase authentication is not configured."); return; }
     setAuthBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(authEmail, { redirectTo: window.location.origin });
+    const { error } = await supabase.auth.resetPasswordForEmail(authEmail, { redirectTo: getAuthRedirectUrl() });
     setAuthBusy(false);
     setAuthError(error ? error.message : "If this email has a QScans account, a password reset link has been sent.");
   };
