@@ -588,3 +588,15 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .mobile-money-result.successful{background:#edf8f0;border-color:#c7e7ce}
 .mobile-money-result.failed,.mobile-money-result.error{background:#fff3f1;border-color:#f1d0ca}
 @media(max-width:560px){.mobile-money-checkout{padding:15px}.mobile-money-actions{display:grid}.mobile-money-actions button{width:100%}}
+
+.office-toolbar select,.office-toolbar label{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 8px;border:1px solid #d8dfeb;border-radius:8px;background:#fff;color:#243b63;font-size:12px}
+.office-toolbar input[type=color]{width:24px;height:22px;padding:0;border:0;background:transparent}
+.office-document-status{display:flex;flex-wrap:wrap;gap:16px;padding:10px 2px;color:#66758b;font-size:12px;border-top:1px solid #e5eaf1}
+.pdf-edit-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:14px;margin:14px 0;background:#f5f8fc;border:1px solid #e0e7f0;border-radius:12px}
+.pdf-edit-toolbar label{display:grid;gap:5px;min-width:180px;font-size:12px;color:#42536d}
+.pdf-edit-toolbar input{min-height:36px;padding:7px 10px;border:1px solid #ccd6e4;border-radius:8px;background:#fff}
+.pdf-page-manager{display:grid;gap:7px;max-height:360px;overflow:auto;padding:10px 0}
+.pdf-page-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 12px;border:1px solid #e0e6ef;border-radius:9px;background:#fff}
+.pdf-page-row>div{display:flex;gap:6px;flex-wrap:wrap}
+.pdf-page-row button{padding:5px 9px;border:1px solid #d4dce8;border-radius:7px;background:#f8fafc;color:#344968;font-size:12px}
+.pdf-page-row button:disabled{opacity:.35;cursor:not-allowed}
