@@ -19,7 +19,30 @@ async function rest(path,method,body){const {url,key}=supabaseConfig();const res
 export async function savePayment(provider,reference,user,details,status="pending"){const id=provider+":"+reference;const row={provider,provider_event_id:id,event_type:"payment."+status,user_id:user.id,payload:{reference,...details,status},processed_at:new Date().toISOString()};await rest("qscans_payment_events?on_conflict=provider_event_id","POST",row);return id;}
 export async function findPayment(provider,reference,user){const {url,key}=supabaseConfig();const id=provider+":"+reference;const response=await fetch(url+"/rest/v1/qscans_payment_events?provider_event_id=eq."+encodeURIComponent(id)+"&user_id=eq."+encodeURIComponent(user.id)+"&select=provider_event_id,user_id,payload",{headers:{apikey:key,Authorization:"Bearer "+key}});if(!response.ok)throw new Error("Could not retrieve this QScans payment.");const rows=await response.json();if(!rows?.[0])throw Object.assign(new Error("Payment reference was not found for your account."),{status:404});return rows[0];}
 export async function findPaymentByReference(provider,reference){const {url,key}=supabaseConfig();const id=provider+":"+reference;const response=await fetch(url+"/rest/v1/qscans_payment_events?provider_event_id=eq."+encodeURIComponent(id)+"&select=provider_event_id,user_id,payload",{headers:{apikey:key,Authorization:"Bearer "+key}});if(!response.ok)throw new Error("Could not retrieve this QScans payment.");const rows=await response.json();if(!rows?.[0])return null;return rows[0];}
-export async function pawaProvider(operator,token){const response=await fetch(providerBase("pawapay")+"/v2/active-conf",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});const config=await response.json().catch(()=>({}));if(!response.ok)throw new Error("PawaPay active configuration could not be checked.");const countries=Array.isArray(config)?config:(config.countries||[]);const country=countries.find(x=>x.country==="ZMB");const match=(country?.providers||[]).find(p=>String(p.displayName||"").toLowerCase().includes(operator));const operations=match?.currencies?.find(x=>x.currency==="ZMW")?.operationTypes;const deposit=Array.isArray(operations)?operations.find(x=>x.DEPOSIT)?.DEPOSIT:operations?.DEPOSIT;if(!match||!deposit||deposit.status!=="OPERATIONAL")throw new Error("The selected PawaPay network is not currently available for ZMW deposits.");return match.provider;}
+export async function pawaProvider(operator,token){
+ const providers={mtn:"MTN_MOMO_ZMB",airtel:"AIRTEL_OAPI_ZMB",zamtel:"ZAMTEL_ZMB"};
+ const correspondent=providers[String(operator||"").toLowerCase()];
+ if(!correspondent)throw new Error("Choose MTN, Airtel or Zamtel.");
+ const response=await fetch(providerBase("pawapay")+"/v2/active-conf",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
+ const config=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(config.errorMessage||"PawaPay active configuration could not be checked.");
+ const country=(config.countries||[]).find(x=>x.country==="ZMB");
+ const network=(country?.correspondents||[]).find(x=>x.correspondent===correspondent&&x.currency==="ZMW");
+ const depositEnabled=(network?.operationTypes||[]).some(x=>x.operationType==="DEPOSIT");
+ if(!network||!depositEnabled)throw new Error("The selected PawaPay network is not enabled for ZMW deposits on this merchant account.");
+ try{
+  const statusResponse=await fetch(providerBase("pawapay")+"/v2/availability",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
+  if(statusResponse.ok){
+   const availability=await statusResponse.json().catch(()=>[]);
+   const countries=Array.isArray(availability)?availability:(availability.countries||[]);
+   const activeCountry=countries.find(x=>x.country==="ZMB");
+   const activeNetwork=(activeCountry?.correspondents||[]).find(x=>x.correspondent===correspondent);
+   const depositStatus=(activeNetwork?.operationTypes||[]).find(x=>x.operationType==="DEPOSIT")?.status;
+   if(depositStatus&&depositStatus!=="OPERATIONAL")throw new Error("The selected PawaPay network is currently "+depositStatus.toLowerCase()+" for ZMW deposits. Choose another network or try later.");
+  }
+ }catch(error){if(/currently/.test(error.message))throw error;}
+ return correspondent;
+}
 export async function updatePayment(provider,reference,user,details,status){return savePayment(provider,reference,user,{...details,status},status);}
 async function stripePrice(priceId){
  const key=process.env.STRIPE_SECRET_KEY;
