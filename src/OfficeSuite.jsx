@@ -117,10 +117,9 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
  const mergePdfFiles=async e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;try{const merged=await PDFDocument.create();for(const file of files){const source=await PDFDocument.load(await file.arrayBuffer());const pages=await merged.copyPages(source,source.getPageIndices());pages.forEach(page=>merged.addPage(page));}const bytes=await merged.save();setPdfSourceBytes(Array.from(bytes));setPdfSourceName(files.length+" merged PDFs");setPdfPageOrder(merged.getPageIndices());setPdfFormFields([]);setNotice(files.length+" PDFs merged into one editable page set.");}catch{setNotice("One or more PDFs could not be merged.");}};
  const movePdfPage=(index,delta)=>setPdfPageOrder(prev=>{const next=[...prev],target=index+delta;if(target<0||target>=next.length)return prev;[next[index],next[target]]=[next[target],next[index]];return next;});
  const rotatePdfPage=async index=>{try{const pdf=await PDFDocument.load(new Uint8Array(pdfSourceBytes)),page=pdf.getPage(pdfPageOrder[index]);page.setRotation(degrees((page.getRotation().angle+90)%360));setPdfSourceBytes(Array.from(await pdf.save()));setNotice("Selected PDF page rotated.");}catch{setNotice("Could not rotate this PDF page.");}};
- const addPdfFields=(pdf,page)=>{
+ const addPdfFields=async(pdf,page)=>{
   if(!pdfFormFields.length||!page)return;
-  const form=pdf.getForm(),font=StandardFonts.Helvetica;
-  const embeddedFont=pdf.embedFont?null:null;
+  const form=pdf.getForm(),font=await pdf.embedFont(StandardFonts.Helvetica);
   const pageWidth=page.getWidth(),pageHeight=page.getHeight(),fieldWidth=Math.min(250,pageWidth-100);
   pdfFormFields.forEach((item,index)=>{
    const y=Math.max(70,pageHeight-145-index*52),name="qscans_"+String(item.id||index).replace(/[^a-zA-Z0-9_]/g,"_");
