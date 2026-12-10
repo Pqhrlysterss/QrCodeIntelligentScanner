@@ -90,28 +90,33 @@ export async function stripePlanCatalog(){
  const key=process.env.STRIPE_SECRET_KEY;
  if(!key)throw Object.assign(new Error("Stripe catalogue is not configured on the server."),{status:503});
  const prices=[];
- let startingAfter="";
- for(let page=0;page<10;page++){
-  const query=new URLSearchParams({active:"true",limit:"100",type:"recurring"});
-  query.append("expand[]","data.product");
-  if(startingAfter)query.set("starting_after",startingAfter);
-  const response=await fetch("https://api.stripe.com/v1/prices?"+query.toString(),{headers:{Authorization:"Bearer "+key}});
-  const data=await response.json();
-  if(!response.ok)throw Object.assign(new Error(data?.error?.message||"Stripe recurring prices could not be loaded."),{status:503});
-  prices.push(...(data.data||[]));
-  if(!data.has_more||!data.data?.length)break;
-  startingAfter=data.data[data.data.length-1].id;
+ for(const type of ["recurring","one_time"]){
+  let startingAfter="";
+  for(let page=0;page<10;page++){
+   const query=new URLSearchParams({active:"true",limit:"100",type});
+   query.append("expand[]","data.product");
+   if(startingAfter)query.set("starting_after",startingAfter);
+   const response=await fetch("https://api.stripe.com/v1/prices?"+query.toString(),{headers:{Authorization:"Bearer "+key}});
+   const data=await response.json();
+   if(!response.ok)throw Object.assign(new Error(data?.error?.message||"Stripe prices could not be loaded."),{status:503});
+   prices.push(...(data.data||[]));
+   if(!data.has_more||!data.data?.length)break;
+   startingAfter=data.data[data.data.length-1].id;
+  }
  }
  return prices.filter(price=>{
   const product=typeof price.product==="object"?price.product:null;
-  if(!price.active||!price.recurring||!product?.active)return false;
-  const service=String(product.metadata?.service||"").toLowerCase();
-  return service!=="mediaflow white-label manager"&&!String(product.name||"").toLowerCase().includes("mediaflow");
+  if(!price.active||!product?.active)return false;
+  const name=String(product.name||"").toLowerCase();
+  if(name.includes("mediaflow"))return false;
+  if(price.recurring)return name.includes("scan in your printer")||name.includes("virtual office")||name.includes("starter / premium catalogue");
+  return name.includes("passport photo")||name.includes("scan pack")||name.includes("scan in your printer");
  }).map(price=>{
   const product=price.product,legacy=STRIPE_CATALOG_LEGACY[price.id]||{};
-  const interval=price.recurring.interval,intervalCount=Number(price.recurring.interval_count)||1;
+  const interval=price.recurring?.interval,intervalCount=Number(price.recurring?.interval_count)||1;
+  const mode=price.recurring?"subscription":"payment";
   const code=legacy.code||("stripe_"+price.id);
   const plan=legacy.plan||product.metadata?.plan||stripeSlug(product.name);
-  return {code,plan,price_id:price.id,product_id:product.id,name:legacy.name||product.name||"QScans subscription",description:product.description||"",amount:price.unit_amount/100,currency:String(price.currency||"").toUpperCase(),interval,interval_count:intervalCount,interval_label:intervalCount===1?"per "+interval:"every "+intervalCount+" "+interval+"s",tax_behavior:price.tax_behavior||"unspecified",mobile_money_supported:Boolean(legacy.mobileMoney)};
+  return {code,plan,price_id:price.id,product_id:product.id,name:legacy.name||product.name||"QScans product",description:product.description||"",amount:price.unit_amount/100,currency:String(price.currency||"").toUpperCase(),mode,interval:interval||null,interval_count:intervalCount,interval_label:price.recurring?(intervalCount===1?"per "+interval:"every "+intervalCount+" "+interval+"s"):"one-time purchase",tax_behavior:price.tax_behavior||"unspecified",mobile_money_supported:Boolean(legacy.mobileMoney)&&Boolean(price.recurring)};
  });
 }
