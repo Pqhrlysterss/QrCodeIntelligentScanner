@@ -19,6 +19,20 @@ async function rest(path,method,body){const {url,key}=supabaseConfig();const res
 export async function savePayment(provider,reference,user,details,status="pending"){const id=provider+":"+reference;const row={provider,provider_event_id:id,event_type:"payment."+status,user_id:user.id,payload:{reference,...details,status},processed_at:new Date().toISOString()};await rest("qscans_payment_events?on_conflict=provider_event_id","POST",row);return id;}
 export async function findPayment(provider,reference,user){const {url,key}=supabaseConfig();const id=provider+":"+reference;const response=await fetch(url+"/rest/v1/qscans_payment_events?provider_event_id=eq."+encodeURIComponent(id)+"&user_id=eq."+encodeURIComponent(user.id)+"&select=provider_event_id,user_id,payload",{headers:{apikey:key,Authorization:"Bearer "+key}});if(!response.ok)throw new Error("Could not retrieve this QScans payment.");const rows=await response.json();if(!rows?.[0])throw Object.assign(new Error("Payment reference was not found for your account."),{status:404});return rows[0];}
 export async function findPaymentByReference(provider,reference){const {url,key}=supabaseConfig();const id=provider+":"+reference;const response=await fetch(url+"/rest/v1/qscans_payment_events?provider_event_id=eq."+encodeURIComponent(id)+"&select=provider_event_id,user_id,payload",{headers:{apikey:key,Authorization:"Bearer "+key}});if(!response.ok)throw new Error("Could not retrieve this QScans payment.");const rows=await response.json();if(!rows?.[0])return null;return rows[0];}
+export async function pawaDepositNetworks(token){
+ const response=await fetch(providerBase("pawapay")+"/v2/active-conf",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
+ const config=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(config.errorMessage||"PawaPay merchant configuration could not be loaded.");
+ const country=(config.countries||[]).find(x=>x.country==="ZMB");
+ const correspondentLabels={MTN_MOMO_ZMB:"MTN Mobile Money",AIRTEL_OAPI_ZMB:"Airtel Money",ZAMTEL_ZMB:"Zamtel Kwacha"};
+ const networks=(country?.correspondents||[]).filter(x=>x.currency==="ZMW"&&(x.operationTypes||[]).some(o=>(typeof o==="string"?o:o.operationType)==="DEPOSIT")).map(x=>({operator:Object.keys(correspondentLabels).find(k=>k===x.correspondent),correspondent:x.correspondent,label:correspondentLabels[x.correspondent]})).filter(x=>x.operator);
+ let availability={};
+ try{
+  const statusResponse=await fetch(providerBase("pawapay")+"/v2/availability",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
+  if(statusResponse.ok){const value=await statusResponse.json().catch(()=>[]),countries=Array.isArray(value)?value:(value.countries||[]),activeCountry=countries.find(x=>x.country==="ZMB");for(const item of activeCountry?.correspondents||[]){const deposit=(item.operationTypes||[]).find(o=>(typeof o==="string"?o:o.operationType)==="DEPOSIT");availability[item.correspondent]=typeof deposit==="string"?"UNKNOWN":deposit?.status||"UNKNOWN";}}
+ }catch{}
+ return networks.map(x=>({...x,status:availability[x.correspondent]||"UNKNOWN"}));
+}
 export async function pawaProvider(operator,token){
  const providers={mtn:"MTN_MOMO_ZMB",airtel:"AIRTEL_OAPI_ZMB",zamtel:"ZAMTEL_ZMB"};
  const correspondent=providers[String(operator||"").toLowerCase()];
