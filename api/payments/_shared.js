@@ -76,8 +76,42 @@ export async function activatePaidPlan(provider,reference,user,payment){
 }
 export function uuid(){return randomUUID();}
 export function providerError(data){return data?.message||data?.error?.message||data?.errorMessage||data?.error||"Payment provider rejected the request.";}
+const STRIPE_CATALOG_LEGACY = {
+  price_1UdrzqGrbR3TORVSTxJ2RwbU: { code: "starter_monthly", plan: "starter", name: "Starter", mobileMoney: true },
+  price_1UdryWGrbR3TORVSYfKBvd0Y: { code: "premium_monthly", plan: "premium", name: "Premium", mobileMoney: true },
+  price_1UewHdGrbR3TORVS8mc6IPCF: { code: "virtual_office_yearly", plan: "virtual_office", name: "Virtual Office", mobileMoney: true },
+  price_1UewDJGrbR3TORVSFkLN0hK4: { code: "virtual_office_monthly", plan: "virtual_office", name: "Virtual Office" },
+  price_1UfKlcGrbR3TORVSBUbKo5zd: { code: "scanner_monthly", plan: "scanner", name: "Document Scanner" }
+};
+function stripeSlug(value) {
+  return String(value || "subscription").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 48) || "subscription";
+}
 export async function stripePlanCatalog(){
- const keys=Object.entries(STRIPE_PLAN_PRICES);
- const prices=await Promise.all(keys.map(async([code,item])=>({code,item,price:await stripePrice(item.priceId)})));
- return prices.map(({code,item,price})=>({code,plan:item.plan,days:item.days,price_id:price.id,product_id:typeof price.product==="string"?price.product:price.product?.id,name:typeof price.product==="object"?price.product.name:code,amount:price.unit_amount/100,currency:String(price.currency).toUpperCase(),interval:price.recurring?.interval||null,interval_count:price.recurring?.interval_count||1,tax_behavior:price.tax_behavior||"unspecified"}));
+ const key=process.env.STRIPE_SECRET_KEY;
+ if(!key)throw Object.assign(new Error("Stripe catalogue is not configured on the server."),{status:503});
+ const prices=[];
+ let startingAfter="";
+ for(let page=0;page<10;page++){
+  const query=new URLSearchParams({active:"true",limit:"100",type:"recurring"});
+  query.append("expand[]","data.product");
+  if(startingAfter)query.set("starting_after",startingAfter);
+  const response=await fetch("https://api.stripe.com/v1/prices?"+query.toString(),{headers:{Authorization:"Bearer "+key}});
+  const data=await response.json();
+  if(!response.ok)throw Object.assign(new Error(data?.error?.message||"Stripe recurring prices could not be loaded."),{status:503});
+  prices.push(...(data.data||[]));
+  if(!data.has_more||!data.data?.length)break;
+  startingAfter=data.data[data.data.length-1].id;
+ }
+ return prices.filter(price=>{
+  const product=typeof price.product==="object"?price.product:null;
+  if(!price.active||!price.recurring||!product?.active)return false;
+  const service=String(product.metadata?.service||"").toLowerCase();
+  return service!=="mediaflow white-label manager"&&!String(product.name||"").toLowerCase().includes("mediaflow");
+ }).map(price=>{
+  const product=price.product,legacy=STRIPE_CATALOG_LEGACY[price.id]||{};
+  const interval=price.recurring.interval,intervalCount=Number(price.recurring.interval_count)||1;
+  const code=legacy.code||("stripe_"+price.id);
+  const plan=legacy.plan||product.metadata?.plan||stripeSlug(product.name);
+  return {code,plan,price_id:price.id,product_id:product.id,name:legacy.name||product.name||"QScans subscription",description:product.description||"",amount:price.unit_amount/100,currency:String(price.currency||"").toUpperCase(),interval,interval_count:intervalCount,interval_label:intervalCount===1?"per "+interval:"every "+intervalCount+" "+interval+"s",tax_behavior:price.tax_behavior||"unspecified",mobile_money_supported:Boolean(legacy.mobileMoney)};
+ });
 }
