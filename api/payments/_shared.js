@@ -24,8 +24,8 @@ export async function pawaDepositNetworks(token){
  const config=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(config.errorMessage||"PawaPay merchant configuration could not be loaded.");
  const country=(config.countries||[]).find(x=>x.country==="ZMB");
- const correspondentLabels={MTN_MOMO_ZMB:"MTN Mobile Money",AIRTEL_OAPI_ZMB:"Airtel Money",ZAMTEL_ZMB:"Zamtel Kwacha"};
- const networks=(country?.correspondents||[]).filter(x=>x.currency==="ZMW"&&(x.operationTypes||[]).some(o=>(typeof o==="string"?o:o.operationType)==="DEPOSIT")).map(x=>({operator:Object.keys(correspondentLabels).find(k=>k===x.correspondent),correspondent:x.correspondent,label:correspondentLabels[x.correspondent]})).filter(x=>x.operator);
+ const correspondentLabels={MTN_MOMO_ZMB:{operator:"mtn",label:"MTN Mobile Money"},AIRTEL_OAPI_ZMB:{operator:"airtel",label:"Airtel Money"},ZAMTEL_ZMB:{operator:"zamtel",label:"Zamtel Kwacha"}};
+ const networks=(country?.correspondents||[]).filter(x=>x.currency==="ZMW"&&(x.operationTypes||[]).some(o=>(typeof o==="string"?o:o.operationType)==="DEPOSIT")).map(x=>({operator:correspondentLabels[x.correspondent].operator,correspondent:x.correspondent,label:correspondentLabels[x.correspondent].label})).filter(x=>x.operator);
  let availability={};
  try{
   const statusResponse=await fetch(providerBase("pawapay")+"/v2/availability",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
