@@ -52,24 +52,41 @@ async function exchangeRate(base){
  fxCache={at:Date.now(),rates:{...fxCache.rates,[base]:data.rates.ZMW}};
  return data.rates.ZMW;
 }
-export async function mobilePlan(code){
- const item=STRIPE_PLAN_PRICES[code];
- if(!item)throw new Error("Select a valid paid QScans plan.");
- const price=await stripePrice(item.priceId);
- if(price.recurring?.interval!=="month"&&price.recurring?.interval!=="year")throw new Error("The selected Stripe plan is not a supported recurring subscription.");
+export async function mobilePrice(priceId){
+ if(!/^price_[A-Za-z0-9]+$/.test(String(priceId||"")))throw new Error("Select a valid QScans price.");
+ const price=await stripePrice(priceId),product=typeof price.product==="object"?price.product:{};
+ const legacy=STRIPE_CATALOG_LEGACY[price.id]||{};
+ const recurring=price.recurring||null;
+ if(recurring&&!["day","week","month","year"].includes(recurring.interval))throw new Error("This recurring billing interval is not supported for mobile money.");
+ const name=String(product.name||"").toLowerCase();
+ if(name.includes("mediaflow"))throw new Error("MediaFlow products cannot be purchased through QScans.");
+ const days=recurring?({day:1,week:7,month:30,year:365}[recurring.interval]*(Number(recurring.interval_count)||1)):0;
+ const plan=legacy.plan||product.metadata?.plan||(name.includes("starter")?"starter":name.includes("premium")?"premium":name.includes("virtual office")?"virtual_office":name.includes("scanner")||name.includes("scan in your printer")?"scanner":stripeSlug(product.name));
  const baseAmount=price.unit_amount/100,baseCurrency=String(price.currency).toUpperCase();
  const rate=baseCurrency==="ZMW"?1:await exchangeRate(baseCurrency);
  const amount=(baseAmount*rate).toFixed(2);
- if(!Number.isFinite(Number(amount))||Number(amount)<=0)throw new Error("Could not calculate the current ZMW plan amount.");
- return {plan:item.plan,days:item.days,priceId:item.priceId,baseAmount:baseAmount.toFixed(2),baseCurrency,exchangeRate:rate,amount,currency:"ZMW",rateSource:"open.er-api.com",rateFetchedAt:new Date(fxCache.at).toISOString()};
+ if(!Number.isFinite(Number(amount))||Number(amount)<=0)throw new Error("Could not calculate the current ZMW amount.");
+ return {plan,days,priceId:price.id,productId:product.id,productName:product.name||"QScans purchase",mode:recurring?"subscription":"payment",interval:recurring?.interval||null,intervalCount:Number(recurring?.interval_count)||1,baseAmount:baseAmount.toFixed(2),baseCurrency,exchangeRate:rate,amount,currency:"ZMW",rateSource:"open.er-api.com",rateFetchedAt:new Date(fxCache.at).toISOString()};
+}
+export async function mobilePlan(code){
+ const item=STRIPE_PLAN_PRICES[code];
+ if(!item)throw new Error("Select a valid paid QScans plan.");
+ return mobilePrice(item.priceId);
 }
 export async function activatePaidPlan(provider,reference,user,payment){
  const existing=await findPaymentByReference(provider,reference);
  if(existing?.payload?.status==="successful")return;
- const days=Number(payment.period_days)||30;
+ const days=Number(payment.period_days)||0;
  const plan=String(payment.plan||"");
- if(!["starter","premium","virtual_office"].includes(plan)||![30,365].includes(days))throw new Error("The saved QScans order is invalid; access was not activated.");
- const start=new Date(),end=new Date(start.getTime()+days*24*60*60*1000);
+ const start=new Date();
+ if(payment.purchase_mode==="payment"||days===0){
+  // One-time purchases are recorded in the payment ledger; they must never
+  // be converted into a recurring subscription or given an invented expiry.
+  await updatePayment(provider,reference,user,{...payment,purchase_confirmed_at:start.toISOString(),verified_at:start.toISOString()},"successful");
+  return;
+ }
+ if(!["starter","premium","virtual_office","scanner"].includes(plan)||!Number.isInteger(days)||days<1||days>3650)throw new Error("The saved QScans subscription order is invalid; access was not activated.");
+ const end=new Date(start.getTime()+days*24*60*60*1000);
  const row={user_id:user.id,provider,provider_customer_id:payment.phone||null,provider_subscription_id:provider+":"+reference,product_id:payment.price_id||("qscans_"+plan+"_mobile_money"),plan_code:plan,status:"active",current_period_start:start.toISOString(),current_period_end:end.toISOString(),cancel_at_period_end:false,updated_at:start.toISOString()};
  await rest("qscans_subscriptions?on_conflict=provider_subscription_id","POST",row);
  await updatePayment(provider,reference,user,{...payment,verified_at:start.toISOString(),period_end:end.toISOString()},"successful");
@@ -79,6 +96,7 @@ export function providerError(data){return data?.message||data?.error?.message||
 const STRIPE_CATALOG_LEGACY = {
   price_1UdrzqGrbR3TORVSTxJ2RwbU: { code: "starter_monthly", plan: "starter", name: "Starter", mobileMoney: true },
   price_1UdryWGrbR3TORVSYfKBvd0Y: { code: "premium_monthly", plan: "premium", name: "Premium", mobileMoney: true },
+  price_1UdqnYGrbR3TORVSGOflYGNQ: { code: "premium_yearly", plan: "premium", name: "Premium", mobileMoney: true },
   price_1UewHdGrbR3TORVS8mc6IPCF: { code: "virtual_office_yearly", plan: "virtual_office", name: "Virtual Office", mobileMoney: true },
   price_1UewDJGrbR3TORVSFkLN0hK4: { code: "virtual_office_monthly", plan: "virtual_office", name: "Virtual Office" },
   price_1UfKlcGrbR3TORVSBUbKo5zd: { code: "scanner_monthly", plan: "scanner", name: "Document Scanner" }
@@ -117,6 +135,6 @@ export async function stripePlanCatalog(){
   const mode=price.recurring?"subscription":"payment";
   const code=legacy.code||("stripe_"+price.id);
   const plan=legacy.plan||product.metadata?.plan||stripeSlug(product.name);
-  return {code,plan,price_id:price.id,product_id:product.id,name:legacy.name||product.name||"QScans product",description:product.description||"",amount:price.unit_amount/100,currency:String(price.currency||"").toUpperCase(),mode,interval:interval||null,interval_count:intervalCount,interval_label:price.recurring?(intervalCount===1?"per "+interval:"every "+intervalCount+" "+interval+"s"):"one-time purchase",tax_behavior:price.tax_behavior||"unspecified",mobile_money_supported:Boolean(legacy.mobileMoney)&&Boolean(price.recurring)};
+  return {code,plan,price_id:price.id,product_id:product.id,name:legacy.name||product.name||"QScans product",description:product.description||"",amount:price.unit_amount/100,currency:String(price.currency||"").toUpperCase(),mode,interval:interval||null,interval_count:intervalCount,interval_label:price.recurring?(intervalCount===1?"per "+interval:"every "+intervalCount+" "+interval+"s"):"one-time purchase",tax_behavior:price.tax_behavior||"unspecified",mobile_money_supported:true};
  });
 }

@@ -6,7 +6,7 @@ export default async function handler(req,res){
   if(!["lenco","pawapay"].includes(provider)||!reference)return send(res,400,{error:"A valid payment provider and reference are required."});
   const token=providerToken(provider);if(!token)return send(res,503,{error:"The selected mobile-money provider credentials are unavailable on the server."});
   const row=await findPayment(provider,reference,user),payment=row.payload||{};
-  if(payment.status==="successful")return send(res,200,{status:"successful",plan:payment.plan,message:"Payment already verified; your plan is active."});
+  if(payment.status==="successful")return send(res,200,{status:"successful",plan:payment.plan,message:payment.purchase_mode==="payment"?"This one-time purchase is already confirmed.":"Payment already verified; your plan is active."});
   let providerStatus="",verifiedAmount="",verifiedCurrency="";
   if(provider==="lenco"){
    const response=await fetch(providerBase("lenco")+"/collections/status/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
@@ -26,7 +26,7 @@ export default async function handler(req,res){
   if(providerStatus==="successful"||providerStatus==="completed"||providerStatus==="COMPLETED"){
    if(!Number.isFinite(expected)||!Number.isFinite(actual)||Math.abs(actual-expected)>0.0001||verifiedCurrency!=="ZMW"||payment.currency!=="ZMW")return send(res,409,{error:"Provider confirmation amount or currency does not match this QScans order. Access was not activated."});
    await activatePaidPlan(provider,reference,user,payment);
-   return send(res,200,{status:"successful",plan:payment.plan,message:"Payment verified. Your QScans plan is active."});
+   return send(res,200,{status:"successful",plan:payment.plan,message:payment.purchase_mode==="payment"?"Payment verified. Your one-time QScans purchase has been recorded.":"Payment verified. Your QScans subscription access is active."});
   }
   if(["failed","rejected","FAILED","REJECTED","CANCELED","CANCELLED"].includes(providerStatus)){
    await updatePayment(provider,reference,user,{...payment,provider_status:providerStatus},"failed");

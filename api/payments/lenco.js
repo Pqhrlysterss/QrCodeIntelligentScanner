@@ -1,13 +1,13 @@
-import {send,bodyOf,authenticate,providerToken,providerBase,mobilePlan,normalizeZambiaPhone,uuid,savePayment,updatePayment} from "./_shared.js";
+import {send,bodyOf,authenticate,providerToken,providerBase,mobilePrice,mobilePlan,normalizeZambiaPhone,uuid,savePayment,updatePayment} from "./_shared.js";
 export default async function handler(req,res){
  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
  try{
   const user=await authenticate(req),body=bodyOf(req),token=providerToken("lenco");
   if(!token)return send(res,503,{error:"Lenco server credentials were not found in the QScans Vercel environment."});
-  const plan=await mobilePlan(body.plan_code),phone=normalizeZambiaPhone(body.phone),operator=String(body.operator||"").toLowerCase();
+  const plan=body.price_id?await mobilePrice(body.price_id):await mobilePlan(body.plan_code),phone=normalizeZambiaPhone(body.phone),operator=String(body.operator||"").toLowerCase();
   if(!["airtel","mtn","zamtel"].includes(operator))return send(res,400,{error:"Choose Airtel, MTN or Zamtel."});
   const reference="qscans_"+user.id+"_"+uuid().replaceAll("-","");
-  const order={plan_code:body.plan_code,plan:plan.plan,period_days:plan.days,price_id:plan.priceId,base_amount:plan.baseAmount,base_currency:plan.baseCurrency,exchange_rate:plan.exchangeRate,fx_rate_source:plan.rateSource,fx_rate_fetched_at:plan.rateFetchedAt,amount:plan.amount,currency:"ZMW",phone:phone.local,operator};
+  const order={plan_code:plan.plan,plan:plan.plan,period_days:plan.days,purchase_mode:plan.mode,interval:plan.interval,interval_count:plan.intervalCount,product_id:plan.productId,product_name:plan.productName,price_id:plan.priceId,base_amount:plan.baseAmount,base_currency:plan.baseCurrency,exchange_rate:plan.exchangeRate,fx_rate_source:plan.rateSource,fx_rate_fetched_at:plan.rateFetchedAt,amount:plan.amount,currency:"ZMW",phone:phone.local,operator};
   // Persist the order before requesting a wallet charge, so an unrecorded payment can never be initiated.
   await savePayment("lenco",reference,user,order,"pending");
   const response=await fetch(providerBase("lenco")+"/collections/mobile-money",{method:"POST",headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({amount:Number(plan.amount),reference,phone:phone.local,operator,country:"zm",bearer:"merchant"})});
