@@ -45,5 +45,5 @@ export default async function handler(req,res){
     }
     res.setHeader("Cache-Control","private, no-store");
     return send(res,200,{provider:"Adsterra Publisher API",resource,data});
-  }catch(error){return send(res,error.status||500,{error:error.message||"Adsterra connection failed."});}
+  }catch(error){const message=error.status===401?"Please sign in to QScans before opening Adsterra reports.":(error.message||"Adsterra connection failed.");return send(res,error.status||500,{error:message});}
 }
