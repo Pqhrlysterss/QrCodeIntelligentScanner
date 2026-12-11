@@ -23,11 +23,17 @@ export default async function handler(req,res){
    statementDescription:plan.mode==="payment"?"QScans purchase":"QScans subscription"
   };
   const response=await fetch(providerBase("pawapay")+"/v2/deposits",{method:"POST",headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(payload)});
-  const result=await response.json().catch(()=>({}));
+  const rawResponse=await response.text();
+  let result={};
+  try{result=rawResponse?JSON.parse(rawResponse):{};}catch{result={rawResponse:rawResponse.slice(0,1200)};}
+  const rejection=result.rejectionReason||result.rejection_reason||{};
+  const rejectionCode=rejection.rejectionCode||rejection.code||result.errorCode||result.error_code||"";
+  const rejectionMessage=rejection.rejectionMessage||rejection.message||result.errorMessage||result.error_message||result.message||result.rawResponse||"";
   if(!response.ok||!["ACCEPTED","DUPLICATE_IGNORED"].includes(result.status)){
-   const reason=result.rejectionReason?.rejectionMessage||result.rejectionReason?.rejectionCode||result.errorMessage||result.message||"PawaPay rejected the deposit.";
-   await updatePayment("pawapay",depositId,user,{...order,provider_status:result.status||"REJECTED",failure_reason:reason},"failed");
-   return send(res,502,{error:reason,code:"PAWAPAY_DEPOSIT_REJECTED",providerStatus:response.status});
+   const reason=[rejectionCode,rejectionMessage].filter(Boolean).join(": ")||("PawaPay returned HTTP "+response.status+" without a readable acceptance response.");
+   console.error("[pawapay-deposit-rejected]",JSON.stringify({httpStatus:response.status,status:result.status||null,rejectionCode:rejectionCode||null,rejectionMessage:rejectionMessage||null,errorId:result.errorId||null,errorCode:result.errorCode||null,depositId}));
+   await updatePayment("pawapay",depositId,user,{...order,provider_status:result.status||"REJECTED",failure_reason:reason,provider_http_status:response.status,provider_rejection_code:rejectionCode||null,provider_error_id:result.errorId||null},"failed");
+   return send(res,502,{error:reason,code:"PAWAPAY_DEPOSIT_REJECTED",providerStatus:response.status,providerCode:rejectionCode||null,providerErrorId:result.errorId||null});
   }
   await updatePayment("pawapay",depositId,user,{...order,provider_status:result.status},"pending");
   return send(res,200,{provider:"pawapay",reference:depositId,status:result.status,amount:plan.amount,currency:"ZMW",message:"PawaPay accepted the deposit request. Approve it on your mobile phone."});
