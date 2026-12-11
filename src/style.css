@@ -794,3 +794,10 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .team-template-info p{min-height:42px;margin:7px 0 12px;color:#64748b;font-size:12px;line-height:1.5}
 .team-template-info .template-use-button{font-weight:800}
 @media(max-width:600px){.team-template-grid{grid-template-columns:1fr}.team-template-preview{height:250px}.biz-template-preview-card{width:min(100%,310px)}}
+
+.media-download-page .feature-field{display:flex;flex-direction:column;gap:7px;max-width:620px;margin:10px 0 16px;color:#536078;font-size:11px;font-weight:700}
+.media-download-page .feature-field select{height:40px;border:1px solid #dfe5ef;border-radius:8px;padding:0 11px;background:#fff;color:#26344b;font:12px 'DM Sans'}
+.media-download-page .feature-actions button:disabled{opacity:.55;cursor:not-allowed}
+.media-download-page .feature-info-grid{margin-top:18px}
+.media-download-page .feature-panel p{font-size:12px;line-height:1.7;color:#758299}
+.media-download-page .feature-message{overflow-wrap:anywhere}
