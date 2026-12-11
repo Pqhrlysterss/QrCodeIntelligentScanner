@@ -1,0 +1,49 @@
+import {send,authenticate} from "./payments/_shared.js";
+
+async function requireAdmin(user){
+  const url=(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||"").replace(/\/$/,"");
+  const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!url||!key)throw Object.assign(new Error("Admin permissions are not configured."),{status:503});
+  const r=await fetch(url+"/rest/v1/qscans_legacy_users?email=eq."+encodeURIComponent(user.email||"")+"&select=legacy_role&limit=1",{headers:{apikey:key,Authorization:"Bearer "+key}});
+  if(!r.ok)throw new Error("Admin permission lookup failed.");
+  const rows=await r.json();
+  const allowed=String(process.env.QSCANS_ADMIN_EMAIL||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean).includes(String(user.email||"").toLowerCase());
+  if(!allowed&&String(rows[0]?.legacy_role||"").toLowerCase()!=="admin")throw Object.assign(new Error("Admin access required."),{status:403});
+}
+
+export default async function handler(req,res){
+  if(req.method!=="GET")return send(res,405,{error:"Method not allowed."});
+  try{
+    const user=await authenticate(req);
+    await requireAdmin(user);
+    const token=process.env.ADSTERRA_PUBLISHER_API_KEY;
+    if(!token)return send(res,503,{error:"Adsterra Publisher API token is not configured on the server."});
+    const resource=String(req.query?.resource||"domains");
+    const endpoints={domains:"domains.json",placements:"placements.json",smartlinks:"smart-links.json",stats:"stats.json"};
+    if(!Object.prototype.hasOwnProperty.call(endpoints,resource))return send(res,400,{error:"Unsupported Adsterra resource."});
+    const url=new URL("https://api3.adsterratools.com/publisher/"+endpoints[resource]);
+    if(resource==="stats"){
+      const start=String(req.query?.start_date||"");
+      const finish=String(req.query?.finish_date||"");
+      const validDate=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x+"T00:00:00Z"));
+      if(!validDate(start)||!validDate(finish)||start>finish)return send(res,400,{error:"Choose a valid start and finish date (YYYY-MM-DD)."});
+      url.searchParams.set("start_date",start);
+      url.searchParams.set("finish_date",finish);
+      for(const key of ["domain","placement","country","group_by"]){
+        const value=String(req.query?.[key]||"").trim();
+        if(value&&/^[A-Za-z0-9_, -]{1,100}$/.test(value))url.searchParams.set(key,value);
+      }
+    }
+    const upstream=await fetch(url.toString(),{method:"GET",headers:{Accept:"application/json","X-API-Key":token}});
+    const body=await upstream.text();
+    let data;
+    try{data=JSON.parse(body)}catch{data={raw:body.slice(0,1000)}}
+    if(!upstream.ok){
+      const status=upstream.status===401||upstream.status===403?502:upstream.status;
+      const messages={401:"Adsterra rejected the API token (401). Check or renew the Publisher API token.",403:"Adsterra says this API token is no longer valid (403). Generate a new token in Adsterra and update the QScans server secret.",404:"The requested Adsterra Publisher API resource was not found.",422:"Adsterra could not interpret the requested filters."};
+      return send(res,status,{error:messages[upstream.status]||"Adsterra API request failed.",provider_status:upstream.status});
+    }
+    res.setHeader("Cache-Control","private, no-store");
+    return send(res,200,{provider:"Adsterra Publisher API",resource,data});
+  }catch(error){return send(res,error.status||500,{error:error.message||"Adsterra connection failed."});}
+}

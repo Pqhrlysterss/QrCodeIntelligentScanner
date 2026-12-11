@@ -820,3 +820,21 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
  .workspace-ad-top iframe,.public-ad-info iframe{width:min(100%,320px);height:50px}
  .qscans-ad-slot{margin:14px auto;padding:8px 4px}
 }
+
+
+/* Adsterra publisher administration */
+.adsterra-dashboard{display:grid;gap:18px}
+.adsterra-stats{margin:0}
+.adsterra-tabs{flex-wrap:wrap}
+.adsterra-filters{align-items:end;flex-wrap:wrap;gap:12px}
+.adsterra-filters>label{display:grid;gap:7px;min-width:145px;flex:1}
+.adsterra-filters input{width:100%;min-width:0}
+.adsterra-table{overflow:hidden}
+.adsterra-table-title{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}
+.adsterra-table-title span,.adsterra-dashboard .history-footnote{color:var(--muted,#778)}
+.adsterra-scroll{width:100%;overflow:auto}
+.adsterra-scroll table{width:100%;border-collapse:collapse;font-size:13px}
+.adsterra-scroll th,.adsterra-scroll td{padding:11px 13px;text-align:left;border-top:1px solid var(--border,#e8eaf0);white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.adsterra-scroll th{text-transform:capitalize;font-size:11px;letter-spacing:.04em;color:var(--muted,#778)}
+.status-connected{color:#16834a}
+.error-notice{color:#b42318;display:flex;align-items:center;gap:8px}

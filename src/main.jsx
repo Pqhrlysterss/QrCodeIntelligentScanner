@@ -13,6 +13,7 @@ const OfficeSuite = React.lazy(() => import("./OfficeSuite.jsx"));
 import TeamWorkspace, { templates as templateIndex } from "./TeamWorkspace.jsx";
 import CommercialCompliance from "./CommercialCompliance.jsx";
 import AdSlot from "./AdSlot.jsx";
+import AdsterraDashboard from "./AdsterraDashboard.jsx";
 import DesignStudio from "./DesignStudio.jsx";
 const DocumentTools = React.lazy(() => import("./DocumentTools.jsx"));
 
@@ -489,7 +490,7 @@ function App() {
             </div>
           </div>
           <p className="history-footnote">Imported history is read-only. Payment records do not activate subscriptions; only verified payment-provider events can do that.</p>
-        </div> : <FeatureWorkspace active={active} supabase={supabase} user={session.user} setActive={setActive} legacyRole={legacyRole}/>}
+        </div> : active === "Admin & Security" && legacyRole.toLowerCase() === "admin" ? <AdsterraDashboard supabase={supabase}/> : <FeatureWorkspace active={active} supabase={supabase} user={session.user} setActive={setActive} legacyRole={legacyRole}/>}
         {accountPlanResolved && !accountHasPaidPlan && legacyRole.toLowerCase()!=="admin" && <AdSlot format="rectangle" className="workspace-ad-bottom"/>}
         <footer className="workspace-footer"><span>© 2026 QScans. All rights reserved.</span><nav aria-label="Information and legal pages">{["About Us","Privacy Policy","Terms of Service","Refund Policy","Copyright & Trademark","Data Subject Rights","FAQ","Compliance","Contact Us"].map(page=><button type="button" key={page} onClick={()=>setActive(page)}>{page}</button>)}</nav></footer>
       </section>
