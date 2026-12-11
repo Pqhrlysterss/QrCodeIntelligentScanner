@@ -87,6 +87,30 @@ async function recordEvent(event, userId, supabaseUrl, serviceKey) {
   if (!response.ok) throw new Error("Supabase payment event log failed: " + await response.text());
 }
 
+async function upsertVirtualOffice(subscription, supabaseUrl, serviceKey) {
+  const metadata = subscription.metadata || {};
+  if (metadata.plan_code !== "virtual_office" || !metadata.office_country || !metadata.office_city) return;
+  const seats = Number(metadata.office_seats || 1);
+  if (!Number.isInteger(seats) || seats < 1 || seats > 500) throw new Error("Virtual office seat metadata is invalid.");
+  const row = {
+    user_id: metadata.qscans_user_id,
+    company_name: metadata.office_company_name || null,
+    country: metadata.office_country,
+    city: metadata.office_city,
+    seats,
+    document_portal_enabled: metadata.office_document_portal === "true",
+    status: ["active","trialing"].includes(subscription.status) ? "active" : subscription.status === "canceled" ? "cancelled" : "pending",
+    stripe_subscription_id: subscription.id,
+    updated_at: new Date().toISOString()
+  };
+  const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/rest/v1/qscans_virtual_offices?on_conflict=stripe_subscription_id", {
+    method: "POST",
+    headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify(row)
+  });
+  if (!response.ok) throw new Error("Virtual office provisioning failed: " + await response.text());
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
   const secret = process.env.STRIPE_SECRET_KEY;
@@ -116,6 +140,7 @@ export default async function handler(req, res) {
     if (subscription) {
       const statusOverride = event.type === "invoice.payment_failed" ? "past_due" : null;
       await upsertSubscription(subscription, secret, supabaseUrl, serviceKey, statusOverride);
+      await upsertVirtualOffice(subscription, supabaseUrl, serviceKey);
     }
     await recordEvent(event, userId, supabaseUrl, serviceKey);
     return send(res, 200, { received: true });

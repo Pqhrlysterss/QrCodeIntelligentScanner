@@ -45,6 +45,39 @@ export default async function handler(req, res) {
     params.set("mode", checkoutMode);
     params.set("line_items[0][price]", price.id);
     params.set("line_items[0][quantity]", "1");
+    const office = body.office_config && typeof body.office_config === "object" ? body.office_config : null;
+    if (office) {
+      if (planCode !== "virtual_office" || price.recurring?.interval !== "month" || price.currency !== "usd") return send(res, 400, { error: "Virtual office setup currently requires the USD monthly office price." });
+      const country = String(office.country || "").trim().slice(0, 80);
+      const city = String(office.city || "").trim().slice(0, 80);
+      const company = String(office.company_name || "").trim().slice(0, 120);
+      const seats = Number(office.seats);
+      if (!country || !city || !Number.isInteger(seats) || seats < 1 || seats > 500) return send(res, 400, { error: "Choose a valid office country, city and team size." });
+      const seatPacks = Math.max(0, Math.ceil((seats - 1) / 10));
+      let line = 1;
+      if (seatPacks > 0) {
+        params.set(`line_items[${line}][price_data][currency]`, "usd");
+        params.set(`line_items[${line}][price_data][unit_amount]`, "1000");
+        params.set(`line_items[${line}][price_data][product_data][name]`, "Virtual Office — additional 10-seat package");
+        params.set(`line_items[${line}][price_data][product_data][description]`, "Each package adds up to 10 additional team seats.");
+        params.set(`line_items[${line}][price_data][recurring][interval]`, "month");
+        params.set(`line_items[${line}][quantity]`, String(seatPacks));
+        line++;
+      }
+      if (office.document_portal === true) {
+        params.set(`line_items[${line}][price_data][currency]`, "usd");
+        params.set(`line_items[${line}][price_data][unit_amount]`, "1000");
+        params.set(`line_items[${line}][price_data][product_data][name]`, "QScans Office Document Portal");
+        params.set(`line_items[${line}][price_data][product_data][description]`, "Private office document submission portal and admin review inbox.");
+        params.set(`line_items[${line}][price_data][recurring][interval]`, "month");
+        params.set(`line_items[${line}][quantity]`, "1");
+      }
+      params.set("metadata[office_country]", country);
+      params.set("metadata[office_city]", city);
+      params.set("metadata[office_seats]", String(seats));
+      params.set("metadata[office_document_portal]", String(office.document_portal === true));
+      params.set("metadata[office_company_name]", company);
+    }
     params.set("success_url", base + "/?billing=success&session_id={CHECKOUT_SESSION_ID}");
     params.set("cancel_url", base + "/?billing=cancelled");
     params.set("client_reference_id", user.id);
@@ -58,6 +91,13 @@ export default async function handler(req, res) {
       params.set("subscription_data[metadata][plan_code]", planCode);
       params.set("subscription_data[metadata][product_id]", product.id);
       params.set("subscription_data[metadata][price_id]", price.id);
+      if (office) {
+        params.set("subscription_data[metadata][office_country]", String(office.country).trim().slice(0,80));
+        params.set("subscription_data[metadata][office_city]", String(office.city).trim().slice(0,80));
+        params.set("subscription_data[metadata][office_seats]", String(Number(office.seats)));
+        params.set("subscription_data[metadata][office_document_portal]", String(office.document_portal === true));
+        params.set("subscription_data[metadata][office_company_name]", String(office.company_name || "").trim().slice(0,120));
+      }
     }
     params.set("locale", "auto");
     params.set("automatic_tax[enabled]", "true");

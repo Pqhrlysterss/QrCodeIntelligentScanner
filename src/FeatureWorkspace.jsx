@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
+import VirtualOfficePortal from "./VirtualOfficePortal.jsx";
+import QScansCommunications from "./QScansCommunications.jsx";
 import { QrCode, Barcode, Download, Copy, Upload, FileText, Image, Camera, Plus, Trash2, Play, Square, Save, Search, ShieldCheck, Globe, Building2, Mail, CreditCard, Sparkles, Presentation, Sheet, PenTool, Volume2, Film } from "lucide-react";
 
 const card = "feature-panel";
@@ -65,6 +67,14 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   };
   const [micActive,setMicActive]=useState(false);
   const [audioLevel,setAudioLevel]=useState(0);
+  const [soundBands,setSoundBands]=useState({low:0,mid:0,high:0});
+  const [dominantFrequency,setDominantFrequency]=useState(0);
+  const [soundEvent,setSoundEvent]=useState("Start analysis to measure sound.");
+  const [recording,setRecording]=useState(false);
+  const [recordedAudioUrl,setRecordedAudioUrl]=useState("");
+  const audioContextRef=useRef(null);
+  const mediaRecorderRef=useRef(null);
+  const audioChunksRef=useRef([]);
   const canvasRef=useRef(null);
   const artCanvasRef=useRef(null);
   const artDrawing=useRef(false);
@@ -96,10 +106,28 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const exportCsv=()=>DownloadBlob(new Blob([rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n")],{type:"text/csv"}),"qscans-sheet.csv");
   const updateCell=(r,c,v)=>setRows(prev=>prev.map((row,ri)=>ri===r?row.map((cell,ci)=>ci===c?v:cell):row));
   const startSound=async()=>{
-    try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioRef.current=stream;const ctx=new AudioContext();const analyser=ctx.createAnalyser();analyser.fftSize=256;ctx.createMediaStreamSource(stream).connect(analyser);const data=new Uint8Array(analyser.frequencyBinCount);setMicActive(true);const tick=()=>{analyser.getByteFrequencyData(data);setAudioLevel(Math.round(data.reduce((a,b)=>a+b,0)/data.length));audioFrame.current=requestAnimationFrame(tick);};tick();}
-    catch(e){setMessage("Microphone unavailable. Allow microphone access and try again.");}
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      audioRef.current=stream;
+      const ctx=new (window.AudioContext||window.webkitAudioContext)();audioContextRef.current=ctx;
+      const analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.82;
+      ctx.createMediaStreamSource(stream).connect(analyser);
+      const data=new Uint8Array(analyser.frequencyBinCount),timeData=new Uint8Array(analyser.fftSize);setMicActive(true);
+      const tick=()=>{analyser.getByteFrequencyData(data);analyser.getByteTimeDomainData(timeData);
+        const avg=(lo,hi)=>Math.round(data.slice(lo,hi).reduce((x,y)=>x+y,0)/Math.max(1,hi-lo)/255*100);
+        setSoundBands({low:avg(1,12),mid:avg(12,90),high:avg(90,data.length)});
+        let peak=0;for(let i=1;i<data.length;i++)if(data[i]>data[peak])peak=i;
+        setDominantFrequency(Math.round(peak*ctx.sampleRate/analyser.fftSize));
+        const rms=Math.sqrt(timeData.reduce((sum,v)=>sum+Math.pow((v-128)/128,2),0)/timeData.length);
+        const level=Math.min(100,Math.round(rms*180));setAudioLevel(level);
+        setSoundEvent(level>72?"Loud sound detected":level>32?"Moderate sound activity":"Quiet environment");
+        audioFrame.current=requestAnimationFrame(tick);
+      };tick();
+    }catch(e){setMessage("Microphone unavailable. Allow microphone access and try again.");setSoundEvent("Microphone permission is required.");}
   };
-  const stopSound=()=>{if(audioFrame.current)cancelAnimationFrame(audioFrame.current);audioRef.current?.getTracks().forEach(t=>t.stop());audioRef.current=null;setMicActive(false);setAudioLevel(0);};
+  const stopSound=()=>{if(audioFrame.current)cancelAnimationFrame(audioFrame.current);audioRef.current?.getTracks().forEach(t=>t.stop());audioRef.current=null;audioContextRef.current?.close().catch(()=>{});audioContextRef.current=null;setMicActive(false);setAudioLevel(0);setSoundBands({low:0,mid:0,high:0});};
+  const startRecording=()=>{if(!audioRef.current)return;try{const recorder=new MediaRecorder(audioRef.current);audioChunksRef.current=[];recorder.ondataavailable=e=>{if(e.data.size)audioChunksRef.current.push(e.data);};recorder.onstop=()=>{const blob=new Blob(audioChunksRef.current,{type:recorder.mimeType||"audio/webm"});setRecordedAudioUrl(URL.createObjectURL(blob));};recorder.start();mediaRecorderRef.current=recorder;setRecording(true);}catch(e){setSoundEvent("Audio recording is not supported by this browser.");}};
+  const stopRecording=()=>{if(mediaRecorderRef.current?.state==="recording")mediaRecorderRef.current.stop();setRecording(false);};
   const identifyWithShazam=()=>{
     const androidBridge=window.QScansShazamKit;
     const appleBridge=window.webkit?.messageHandlers?.qscansShazamKit;
@@ -118,6 +146,9 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const uploadPhoto=e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f);setPhotoUrl(url);};
   const drawPassport=()=>{const c=canvasRef.current;if(!c||!photoUrl)return;const img=new window.Image();img.onload=()=>{c.width=413;c.height=531;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);const scale=Math.max(c.width/img.width,c.height/img.height);const w=img.width*scale,h=img.height*scale;x.drawImage(img,(c.width-w)/2,(c.height-h)/2,w,h);};img.src=photoUrl;};
   useEffect(()=>{drawPassport();},[photoUrl]);
+
+  if(active==="Communications") return <QScansCommunications supabase={supabase} user={user}/>;
+  if(["Business Services","Virtual Numbers","Global Virtual Office","Virtual Office Plan","Virtual Office Marketplace","Submit Office Documents"].includes(active)) return <VirtualOfficePortal supabase={supabase} user={user} legacyRole={legacyRole}/>;
 
   if(active==="QR & Barcode Studio") return <div className="feature-workspace">
     <div className="feature-hero"><div><span className="eyebrow">CREATE • CUSTOMISE • EXPORT</span><h1>QR & Barcode Creator</h1><p>Generate downloadable QR codes and common retail or logistics barcodes from links, text and identifiers.</p></div><QrCode size={42}/></div>
@@ -141,7 +172,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
 
   if(active==="Passport Photo Creator") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">IDENTITY PHOTO TOOL</span><h1>Passport Photo Creator</h1><p>Upload a portrait and prepare a standard 413 × 531 pixel photo.</p></div><Image size={42}/></div><Panel title="Prepare passport photo"><label className="feature-upload"><Upload/><b>Upload portrait photo</b><span>Choose a JPG or PNG image</span><input type="file" accept="image/*" onChange={uploadPhoto}/></label>{photoUrl&&<div className="feature-preview"><canvas ref={canvasRef}/><button className={btn} onClick={()=>{const a=document.createElement("a");a.download="qscans-passport-photo.png";a.href=canvasRef.current.toDataURL("image/png");a.click();}}><Download size={15}/> Download photo</button></div>}</Panel><p className="feature-message">This tool does not certify compliance with any passport authority's biometric or photo rules. Check the destination authority's requirements.</p></div>;
 
-  if(active==="Sound Detector") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">MICROPHONE ANALYSIS • MUSIC RECOGNITION</span><h1>Sound Detector</h1><p>Monitor microphone sound levels and identify music in the native QScans iOS app using Apple ShazamKit.</p></div><Volume2 size={42}/></div><Panel title="Live sound level" description="Audio level is measured locally in this browser."><div className="sound-meter"><div style={{width:Math.min(100,audioLevel/2.55)+"%"}}/></div><strong>{audioLevel}% relative audio level</strong><div className="feature-actions">{!micActive?<button className={btn} onClick={startSound}><Play size={15}/> Start microphone</button>:<button className={secondary} onClick={stopSound}><Square size={15}/> Stop microphone</button>}</div></Panel><Panel title="Identify a song" description="Use Apple ShazamKit song matching in a supported native iOS build."><p>Tap identify while music is playing nearby. QScans will display the matched track and artist when the native ShazamKit bridge is installed and authorised.</p><div className="feature-actions"><button className={btn} onClick={identifyWithShazam}><Search size={15}/> Identify with ShazamKit</button></div>{recognizedSong&&<div className="feature-list-row"><b>{recognizedSong.title||"Unknown title"}</b><p>{recognizedSong.artist||"Artist unavailable"}</p>{recognizedSong.appleMusicURL&&<a href={recognizedSong.appleMusicURL} target="_blank" rel="noreferrer">Open in Apple Music ↗</a>}</div>}{message&&<p className="feature-message" role="status">{message}</p>}</Panel></div>;
+  if(active==="Sound Detector") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">ON-DEVICE AUDIO ANALYSIS</span><h1>Sound Detector</h1><p>Analyse nearby sound locally in your browser. No recognition API, cloud audio upload or external integration is used.</p></div><Volume2 size={42}/></div><Panel title="Live sound analysis" description="Microphone measurements are processed locally on this device."><div className="sound-meter"><div style={{width:Math.min(100,audioLevel)+"%"}}/></div><strong>{audioLevel}% relative sound energy</strong><div className="sound-analysis-grid"><div><small>LOW FREQUENCIES</small><b>{soundBands.low}%</b></div><div><small>MID FREQUENCIES</small><b>{soundBands.mid}%</b></div><div><small>HIGH FREQUENCIES</small><b>{soundBands.high}%</b></div><div><small>DOMINANT TONE</small><b>{dominantFrequency?dominantFrequency+" Hz":"—"}</b></div></div><p className="feature-message">{soundEvent}</p><div className="feature-actions">{!micActive?<button className={btn} onClick={startSound}><Play size={15}/> Start analysis</button>:<button className={secondary} onClick={stopSound}><Square size={15}/> Stop analysis</button>}{micActive&&!recording&&<button className={secondary} onClick={startRecording}><Play size={15}/> Record sample</button>}{recording&&<button className={secondary} onClick={stopRecording}><Square size={15}/> Stop recording</button>}</div>{recordedAudioUrl&&<div className="sound-recording"><audio controls src={recordedAudioUrl}/><button className={secondary} onClick={async()=>DownloadBlob(await fetch(recordedAudioUrl).then(r=>r.blob()),"qscans-sound-sample.webm")}><Download size={14}/> Download sample</button></div>}</Panel><div className="feature-info-grid"><div><Volume2/><b>Noise level monitor</b><p>Monitor relative sound intensity and identify quiet, moderate and loud environments.</p></div><div><Search/><b>Frequency spectrum</b><p>View low, mid and high frequency energy and the strongest detected frequency.</p></div><div><Download/><b>Local audio capture</b><p>Record a sample in your browser and download it to your device.</p></div></div><p className="feature-message">This local analyzer measures audio characteristics; it does not identify song titles or speaker identity. Audio is not uploaded to QScans servers.</p></div>;
 
   if(active==="Creative Studio"||active==="Vecta Studio") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">DESIGN WORKSPACE</span><h1>{active==="Vecta Studio"?"Vecta Vector Studio":"Creative Studio"}</h1><p>{active==="Vecta Studio"?"Create vector-style artwork using drawing tools and export it.":"Create a freehand design, sketch or visual note and export it as an image."}</p></div><PenTool size={42}/></div><Panel title="Design canvas" description="Choose a colour and draw with your mouse, pen or touchscreen."><div className="feature-actions"><label className="feature-field"><span>Stroke colour</span><input type="color" value={artColor} onChange={e=>setArtColor(e.target.value)}/></label><button className={secondary} onClick={()=>{const c=artCanvasRef.current;c?.getContext("2d").clearRect(0,0,c.width,c.height);}}>Clear canvas</button><button className={btn} onClick={()=>{const c=artCanvasRef.current;const a=document.createElement("a");a.download="qscans-design.png";a.href=c.toDataURL("image/png");a.click();}}><Download size={15}/> Export PNG</button></div><canvas ref={artCanvasRef} width={1000} height={600} className="feature-art-canvas" onPointerDown={e=>{const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.beginPath();ctx.moveTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.strokeStyle=artColor;ctx.lineWidth=5;ctx.lineCap="round";artDrawing.current=true;c.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!artDrawing.current)return;const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.stroke();}} onPointerUp={()=>{artDrawing.current=false;}} onPointerCancel={()=>{artDrawing.current=false;}}/></Panel><p className="feature-message">This is a starter drawing canvas, not yet a professional vector editor with layers, bezier paths, typography, CMYK prepress or CorelDRAW compatibility.</p></div>;
 
