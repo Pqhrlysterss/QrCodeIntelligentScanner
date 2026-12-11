@@ -801,3 +801,22 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .media-download-page .feature-info-grid{margin-top:18px}
 .media-download-page .feature-panel p{font-size:12px;line-height:1.7;color:#758299}
 .media-download-page .feature-message{overflow-wrap:anywhere}
+
+
+/* Advertisements are visibly labelled and kept inside isolated frames. */
+.qscans-ad-slot{width:100%;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;margin:18px auto;padding:10px 8px;background:#fff;border:1px solid #e8edf4;border-radius:10px;overflow:hidden;box-sizing:border-box}
+.qscans-ad-slot .qscans-ad-label{font:800 8px/1.2 'DM Sans',sans-serif;letter-spacing:1.1px;color:#98a2b3}
+.qscans-ad-slot iframe{display:block;max-width:100%;border:0;background:#f7f8fb;overflow:hidden}
+.public-ad-leaderboard{max-width:760px;margin:14px auto 22px}
+.public-ad-inline{max-width:340px;margin:28px auto}
+.public-ad-mobile{max-width:340px;margin:18px auto 24px}
+.public-ad-info{max-width:500px;margin:18px auto}
+.workspace-ad-top{max-width:500px;margin:0 auto 18px}
+.workspace-ad-bottom{max-width:340px;margin:26px auto 8px}
+@media(max-width:760px){
+ .public-ad-leaderboard iframe{width:min(100%,468px);height:60px}
+ .public-ad-inline iframe,.workspace-ad-bottom iframe{width:min(100%,300px);height:250px}
+ .public-ad-mobile iframe{width:min(100%,320px);height:50px}
+ .workspace-ad-top iframe,.public-ad-info iframe{width:min(100%,320px);height:50px}
+ .qscans-ad-slot{margin:14px auto;padding:8px 4px}
+}
