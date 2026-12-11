@@ -83,7 +83,7 @@ create policy "voicemail files visible to participants" on storage.objects for s
   or exists(select 1 from public.qscans_comms_messages m where m.file_path=name and m.recipient_id=(select auth.uid()))
  )
 );
-do $
+do $body$
 begin
  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='qscans_comms_calls') then
   alter publication supabase_realtime add table public.qscans_comms_calls;
@@ -91,4 +91,4 @@ begin
  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='qscans_comms_messages') then
   alter publication supabase_realtime add table public.qscans_comms_messages;
  end if;
-end $;
+end $body$;
