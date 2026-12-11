@@ -69,6 +69,7 @@ function App() {
   const [session, setSession] = useState(null);
   const [legacyRole, setLegacyRole] = useState("Free");
   const [accountPlanResolved, setAccountPlanResolved] = useState(false);
+  const [accountHasPaidPlan, setAccountHasPaidPlan] = useState(false);
   const [legacyHistory, setLegacyHistory] = useState({ scans: [], exports: [], payments: [], requests: [] });
   const [legacyUsers, setLegacyUsers] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -124,7 +125,7 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    if (!session?.user || !supabase) { setLegacyRole("Free"); setAccountPlanResolved(false); return; }
+    if (!session?.user || !supabase) { setLegacyRole("Free"); setAccountPlanResolved(false); setAccountHasPaidPlan(false); return; }
     let cancelled = false;
     setAccountPlanResolved(false);
     const syncAccount = async () => {
@@ -153,7 +154,7 @@ function App() {
         : paidPlan === "starter" ? "Starter"
         : legacyPlan;
       const displayName = legacy?.display_name || session.user.user_metadata?.full_name || email.split("@")[0] || "QScans user";
-      if (!cancelled) { setLegacyRole(role); setAccountPlanResolved(!paidError); }
+      if (!cancelled) { setLegacyRole(role); setAccountHasPaidPlan(activePlans.length > 0); setAccountPlanResolved(!paidError); }
       const { error } = await supabase.from("qscans_profiles").upsert(
         { user_id: session.user.id, display_name: displayName },
         { onConflict: "user_id" }
@@ -430,7 +431,7 @@ function App() {
     <main className="main">
       <header className="topbar"><button className="menu-btn" onClick={()=>setMobileNav(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{active}</b></div><div className="top-actions"><div className="search search-live"><Search size={15}/><input aria-label="Search QScans tools" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")setSearchTerm("");if(e.key==="Enter"&&searchMatches[0]){setActive(searchMatches[0].name);setSearchTerm("");}}} placeholder="Search tools and pages..."/><kbd>↵</kbd>{searchTerm.trim()&&<div className="search-results">{searchMatches.length?searchMatches.map(item=><button key={item.name} onClick={()=>{if(item.template){setTemplateSearchQuery(item.templateQuery);setSelectedTemplate(item.template);setActive("Template Library");}else{setActive(item.name);}setSearchTerm("");}}><item.Icon size={15}/><span>{item.name}</span><small>{item.group}</small></button>):<p>No matching QScans pages. Try another term.</p>}</div>}</div><span className="status-dot"/> <span className="plan-pill">{legacyRole.toUpperCase()} PLAN</span><button className="logout-btn" type="button" onClick={async()=>{const shareData={title:"QScans — "+active,text:"Explore "+active+" on QScans",url:window.location.href};try{if(navigator.share)await navigator.share(shareData);else{await navigator.clipboard.writeText(shareData.url);window.alert("Page link copied. You can paste it into any app.");}}catch(error){if(error?.name!=="AbortError"){try{await navigator.clipboard.writeText(shareData.url);window.alert("Page link copied.");}catch{window.prompt("Copy this QScans page link:",shareData.url);}}}}} aria-label={"Share "+active}><Share2 size={14}/> Share</button><button className="logout-btn" onClick={signOut}><LogOut size={14}/> Sign out</button><div className="avatar small-avatar">{(session.user.email||"Q").slice(0,1).toUpperCase()}</div></div></header>
       <section className="content">
-        {accountPlanResolved && legacyRole.toLowerCase()==="free" && <AdSlot format="banner" className="workspace-ad-top"/>}
+        {accountPlanResolved && !accountHasPaidPlan && legacyRole.toLowerCase()!=="admin" && <AdSlot format="banner" className="workspace-ad-top"/>}
         <div className="welcome-row"><div><div className="eyebrow">YOUR DIGITAL WORKSPACE</div><h1>{active==="QR & Barcode Studio"?"Create. Scan. Organise.":active}</h1><p className="subtitle">One intelligent workspace for QR codes, barcodes and your documents.</p></div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-code"><QrCode size={60}/></div><Sparkles className="art-spark" size={22}/></div></div>
         {allToolsRestrictedPages.has(active) && legacyRole !== "All-Tools Premium" && legacyRole.toLowerCase() !== "admin" ? <PremiumAccessGate page={active} onUpgrade={()=>setActive("Plans & Billing")}/> : active==="QR & Barcode Studio" ? <><div className="stats"><div className="stat-card"><span className="stat-icon purple"><QrCode/></span><div><small>QR & BARCODE STUDIO</small><b>Ready to create</b><em>Fast code generation</em></div></div><div className="stat-card"><span className="stat-icon blue"><ScanLine/></span><div><small>DAILY SCAN ALLOWANCE</small><b>5 free scans</b><em>Resets every day</em></div></div><div className="stat-card"><span className="stat-icon green"><ShieldCheck/></span><div><small>WORKSPACE SECURITY</small><b>Protected session</b><em>Secure app interface</em></div></div></div>
         <div className="studio-grid"><div className="panel create-panel"><div className="panel-heading"><div><h2>Code generator</h2><p>Turn any text or web address into a scannable code.</p></div><span className="live-tag"><i/> READY</span></div><div className="mode-tabs"><button className={mode==="qr"?"active":""} onClick={()=>{setMode("qr");setNotice("Create a QR code from a link or text.")}}><QrCode size={16}/> QR code</button><button className={mode==="barcode"?"active":""} onClick={()=>{setMode("barcode");setNotice("Create a Code 128 barcode from text or an identifier.")}}><Barcode size={16}/> Barcode</button></div><label className="field-label">CONTENT</label><div className="input-wrap"><Type size={17}/><input value={value} onChange={e=>setValue(e.target.value)} placeholder="Enter a link, text or code"/></div><div className="field-hint">Paste a website URL, plain text, contact detail or product code.</div><div className="field-row"><div><label className="field-label">CODE FORMAT</label><div className="select-like">{mode==="qr"?"QR Code · High correction":"Code 128 · Standard"} <span>⌄</span></div></div><div><label className="field-label">DISPLAY NAME</label><input className="plain-input" value={label} onChange={e=>setLabel(e.target.value)} /></div></div><div className="action-row"><button className="primary-btn" onClick={mode==="qr"?makeQr:makeBarcode}><Sparkles size={16}/> Generate {mode==="qr"?"QR code":"barcode"}</button><button className="secondary-btn" onClick={download}><Download size={16}/> Download</button></div><div className="notice"><i/> {notice}</div></div>
