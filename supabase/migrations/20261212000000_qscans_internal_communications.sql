@@ -61,16 +61,17 @@ create policy "contacts private to owner" on public.qscans_comms_contacts for se
 create policy "users add own contacts" on public.qscans_comms_contacts for insert to authenticated with check(owner_id=(select auth.uid()));
 create policy "users remove own contacts" on public.qscans_comms_contacts for delete to authenticated using(owner_id=(select auth.uid()));
 create policy "messages visible to participants" on public.qscans_comms_messages for select to authenticated using(sender_id=(select auth.uid()) or recipient_id=(select auth.uid()));
-create policy "sender sends message to registered recipient" on public.qscans_comms_messages for insert to authenticated with check(sender_id=(select auth.uid()) and recipient_id in(select id from auth.users));
+create policy "sender sends message to registered recipient" on public.qscans_comms_messages for insert to authenticated with check(sender_id=(select auth.uid()));
 create policy "call participants can view calls" on public.qscans_comms_calls for select to authenticated using(caller_id=(select auth.uid()) or callee_id=(select auth.uid()));
-create policy "caller initiates call" on public.qscans_comms_calls for insert to authenticated with check(caller_id=(select auth.uid()) and callee_id in(select id from auth.users));
+create policy "caller initiates call" on public.qscans_comms_calls for insert to authenticated with check(caller_id=(select auth.uid()));
 create policy "participants update call" on public.qscans_comms_calls for update to authenticated using(caller_id=(select auth.uid()) or callee_id=(select auth.uid())) with check(caller_id=(select auth.uid()) or callee_id=(select auth.uid()));
 create policy "call participants read signals" on public.qscans_comms_call_signals for select to authenticated using(exists(select 1 from public.qscans_comms_calls c where c.id=call_id and (c.caller_id=(select auth.uid()) or c.callee_id=(select auth.uid()))));
 create policy "call participants send signals" on public.qscans_comms_call_signals for insert to authenticated with check(user_id=(select auth.uid()) and exists(select 1 from public.qscans_comms_calls c where c.id=call_id and (c.caller_id=(select auth.uid()) or c.callee_id=(select auth.uid()))));
 grant select,insert,update on public.qscans_comms_profiles to authenticated;
 grant select,insert,delete on public.qscans_comms_contacts to authenticated;
 grant select,insert on public.qscans_comms_messages to authenticated;
-grant select,insert,update on public.qscans_comms_calls to authenticated;
+grant select,insert on public.qscans_comms_calls to authenticated;
+grant update(status,answer,accepted_at,ended_at) on public.qscans_comms_calls to authenticated;
 grant select,insert on public.qscans_comms_call_signals to authenticated;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('qscans-comms-voicemail','qscans-comms-voicemail',false,10485760,array['audio/webm','audio/ogg','audio/mp4','audio/mpeg'])
