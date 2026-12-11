@@ -10,7 +10,9 @@ const KNOWN_PLANS = {
   price_1UdryWGrbR3TORVSYfKBvd0Y: "premium",
   price_1UewHdGrbR3TORVS8mc6IPCF: "virtual_office",
   price_1UewDJGrbR3TORVSFkLN0hK4: "virtual_office",
-  price_1UfKlcGrbR3TORVSBUbKo5zd: "scanner"
+  price_1UfKlcGrbR3TORVSBUbKo5zd: "scanner",
+  price_1UlSu2GrbR3TORVSwdssAU1l: "all_tools_premium",
+  price_1UlSu6GrbR3TORVSIkABkX3N: "all_tools_premium"
 };
 export default async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
@@ -58,6 +60,8 @@ export default async function handler(req, res) {
       params.set("subscription_data[metadata][price_id]", price.id);
     }
     params.set("locale", "auto");
+    params.set("automatic_tax[enabled]", "true");
+    params.set("billing_address_collection", "auto");
     if (checkoutMode === "subscription") params.set("adaptive_pricing[enabled]", "true");
     const stripeResponse = await fetch("https://api.stripe.com/v1/checkout/sessions", {method: "POST", headers: {Authorization: "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded"}, body: params});
     const session = await stripeResponse.json();

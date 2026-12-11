@@ -85,7 +85,7 @@ export async function activatePaidPlan(provider,reference,user,payment){
   await updatePayment(provider,reference,user,{...payment,purchase_confirmed_at:start.toISOString(),verified_at:start.toISOString()},"successful");
   return;
  }
- if(!["starter","premium","virtual_office","scanner"].includes(plan)||!Number.isInteger(days)||days<1||days>3650)throw new Error("The saved QScans subscription order is invalid; access was not activated.");
+ if(!["starter","premium","virtual_office","scanner","all_tools_premium"].includes(plan)||!Number.isInteger(days)||days<1||days>3650)throw new Error("The saved QScans subscription order is invalid; access was not activated.");
  const end=new Date(start.getTime()+days*24*60*60*1000);
  const row={user_id:user.id,provider,provider_customer_id:payment.phone||null,provider_subscription_id:provider+":"+reference,product_id:payment.price_id||("qscans_"+plan+"_mobile_money"),plan_code:plan,status:"active",current_period_start:start.toISOString(),current_period_end:end.toISOString(),cancel_at_period_end:false,updated_at:start.toISOString()};
  await rest("qscans_subscriptions?on_conflict=provider_subscription_id","POST",row);
@@ -127,7 +127,7 @@ export async function stripePlanCatalog(){
   if(!price.active||!product?.active)return false;
   const name=String(product.name||"").toLowerCase();
   if(name.includes("mediaflow"))return false;
-  if(price.recurring)return name.includes("scan in your printer")||name.includes("virtual office")||name.includes("starter / premium catalogue");
+  if(price.recurring)return product.metadata?.plan==="all_tools_premium"||name.includes("scan in your printer")||name.includes("virtual office")||name.includes("starter / premium catalogue");
   return name.includes("passport photo")||name.includes("scan pack")||name.includes("scan in your printer");
  }).map(price=>{
   const product=price.product,legacy=STRIPE_CATALOG_LEGACY[price.id]||{};
