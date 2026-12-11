@@ -14,7 +14,7 @@ export default defineConfig({
             { test: /node_modules\/pdfjs-dist\//, name: "pdfjs-vendor" },
             { test: /node_modules\/pdf-lib\//, name: "pdf-lib-vendor" },
             { test: /node_modules\/docx\//, name: "docx-vendor" },
-            { test: /node_modules\/mammoth\//, name: "mammoth-vendor" },
+            { test: /node_modules\/mammoth\//, name: "mammoth-vendor", maxSize: 400 * 1024, minSize: 40 * 1024 },
             { test: /node_modules\/pptxgenjs\//, name: "pptxgen-vendor" },
             { test: /node_modules\/xlsx\//, name: "xlsx-vendor" },
             { test: /node_modules\/jszip\//, name: "jszip-vendor" },
