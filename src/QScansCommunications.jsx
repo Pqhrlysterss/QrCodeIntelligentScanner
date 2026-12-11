@@ -62,15 +62,15 @@ export default function QScansCommunications({supabase,user}){
  };
  const inviteByEmail=async emailValue=>{
   const email=String(emailValue||inviteEmail).trim().toLowerCase();
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){setNotice("Enter a valid email address.");return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setNotice("Enter a valid email address.");return;}
   setInviteBusy(true);
   try{
    const token=crypto.randomUUID();
    const {error}=await supabase.from("qscans_comms_invites").insert({inviter_id:uid,invitee_email:email,token});
    if(error)throw error;
-   const link=new URL("/?invite="+encodeURIComponent(token)+"&page=communications",window.location.origin).toString();
+   const link=new URL("/?invite="+encodeURIComponent(token)+"&info=Communications",window.location.origin).toString();
    const subject=encodeURIComponent("You're invited to connect on QScans");
-   const body=encodeURIComponent("Join me on QScans to chat and make voice calls. Create your free account, verify your email, then open Communications to accept this invitation:\\n\\n"+link);
+   const body=encodeURIComponent("Join me on QScans to chat and make voice calls. Create your free account, verify your email, then open Communications to accept this invitation:\n\n"+link);
    window.location.href="mailto:"+encodeURIComponent(email)+"?subject="+subject+"&body="+body;
    setNotice("Invitation created. Your email app will open so you can send it. The recipient must create and verify an account, then accept the invitation.");
    setInviteEmail("");
