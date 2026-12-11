@@ -20,12 +20,12 @@ const safeUrl = value => {
 };
 const decode = value => value.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">");
 const attr = (tag,name) => {
-  const m=tag.match(new RegExp(name+"\\s*=\\s*(['\\"])(.*?)\\1","i"));
+  const m=tag.match(new RegExp(name+"\s*=\s*(['\"])(.*?)\1","i"));
   return m?decode(m[2]):"";
 };
 const metadata = html => {
   const values={title:"",description:"",image:"",video:"",audio:""};
-  const tags=html.match(/<meta\\b[^>]*>/gi)||[];
+  const tags=html.match(/<meta\b[^>]*>/gi)||[];
   for(const tag of tags){
     const key=(attr(tag,"property")||attr(tag,"name")||"").toLowerCase();
     const content=attr(tag,"content");
@@ -40,9 +40,9 @@ const metadata = html => {
   for(const value of [values.video,values.audio,values.image]){
     const u=safeUrl(value); if(u&&!candidates.includes(u.href)) candidates.push(u.href);
   }
-  const scripts=html.match(/<script[^>]+type=["']application\\/ld\\+json["'][^>]*>[\\s\\S]*?<\\/script>/gi)||[];
+  const scripts=html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi)||[];
   for(const script of scripts.slice(0,8)){
-    const raw=script.replace(/^.*?>/s,"").replace(/<\\/script>$/i,"");
+    const raw=script.replace(/^.*?>/s,"").replace(/<\/script>$/i,"");
     try{
       const parsed=JSON.parse(raw);
       const stack=Array.isArray(parsed)?[...parsed]:[parsed];
