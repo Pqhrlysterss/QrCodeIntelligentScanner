@@ -48,6 +48,16 @@ const friendlyGoogleAuthError = (error) => {
   return message;
 };
 const publicInfoPages = new Set(["About Us", "FAQ", "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark", "Data Subject Rights", "Contact Us", "Compliance", "Public Compliance Centre"]);
+const routePageNames = ["Overview","Business Workspaces","Template Library","Account History","QR & Barcode Studio","Smart Scanner","Document Scanner","Scan History","Documents","Office Suite","Word Studio","PDF Studio","Document Studio","Spreadsheet Studio","Excel Studio","Slide Studio","PowerPoint Studio","Creative Studio","Vecta Studio","Passport Photo Creator","Document Converter","Document Resizer","File Extractor","Electronic Signature","Document Combiner","Document Sharing","Document Unlocker","Document Reader","Sound Detector","Video Downloader","Social Media Downloader","Sound & Media","Business Services","Service Requests","Domains & Email","Communications","Virtual Numbers","Global Virtual Office","Virtual Office Plan","Virtual Office Marketplace","Submit Office Documents","Plans & Billing","Public Compliance Centre","Compliance","About Us","FAQ","Terms of Service","Refund Policy","Privacy Policy","Copyright & Trademark","Data Subject Rights","Contact Us","Install App","Qizmoney","Admin & Security","Settings"];
+const pageSlug = (page) => page === "Overview" ? "home" : String(page).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const resolvePageFromLocation = () => {
+  const params = new URLSearchParams(window.location.search);
+  const info = params.get("info");
+  if (info && routePageNames.includes(info)) return info;
+  const slug = window.location.pathname.replace(/\/+$/, "").split("/").pop() || "";
+  if (!slug || slug === "home") return "Overview";
+  return routePageNames.find(page => pageSlug(page) === slug) || "Overview";
+};
 const allToolsRestrictedPages = new Set(["Office Suite", "Word Studio", "Spreadsheet Studio", "Excel Studio", "Slide Studio", "PowerPoint Studio", "Document Studio"]);
 function PremiumAccessGate({onUpgrade, page}) {
   return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">ALL-TOOLS PREMIUM REQUIRED</span><h1>{page} is part of the Premium Office Suite</h1><p>Upgrade to QScans All-Tools Premium to unlock Word, Excel, PowerPoint and the complete office workspace. Your access remains active for the paid subscription period.</p><button className="primary-btn" onClick={onUpgrade}><Crown size={16}/> View All-Tools Premium plans</button></div><Crown size={42}/></div><div className="feature-info-grid"><div><b>Full office suite</b><p>Unlock Word, spreadsheet and presentation workspaces.</p></div><div><b>One subscription</b><p>$20 per month or $200 per year, plus applicable tax where Stripe Tax is configured for collection.</p></div><div><b>Secure access</b><p>Premium access is enabled after a verified successful subscription payment.</p></div></div></div>;
@@ -258,8 +268,32 @@ function App() {
     else { setAuthMode("emailCode"); setAuthError("A sign-in code has been requested. Check your email."); }
   };
   const signOut = async () => { if (supabase) await supabase.auth.signOut(); };
-  const [active, setActive] = useState("Overview");
-  useEffect(() => { const billing = new URLSearchParams(window.location.search).get("billing"); if (["success", "cancelled", "returned"].includes(billing)) setActive("Plans & Billing"); }, []);
+  const [active, setActiveState] = useState(() => resolvePageFromLocation());
+  const setActive = (nextPage) => {
+    const page = routePageNames.includes(nextPage) ? nextPage : "Overview";
+    setActiveState(page);
+    const nextPath = "/" + pageSlug(page);
+    const params = new URLSearchParams(window.location.search);
+    params.delete("info");
+    if (page !== "Plans & Billing") params.delete("billing");
+    const query = params.toString();
+    const nextUrl = nextPath + (query ? "?" + query : "") + window.location.hash;
+    if (window.location.pathname !== nextPath || window.location.search !== (query ? "?" + query : "")) {
+      window.history.pushState({ qscansPage: page }, "", nextUrl);
+    }
+  };
+  useEffect(() => {
+    const syncFromAddress = () => setActiveState(resolvePageFromLocation());
+    window.addEventListener("popstate", syncFromAddress);
+    const billing = new URLSearchParams(window.location.search).get("billing");
+    if (["success", "cancelled", "returned"].includes(billing)) {
+      setActiveState("Plans & Billing");
+      window.history.replaceState({ qscansPage: "Plans & Billing" }, "", "/plans-and-billing" + window.location.search);
+    } else if (window.location.pathname === "/") {
+      window.history.replaceState({ qscansPage: "Overview" }, "", "/home" + window.location.search);
+    }
+    return () => window.removeEventListener("popstate", syncFromAddress);
+  }, []);
   useEffect(() => { if (!session?.user || !supabase || active !== "Plans & Billing") return; let alive = true; let timer = null; let stop = null; const refreshPlan = async () => { const { data, error } = await supabase.from("qscans_subscriptions").select("plan_code,status").eq("user_id", session.user.id).in("status", ["active", "trialing"]).order("current_period_end", { ascending: false }).limit(20); if (!alive || error || !data?.[0]) return; const plan = data.find(row => row.plan_code === "all_tools_premium")?.plan_code || data[0].plan_code; setLegacyRole(current => current.toLowerCase() === "admin" ? current : plan === "all_tools_premium" ? "All-Tools Premium" : plan === "premium" ? "Premium" : plan === "starter" ? "Starter" : plan === "virtual_office" ? "Virtual Office" : current); }; refreshPlan(); if (new URLSearchParams(window.location.search).get("billing") === "success") { timer = window.setInterval(refreshPlan, 2500); stop = window.setTimeout(() => window.clearInterval(timer), 30000); } return () => { alive = false; if (timer) window.clearInterval(timer); if (stop) window.clearTimeout(stop); }; }, [session, active]);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [mode, setMode] = useState("qr");
