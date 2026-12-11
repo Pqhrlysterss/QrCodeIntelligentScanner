@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
-import { QrCode, Barcode, Download, Copy, Upload, FileText, Image, Camera, Plus, Trash2, Play, Square, Save, Search, ShieldCheck, Globe, Building2, Mail, CreditCard, Sparkles, Presentation, Sheet, PenTool, Volume2 } from "lucide-react";
+import { QrCode, Barcode, Download, Copy, Upload, FileText, Image, Camera, Plus, Trash2, Play, Square, Save, Search, ShieldCheck, Globe, Building2, Mail, CreditCard, Sparkles, Presentation, Sheet, PenTool, Volume2, Film } from "lucide-react";
 
 const card = "feature-panel";
 const btn = "primary-btn";
@@ -27,6 +27,42 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const [slides,setSlides]=useState([{title:"Welcome to QScans",body:"Create a presentation for your next meeting."}]);
   const [slideIndex,setSlideIndex]=useState(0);
   const [photoUrl,setPhotoUrl]=useState("");
+  const [mediaUrl,setMediaUrl]=useState("");
+  const [mediaPlatform,setMediaPlatform]=useState("Instagram");
+  const [mediaStatus,setMediaStatus]=useState("");
+  const [mediaBusy,setMediaBusy]=useState(false);
+  const downloadDirectMedia=async()=>{
+    setMediaStatus("");
+    let parsed;
+    try{parsed=new URL(mediaUrl.trim());}catch{setMediaStatus("Enter a complete http:// or https:// media URL.");return;}
+    if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password){setMediaStatus("This URL is not supported. Use a public HTTPS media-file link.");return;}
+    const host=parsed.hostname.toLowerCase();
+    if(host==="localhost"||host.endsWith(".localhost")||host==="127.0.0.1"||host==="::1"||/^10\./.test(host)||/^192\.168\./.test(host)||/^172\.(1[6-9]|2[0-9]|3[01])\./.test(host)){setMediaStatus("Private-network and local URLs are blocked.");return;}
+    if(!/\.(mp4|webm|mov|m4v|mp3|m4a|wav|ogg|jpg|jpeg|png|webp)(?:$)/i.test(parsed.pathname)){
+      setMediaStatus("This is a social-platform page URL, not a direct media-file URL. The Instagram and other platform download connector is not yet configured, so no download has been started.");
+      return;
+    }
+    setMediaBusy(true);
+    try{
+      const response=await fetch(parsed.toString(),{mode:"cors",credentials:"omit",redirect:"follow"});
+      if(!response.ok)throw new Error("The media host returned HTTP "+response.status+".");
+      const type=(response.headers.get("content-type")||"").toLowerCase();
+      if(!/^(video|audio|image)\//.test(type)&&!/(mp4|webm|quicktime|mpeg|mp4a|wav|ogg|jpeg|png|webp)/.test(type))throw new Error("The link did not return a recognised image, video or audio file.");
+      const length=Number(response.headers.get("content-length")||0);
+      if(length>150*1024*1024)throw new Error("Files larger than 150 MB are not downloaded in the browser.");
+      const blob=await response.blob();
+      if(blob.size>150*1024*1024)throw new Error("Files larger than 150 MB are not downloaded in the browser.");
+      if(!blob.size)throw new Error("The media file is empty.");
+      const objectUrl=URL.createObjectURL(blob);
+      const anchor=document.createElement("a");
+      anchor.href=objectUrl;
+      anchor.download=decodeURIComponent(parsed.pathname.split("/").pop()||"qscans-media");
+      document.body.appendChild(anchor);anchor.click();anchor.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+      setMediaStatus("Download started. Only the original file was downloaded; no format conversion or quality enhancement was applied.");
+    }catch(error){setMediaStatus(error?.message||"Download failed. The host may block browser access (CORS) or require an approved provider integration.");}
+    finally{setMediaBusy(false);}
+  };
   const [micActive,setMicActive]=useState(false);
   const [audioLevel,setAudioLevel]=useState(0);
   const canvasRef=useRef(null);
@@ -108,6 +144,34 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   if(active==="Sound Detector") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">MICROPHONE ANALYSIS • MUSIC RECOGNITION</span><h1>Sound Detector</h1><p>Monitor microphone sound levels and identify music in the native QScans iOS app using Apple ShazamKit.</p></div><Volume2 size={42}/></div><Panel title="Live sound level" description="Audio level is measured locally in this browser."><div className="sound-meter"><div style={{width:Math.min(100,audioLevel/2.55)+"%"}}/></div><strong>{audioLevel}% relative audio level</strong><div className="feature-actions">{!micActive?<button className={btn} onClick={startSound}><Play size={15}/> Start microphone</button>:<button className={secondary} onClick={stopSound}><Square size={15}/> Stop microphone</button>}</div></Panel><Panel title="Identify a song" description="Use Apple ShazamKit song matching in a supported native iOS build."><p>Tap identify while music is playing nearby. QScans will display the matched track and artist when the native ShazamKit bridge is installed and authorised.</p><div className="feature-actions"><button className={btn} onClick={identifyWithShazam}><Search size={15}/> Identify with ShazamKit</button></div>{recognizedSong&&<div className="feature-list-row"><b>{recognizedSong.title||"Unknown title"}</b><p>{recognizedSong.artist||"Artist unavailable"}</p>{recognizedSong.appleMusicURL&&<a href={recognizedSong.appleMusicURL} target="_blank" rel="noreferrer">Open in Apple Music ↗</a>}</div>}{message&&<p className="feature-message" role="status">{message}</p>}</Panel></div>;
 
   if(active==="Creative Studio"||active==="Vecta Studio") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">DESIGN WORKSPACE</span><h1>{active==="Vecta Studio"?"Vecta Vector Studio":"Creative Studio"}</h1><p>{active==="Vecta Studio"?"Create vector-style artwork using drawing tools and export it.":"Create a freehand design, sketch or visual note and export it as an image."}</p></div><PenTool size={42}/></div><Panel title="Design canvas" description="Choose a colour and draw with your mouse, pen or touchscreen."><div className="feature-actions"><label className="feature-field"><span>Stroke colour</span><input type="color" value={artColor} onChange={e=>setArtColor(e.target.value)}/></label><button className={secondary} onClick={()=>{const c=artCanvasRef.current;c?.getContext("2d").clearRect(0,0,c.width,c.height);}}>Clear canvas</button><button className={btn} onClick={()=>{const c=artCanvasRef.current;const a=document.createElement("a");a.download="qscans-design.png";a.href=c.toDataURL("image/png");a.click();}}><Download size={15}/> Export PNG</button></div><canvas ref={artCanvasRef} width={1000} height={600} className="feature-art-canvas" onPointerDown={e=>{const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.beginPath();ctx.moveTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.strokeStyle=artColor;ctx.lineWidth=5;ctx.lineCap="round";artDrawing.current=true;c.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!artDrawing.current)return;const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.stroke();}} onPointerUp={()=>{artDrawing.current=false;}} onPointerCancel={()=>{artDrawing.current=false;}}/></Panel><p className="feature-message">This is a starter drawing canvas, not yet a professional vector editor with layers, bezier paths, typography, CMYK prepress or CorelDRAW compatibility.</p></div>;
+
+  if(active==="Video Downloader") return <div className="feature-workspace media-download-page">
+    <div className="feature-hero"><div><span className="eyebrow">MEDIA TOOLS • ORIGINAL-QUALITY FILES</span><h1>Video Downloader</h1><p>Save video or audio files from direct media links when the host permits browser access. Use only content you own or are authorised to download.</p></div><Download size={42}/></div>
+    <Panel title="Download a video or audio file" description="Paste a direct media-file URL ending in a supported file type.">
+      <TextArea label="Direct media URL" rows={3} value={mediaUrl} onChange={e=>{setMediaUrl(e.target.value);setMediaStatus("");}} placeholder="https://example.com/video.mp4"/>
+      <div className="feature-info-grid"><div><Film/><b>Video files</b><p>MP4, WebM, MOV and M4V direct links.</p></div><div><Volume2/><b>Audio files</b><p>MP3, M4A, WAV and OGG direct links.</p></div><div><ShieldCheck/><b>Rights-respecting</b><p>Original file only. No DRM, access-control or login bypass.</p></div></div>
+      <div className="feature-actions"><button className={btn} disabled={mediaBusy||!mediaUrl.trim()} onClick={downloadDirectMedia}><Download size={16}/>{mediaBusy?"Preparing download…":"Download original file"}</button></div>
+      {mediaStatus&&<p className="feature-message" role="status">{mediaStatus}</p>}
+    </Panel>
+    <Panel title="Supported-source information" description="A Y2mate-style URL extractor requires a dedicated, authorised media-provider integration.">
+      <p>Video-page URLs from YouTube and other streaming platforms are not direct media files. QScans will not scrape private content, bypass platform sign-in, defeat DRM or ignore a platform's download restrictions. A provider integration must be configured and approved before those links can be processed.</p>
+    </Panel>
+  </div>;
+
+  if(active==="Social Media Downloader") return <div className="feature-workspace media-download-page">
+    <div className="feature-hero"><div><span className="eyebrow">SOCIAL MEDIA • PHOTOS & VIDEOS</span><h1>Social Media Downloader</h1><p>Prepare downloads of public or user-authorised photos and videos. Direct media-file links can be saved when the source allows browser access.</p></div><Image size={42}/></div>
+    <Panel title="Choose a social platform" description="Select the source and paste a public post link or a direct media-file URL.">
+      <label className="feature-field"><span>Platform</span><select value={mediaPlatform} onChange={e=>{setMediaPlatform(e.target.value);setMediaStatus("");}}>{["Instagram","Facebook","TikTok","X (Twitter)","Pinterest","Reddit","Other website"].map(x=><option key={x}>{x}</option>)}</select></label>
+      <TextArea label={mediaPlatform+" photo, reel or video URL"} rows={3} value={mediaUrl} onChange={e=>{setMediaUrl(e.target.value);setMediaStatus("");}} placeholder="Paste a public post URL or direct image/video file URL"/>
+      <div className="feature-info-grid"><div><Image/><b>Photos</b><p>JPG, PNG and WebP direct files.</p></div><div><Film/><b>Videos</b><p>MP4, WebM, MOV and M4V direct files.</p></div><div><Globe/><b>More platforms</b><p>Platform-page extraction needs an approved provider connector.</p></div></div>
+      <div className="feature-actions"><button className={btn} disabled={mediaBusy||!mediaUrl.trim()} onClick={downloadDirectMedia}><Download size={16}/>{mediaBusy?"Preparing download…":"Download media"}</button></div>
+      {mediaStatus&&<p className="feature-message" role="status">{mediaStatus}</p>}
+    </Panel>
+    <Panel title="Privacy and permission" description="Only download media you own, have permission to save, or that the platform expressly makes downloadable.">
+      <p>Instagram post, Story, Reel and other social-page URLs cannot be extracted by this browser-only page yet. Private accounts, login-only media, expired links and protected content are not accessed. A supported provider API or licensed extraction service must be connected before platform-page downloads can be enabled.</p>
+    </Panel>
+  </div>;
+
   const pageContent={
     "Business Services":{eyebrow:"BUSINESS SOLUTIONS",title:"Business Services",intro:"Discover practical services to help establish, operate and grow your business.",sections:[["Business formation","Company registration guidance, business-name preparation and incorporation document checklists."],["Finance & tax support","Bookkeeping, accounting preparation and tax-filing assistance through independent service providers."],["Legal & compliance","Document preparation, policy reviews and compliance support. Obtain qualified legal advice where required."],["Branding & digital presence","Logo design, business stationery, website planning and professional email setup."]],action:"Request a business service"},
     "Service Requests":{eyebrow:"CUSTOMER SERVICE",title:"My Service Requests",intro:"Prepare a clear request and keep the information you need to follow up with a service provider.",sections:[["Request details","Describe the service, expected outcome, location, preferred timeline and budget."],["Supporting documents","Prepare relevant files and remove information that the provider does not need."],["Provider response","A request is not a confirmed booking until the provider acknowledges it and agrees the terms."]],action:"Prepare a new request"},
