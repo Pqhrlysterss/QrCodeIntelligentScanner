@@ -19,7 +19,7 @@ export default async function handler(req,res){
     const token=process.env.ADSTERRA_PUBLISHER_API_KEY;
     if(!token)return send(res,503,{error:"Adsterra Publisher API token is not configured on the server."});
     const resource=String(req.query?.resource||"domains");
-    const endpoints={domains:"domains.json",placements:"placements.json",smartlinks:"smartlinks.json",stats:"stats.json"};
+    const endpoints={domains:"domains.json",placements:"placements.json",smartlinks:"smart-links.json",stats:"stats.json"};
     if(!Object.prototype.hasOwnProperty.call(endpoints,resource))return send(res,400,{error:"Unsupported Adsterra resource."});
     const url=new URL("https://api3.adsterratools.com/publisher/"+endpoints[resource]);
     if(resource==="stats"){
