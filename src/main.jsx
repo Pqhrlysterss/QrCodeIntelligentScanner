@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
-import { LayoutDashboard, QrCode, ScanLine, FileText, Sparkles, ShieldCheck, Settings, Download, Link2, Type, Image as ImageIcon, Barcode, Menu, Search, Crown, ArrowUpRight, LogIn, LogOut, Mail, LockKeyhole, Building2, CreditCard } from "lucide-react";
+import { LayoutDashboard, QrCode, ScanLine, FileText, Sparkles, ShieldCheck, Settings, Download, Link2, Type, Image as ImageIcon, Barcode, Menu, Search, Crown, ArrowUpRight, LogIn, LogOut, Mail, LockKeyhole, Building2, CreditCard, PhoneCall } from "lucide-react";
 import "./style.css";
 import "./HomeImageFix.css";
 import SmartScanner from "./SmartScanner.jsx";
@@ -290,7 +290,7 @@ function App() {
   };
   const sections = [
     {name:"Workspace",items:[["Overview",LayoutDashboard],["Business Workspaces",Building2],["Template Library",Sparkles],["Account History",FileText],["QR & Barcode Studio",QrCode],["Smart Scanner",ScanLine],["Document Scanner",ScanLine],["Scan History",FileText],["Documents",FileText],["Office Suite",FileText],["Word Studio",FileText],["PDF Studio",FileText],["Document Studio",FileText],["Spreadsheet Studio",FileText],["Excel Studio",FileText],["Slide Studio",FileText],["PowerPoint Studio",FileText],["Creative Studio",Sparkles],["Vecta Studio",Sparkles],["Passport Photo Creator",ImageIcon],["Document Converter",FileText],["Document Resizer",FileText],["File Extractor",FileText],["Electronic Signature",FileText],["Document Combiner",FileText],["Document Sharing",FileText],["Document Unlocker",FileText],["Document Reader",FileText],["Sound Detector",ScanLine],["Video Downloader",Download],["Social Media Downloader",ImageIcon]]},
-    {name:"Business",items:[["Business Services",LayoutDashboard],["Service Requests",FileText],["Domains & Email",Link2],["Virtual Numbers",Mail],["Global Virtual Office",LayoutDashboard],["Virtual Office Plan",Crown],["Virtual Office Marketplace",LayoutDashboard],["Submit Office Documents",FileText],["Plans & Billing",Crown],["Public Compliance Centre",ShieldCheck]]},
+    {name:"Business",items:[["Business Services",LayoutDashboard],["Service Requests",FileText],["Domains & Email",Link2],["Communications",PhoneCall],["Virtual Numbers",Mail],["Global Virtual Office",LayoutDashboard],["Virtual Office Plan",Crown],["Virtual Office Marketplace",LayoutDashboard],["Submit Office Documents",FileText],["Plans & Billing",Crown],["Public Compliance Centre",ShieldCheck]]},
     {name:"Information",items:[["Compliance",ShieldCheck],["About Us",FileText],["FAQ",FileText],["Terms of Service",FileText],["Refund Policy",FileText],["Privacy Policy",ShieldCheck],["Copyright & Trademark",ShieldCheck],["Data Subject Rights",ShieldCheck],["Contact Us",Mail],["Install App",Download],["Qizmoney",Crown]]},
     {name:"Management",items:[["Admin & Security",ShieldCheck],["Settings",Settings]]}
   ];
