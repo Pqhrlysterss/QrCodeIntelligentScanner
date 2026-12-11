@@ -15,8 +15,8 @@
     "build:windows": "npm run build && electron-builder --win appx --x64"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "latest",
-    "vite": "latest",
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.2",
     "typescript": "latest",
     "react": "latest",
     "react-dom": "latest",
@@ -25,7 +25,7 @@
     "jsbarcode": "latest",
     "@supabase/supabase-js": "2.57.4",
     "docx": "^9.5.1",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "pptxgenjs": "^3.12.0",
     "pdf-lib": "^1.17.1",
     "mammoth": "^1.13.1",
