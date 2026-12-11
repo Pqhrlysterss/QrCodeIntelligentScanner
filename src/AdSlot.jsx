@@ -3,7 +3,7 @@ import React from "react";
 const units = {
   zone: {
     width: 300, height: 250,
-    html: '<script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/acb0759cb52d9198edfaae26fecb09d0"><\/script><div id="container-acb0759cb52d9198edfaae26fecb09d0"></div>'
+    html: '<script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/acb0759cb52d9198edfaae26fecb09d0"></script><div id="container-acb0759cb52d9198edfaae26fecb09d0"></div>'
   },
   leaderboard: {
     width: 728, height: 90, key: "e007f50396df01794ec43a4768994745"
@@ -28,7 +28,7 @@ const units = {
 function makeDocument(unit) {
   if (unit.html) return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;display:grid;place-items:center;overflow:hidden">'+unit.html+'</body></html>';
   const options = "var atOptions = { 'key': '"+unit.key+"', 'format': 'iframe', 'height': "+unit.height+", 'width': "+unit.width+", 'params': {} };";
-  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;overflow:hidden"><script>'+options+'<\/script><script data-cfasync="false" src="https://bancadeltempoidea.org/22/'+unit.key+'"><\/script></body></html>';
+  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;overflow:hidden"><script>'+options+'</script><script data-cfasync="false" src="https://bancadeltempoidea.org/22/'+unit.key+'"></script></body></html>';
 }
 
 export default function AdSlot({ format = "rectangle", className = "" }) {
