@@ -42,7 +42,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password){setMediaStatus("This URL is not supported. Use a public HTTPS media-file link.");return;}
     const host=parsed.hostname.toLowerCase();
     if(host==="localhost"||host.endsWith(".localhost")||host==="127.0.0.1"||host==="::1"||/^10\./.test(host)||/^192\.168\./.test(host)||/^172\.(1[6-9]|2[0-9]|3[01])\./.test(host)){setMediaStatus("Private-network and local URLs are blocked.");return;}
-    if(!/\\.(mp4|webm|mov|m4v|mp3|m4a|wav|ogg|jpg|jpeg|png|webp)(?:$)/i.test(parsed.pathname)){
+    if(!/\.(mp4|webm|mov|m4v|mp3|m4a|wav|ogg|jpg|jpeg|png|webp)(?:$)/i.test(parsed.pathname)){
       setMediaBusy(true);
       try{
         const result=await fetch("/api/media/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:parsed.href})});
