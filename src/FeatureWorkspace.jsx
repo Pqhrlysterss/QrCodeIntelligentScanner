@@ -37,8 +37,8 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     try{parsed=new URL(mediaUrl.trim());}catch{setMediaStatus("Enter a complete http:// or https:// media URL.");return;}
     if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password){setMediaStatus("This URL is not supported. Use a public HTTPS media-file link.");return;}
     const host=parsed.hostname.toLowerCase();
-    if(host==="localhost"||host.endsWith(".localhost")||host==="127.0.0.1"||host==="::1"||/^10\\./.test(host)||/^192\\.168\\./.test(host)||/^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(host)){setMediaStatus("Private-network and local URLs are blocked.");return;}
-    if(!/\\.(mp4|webm|mov|m4v|mp3|m4a|wav|ogg|jpg|jpeg|png|webp)(?:$)/i.test(parsed.pathname)){
+    if(host==="localhost"||host.endsWith(".localhost")||host==="127.0.0.1"||host==="::1"||/^10\./.test(host)||/^192\.168\./.test(host)||/^172\.(1[6-9]|2[0-9]|3[01])\./.test(host)){setMediaStatus("Private-network and local URLs are blocked.");return;}
+    if(!/\.(mp4|webm|mov|m4v|mp3|m4a|wav|ogg|jpg|jpeg|png|webp)(?:$)/i.test(parsed.pathname)){
       setMediaStatus("This is a social-platform page URL, not a direct media-file URL. The Instagram and other platform download connector is not yet configured, so no download has been started.");
       return;
     }
@@ -47,7 +47,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
       const response=await fetch(parsed.toString(),{mode:"cors",credentials:"omit",redirect:"follow"});
       if(!response.ok)throw new Error("The media host returned HTTP "+response.status+".");
       const type=(response.headers.get("content-type")||"").toLowerCase();
-      if(!/^(video|audio|image)\\//.test(type)&&!/(mp4|webm|quicktime|mpeg|mp4a|wav|ogg|jpeg|png|webp)/.test(type))throw new Error("The link did not return a recognised image, video or audio file.");
+      if(!/^(video|audio|image)\//.test(type)&&!/(mp4|webm|quicktime|mpeg|mp4a|wav|ogg|jpeg|png|webp)/.test(type))throw new Error("The link did not return a recognised image, video or audio file.");
       const length=Number(response.headers.get("content-length")||0);
       if(length>150*1024*1024)throw new Error("Files larger than 150 MB are not downloaded in the browser.");
       const blob=await response.blob();
