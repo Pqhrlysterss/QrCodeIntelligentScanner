@@ -96,6 +96,7 @@ export function providerError(data){return data?.message||data?.error?.message||
 const STRIPE_CATALOG_LEGACY = {
   price_1UdrzqGrbR3TORVSTxJ2RwbU: { code: "starter_monthly", plan: "starter", name: "Starter", mobileMoney: true },
   price_1UdryWGrbR3TORVSYfKBvd0Y: { code: "premium_monthly", plan: "premium", name: "Premium", mobileMoney: true },
+  price_1UdqnYGrbR3TORVSGOflYGNQ: { code: "premium_yearly", plan: "premium", name: "Premium", mobileMoney: true },
   price_1UewHdGrbR3TORVS8mc6IPCF: { code: "virtual_office_yearly", plan: "virtual_office", name: "Virtual Office", mobileMoney: true },
   price_1UewDJGrbR3TORVSFkLN0hK4: { code: "virtual_office_monthly", plan: "virtual_office", name: "Virtual Office" },
   price_1UfKlcGrbR3TORVSBUbKo5zd: { code: "scanner_monthly", plan: "scanner", name: "Document Scanner" }
