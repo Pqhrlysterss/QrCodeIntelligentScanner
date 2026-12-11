@@ -15,3 +15,6 @@ create policy "users can create their service requests" on public.qscans_busines
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('qscans-office-documents','qscans-office-documents',false,15728640,array['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png']) on conflict(id) do update set public=false,file_size_limit=15728640,allowed_mime_types=excluded.allowed_mime_types;
 create policy "office users upload into own folder" on storage.objects for insert to authenticated with check(bucket_id='qscans-office-documents' and (storage.foldername(name))[1]=(select auth.uid())::text);
 create policy "office users read own files" on storage.objects for select to authenticated using(bucket_id='qscans-office-documents' and (storage.foldername(name))[1]=(select auth.uid())::text);
+grant select on public.qscans_virtual_offices to authenticated;
+grant select,insert on public.qscans_office_documents to authenticated;
+grant select,insert on public.qscans_business_service_requests to authenticated;
