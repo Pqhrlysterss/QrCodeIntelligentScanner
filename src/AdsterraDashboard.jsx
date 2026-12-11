@@ -3,7 +3,7 @@ import {Activity,RefreshCw,Globe2,Layers,ChartNoAxesCombined,ExternalLink,Shield
 
 const today=()=>new Date().toISOString().slice(0,10);
 const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
-const asRows=value=>Array.isArray(value)?value:(Array.isArray(value?.data)?value.data:(Array.isArray(value?.results)?value.results:[]));
+const asRows=value=>Array.isArray(value)?value:(Array.isArray(value?.items)?value.items:(Array.isArray(value?.data?.items)?value.data.items:(Array.isArray(value?.data)?value.data:(Array.isArray(value?.results)?value.results:[]))));
 const money=value=>{const n=Number(value);return Number.isFinite(n)?n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:4}):"—"};
 const cell=value=>value==null||value===""?"—":typeof value==="object"?JSON.stringify(value):String(value);
 export default function AdsterraDashboard({supabase}){
@@ -23,7 +23,7 @@ export default function AdsterraDashboard({supabase}){
    setLoading(true);setError("");
    try{
      if(resource==="domains"){
-       const d=await request("domains");const rows=asRows(d);setDomains(rows);setStatus("Connected");
+       const [d,p,s]=await Promise.all([request("domains"),request("placements"),request("smartlinks")]);setDomains(asRows(d));setPlacements(asRows(p));setSmartlinks(asRows(s));setStatus("Connected");
      }else if(resource==="placements"){
        const p=await request("placements");setPlacements(asRows(p));setStatus("Connected");
      }else if(resource==="smartlinks"){
