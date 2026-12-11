@@ -40,8 +40,8 @@ export default function AdSlot({ format = "rectangle", className = "" }) {
       width={unit.width}
       height={unit.height}
       loading="lazy"
-      referrerPolicy="no-referrer"
-      sandbox="allow-scripts allow-popups"
+      referrerPolicy="strict-origin"
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
       srcDoc={makeDocument(unit)}
     />
   </div>;
