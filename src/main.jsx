@@ -54,7 +54,7 @@ const resolvePageFromLocation = () => {
   const params = new URLSearchParams(window.location.search);
   const info = params.get("info");
   if (info && routePageNames.includes(info)) return info;
-  const slug = window.location.pathname.replace(/\\/+$/, "").split("/").pop() || "";
+  const slug = window.location.pathname.replace(/\/+$/, "").split("/").pop() || "";
   if (!slug || slug === "home") return "Overview";
   return routePageNames.find(page => pageSlug(page) === slug) || "Overview";
 };
