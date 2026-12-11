@@ -30,16 +30,29 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const [mediaUrl,setMediaUrl]=useState("");
   const [mediaPlatform,setMediaPlatform]=useState("Instagram");
   const [mediaStatus,setMediaStatus]=useState("");
+  const [mediaCandidates,setMediaCandidates]=useState([]);
+  const [mediaPageTitle,setMediaPageTitle]=useState("");
   const [mediaBusy,setMediaBusy]=useState(false);
   const downloadDirectMedia=async()=>{
     setMediaStatus("");
+    setMediaCandidates([]);
+    setMediaPageTitle("");
     let parsed;
     try{parsed=new URL(mediaUrl.trim());}catch{setMediaStatus("Enter a complete http:// or https:// media URL.");return;}
     if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password){setMediaStatus("This URL is not supported. Use a public HTTPS media-file link.");return;}
     const host=parsed.hostname.toLowerCase();
     if(host==="localhost"||host.endsWith(".localhost")||host==="127.0.0.1"||host==="::1"||/^10\./.test(host)||/^192\.168\./.test(host)||/^172\.(1[6-9]|2[0-9]|3[01])\./.test(host)){setMediaStatus("Private-network and local URLs are blocked.");return;}
     if(!/\.(mp4|webm|mov|m4v|mp3|m4a|wav|ogg|jpg|jpeg|png|webp)(?:$)/i.test(parsed.pathname)){
-      setMediaStatus("This is a social-platform page URL, not a direct media-file URL. The Instagram and other platform download connector is not yet configured, so no download has been started.");
+      setMediaBusy(true);
+      try{
+        const result=await fetch("/api/media/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:parsed.href})});
+        const data=await result.json().catch(()=>({}));
+        if(!result.ok)throw new Error(data.error||"QScans could not extract public media from this page.");
+        setMediaPageTitle(data.title||"Public media found");
+        setMediaCandidates(Array.isArray(data.media)?data.media:[]);
+        setMediaStatus("QScans inspected the public page using its built-in extractor. Select a discovered media file below, then download it.");
+      }catch(error){setMediaStatus(error?.message||"No public media file could be extracted from this page.");}
+      finally{setMediaBusy(false);}
       return;
     }
     setMediaBusy(true);
@@ -149,6 +162,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     <div className="feature-hero"><div><span className="eyebrow">MEDIA TOOLS • ORIGINAL-QUALITY FILES</span><h1>Video Downloader</h1><p>Save video or audio files from direct media links when the host permits browser access. Use only content you own or are authorised to download.</p></div><Download size={42}/></div>
     <Panel title="Download a video or audio file" description="Paste a direct media-file URL ending in a supported file type.">
       <TextArea label="Direct media URL" rows={3} value={mediaUrl} onChange={e=>{setMediaUrl(e.target.value);setMediaStatus("");}} placeholder="https://example.com/video.mp4"/>
+      {mediaCandidates.length>0&&<div className="feature-media-candidates"><h3>{mediaPageTitle||"Media found"}</h3>{mediaCandidates.map((url,index)=><div className="feature-media-candidate" key={url}><span>Media file {index+1}</span><button className={secondary} type="button" onClick={()=>{setMediaUrl(url);setMediaStatus("Media link selected. Press Download to save the original file.");}}><Download size={14}/> Select file</button></div>)}</div>}
       <div className="feature-info-grid"><div><Film/><b>Video files</b><p>MP4, WebM, MOV and M4V direct links.</p></div><div><Volume2/><b>Audio files</b><p>MP3, M4A, WAV and OGG direct links.</p></div><div><ShieldCheck/><b>Rights-respecting</b><p>Original file only. No DRM, access-control or login bypass.</p></div></div>
       <div className="feature-actions"><button className={btn} disabled={mediaBusy||!mediaUrl.trim()} onClick={downloadDirectMedia}><Download size={16}/>{mediaBusy?"Preparing download…":"Download original file"}</button></div>
       {mediaStatus&&<p className="feature-message" role="status">{mediaStatus}</p>}
@@ -163,6 +177,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     <Panel title="Choose a social platform" description="Select the source and paste a public post link or a direct media-file URL.">
       <label className="feature-field"><span>Platform</span><select value={mediaPlatform} onChange={e=>{setMediaPlatform(e.target.value);setMediaStatus("");}}>{["Instagram","Facebook","TikTok","X (Twitter)","Pinterest","Reddit","Other website"].map(x=><option key={x}>{x}</option>)}</select></label>
       <TextArea label={mediaPlatform+" photo, reel or video URL"} rows={3} value={mediaUrl} onChange={e=>{setMediaUrl(e.target.value);setMediaStatus("");}} placeholder="Paste a public post URL or direct image/video file URL"/>
+      {mediaCandidates.length>0&&<div className="feature-media-candidates"><h3>{mediaPageTitle||"Media found"}</h3>{mediaCandidates.map((url,index)=><div className="feature-media-candidate" key={url}><span>Media file {index+1}</span><button className={secondary} type="button" onClick={()=>{setMediaUrl(url);setMediaStatus("Media link selected. Press Download to save the original file.");}}><Download size={14}/> Select file</button></div>)}</div>}
       <div className="feature-info-grid"><div><Image/><b>Photos</b><p>JPG, PNG and WebP direct files.</p></div><div><Film/><b>Videos</b><p>MP4, WebM, MOV and M4V direct files.</p></div><div><Globe/><b>More platforms</b><p>Platform-page extraction needs an approved provider connector.</p></div></div>
       <div className="feature-actions"><button className={btn} disabled={mediaBusy||!mediaUrl.trim()} onClick={downloadDirectMedia}><Download size={16}/>{mediaBusy?"Preparing download…":"Download media"}</button></div>
       {mediaStatus&&<p className="feature-message" role="status">{mediaStatus}</p>}
