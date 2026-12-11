@@ -61,7 +61,7 @@ export async function mobilePrice(priceId){
  const name=String(product.name||"").toLowerCase();
  if(name.includes("mediaflow"))throw new Error("MediaFlow products cannot be purchased through QScans.");
  const days=recurring?({day:1,week:7,month:30,year:365}[recurring.interval]*(Number(recurring.interval_count)||1)):0;
- const plan=legacy.plan||product.metadata?.plan||stripeSlug(product.name);
+ const plan=legacy.plan||product.metadata?.plan||(name.includes("starter")?"starter":name.includes("premium")?"premium":name.includes("virtual office")?"virtual_office":name.includes("scanner")||name.includes("scan in your printer")?"scanner":stripeSlug(product.name));
  const baseAmount=price.unit_amount/100,baseCurrency=String(price.currency).toUpperCase();
  const rate=baseCurrency==="ZMW"?1:await exchangeRate(baseCurrency);
  const amount=(baseAmount*rate).toFixed(2);
