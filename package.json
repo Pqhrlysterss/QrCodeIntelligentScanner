@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "electron": "latest",
-    "electron-builder": "26.0.12"
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "QScans.IntelligentScanner",
@@ -68,5 +68,12 @@
       ],
       "minVersion": "10.0.17763.0"
     }
+  },
+  "allowScripts": {
+    "tesseract.js@6.0.1": false,
+    "electron-winstaller@5.4.0": true
+  },
+  "overrides": {
+    "image-size": "2.0.3"
   }
 }
