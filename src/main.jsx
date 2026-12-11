@@ -275,6 +275,7 @@ function App() {
     const nextPath = "/" + pageSlug(page);
     const params = new URLSearchParams(window.location.search);
     params.delete("info");
+    if (page !== "Plans & Billing") params.delete("billing");
     const query = params.toString();
     const nextUrl = nextPath + (query ? "?" + query : "") + window.location.hash;
     if (window.location.pathname !== nextPath || window.location.search !== (query ? "?" + query : "")) {
