@@ -94,9 +94,11 @@ export async function activatePaidPlan(provider,reference,user,payment){
 export function uuid(){return randomUUID();}
 export function providerError(data){return data?.message||data?.error?.message||data?.errorMessage||data?.error||"Payment provider rejected the request.";}
 const STRIPE_CATALOG_LEGACY = {
-  price_1UdrzqGrbR3TORVSTxJ2RwbU: { code: "starter_monthly", plan: "starter", name: "Starter", mobileMoney: true },
-  price_1UdryWGrbR3TORVSYfKBvd0Y: { code: "premium_monthly", plan: "premium", name: "Premium", mobileMoney: true },
-  price_1UdqnYGrbR3TORVSGOflYGNQ: { code: "premium_yearly", plan: "premium", name: "Premium", mobileMoney: true },
+  price_1UdrzqGrbR3TORVSTxJ2RwbU: { code: "starter_usd_monthly", plan: "starter", name: "Starter", mobileMoney: true },
+  price_1UdqoAGrbR3TORVSEigsSrSm: { code: "starter_eur_monthly", plan: "starter", name: "Starter", mobileMoney: true },
+  price_1UdryWGrbR3TORVSYfKBvd0Y: { code: "premium_usd_monthly", plan: "premium", name: "Premium", mobileMoney: true },
+  price_1Udqn7GrbR3TORVSIHD8uKEp: { code: "premium_eur_monthly", plan: "premium", name: "Premium", mobileMoney: true },
+  price_1UdqnYGrbR3TORVSGOflYGNQ: { code: "premium_usd_yearly", plan: "premium", name: "Premium", mobileMoney: true },
   price_1UewHdGrbR3TORVS8mc6IPCF: { code: "virtual_office_yearly", plan: "virtual_office", name: "Virtual Office", mobileMoney: true },
   price_1UewDJGrbR3TORVSFkLN0hK4: { code: "virtual_office_monthly", plan: "virtual_office", name: "Virtual Office" },
   price_1UfKlcGrbR3TORVSBUbKo5zd: { code: "scanner_monthly", plan: "scanner", name: "Document Scanner" }
@@ -127,7 +129,7 @@ export async function stripePlanCatalog(){
   if(!price.active||!product?.active)return false;
   const name=String(product.name||"").toLowerCase();
   if(name.includes("mediaflow"))return false;
-  if(price.recurring)return product.metadata?.plan==="all_tools_premium"||name.includes("scan in your printer")||name.includes("virtual office")||name.includes("starter / premium catalogue");
+  if(price.recurring)return product.metadata?.plan==="all_tools_premium"||name.includes("scan in your printer")||name.includes("virtual office")||name.includes("starter / premium catalogue")||name.includes("starter and premium");
   return name.includes("passport photo")||name.includes("scan pack")||name.includes("scan in your printer");
  }).map(price=>{
   const product=price.product,legacy=STRIPE_CATALOG_LEGACY[price.id]||{};
