@@ -1,6 +1,5 @@
 import React, { useId } from "react";
 
-const SMARTLINK = "https://directyp.org/4/a8b19e4692ff6ea002d1a96e512b3d89";
 const ZONE_SRC = "https://bancadeltempoidea.org/21/acb0759cb52d9198edfaae26fecb09d0";
 const ZONE_ID = "container-acb0759cb52d9198edfaae26fecb09d0";
 const DISPLAY = {
@@ -21,26 +20,19 @@ export default function AdSlot({ format = "rectangle", className = "" }) {
   const frameHeight = zone ? 90 : config.height;
   const source = zone
     ? `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;width:100%;min-height:90px;overflow:hidden;background:transparent}#${ZONE_ID}{width:100%;min-height:90px}</style></head><body><div id="${ZONE_ID}"></div><script async data-cfasync="false" src="${ZONE_SRC}"></script></body></html>`
-    : `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}body{display:flex;align-items:center;justify-content:center}iframe{max-width:100%;border:0}</style><script>window.atOptions={key:"${config.key}",format:"iframe",height:${config.height},width:${config.width},params:{}};</script><script async data-cfasync="false" src="https://bancadeltempoidea.org/22/${config.key}"></script></head><body></body></html>`;
-  const href = SMARTLINK + "?psid=qscans_" + encodeURIComponent(type) + "&placement=" + encodeURIComponent(reactId);
+    : `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}body{display:flex;align-items:center;justify-content:center}</style><script>window.atOptions={key:"${config.key}",format:"iframe",height:${config.height},width:${config.width},params:{}};</script><script async data-cfasync="false" src="https://bancadeltempoidea.org/22/${config.key}"></script></head><body></body></html>`;
 
   return <div className={"qscans-ad-slot qscans-ad-" + type + " " + className} aria-label="Advertisement">
     <span className="qscans-ad-label">ADVERTISEMENT · SPONSORED</span>
     <div className="qscans-ad-render" data-ad-placement={type}>
       <iframe
-        title={"Adsterra " + type + " advertisement"}
+        title={"Adsterra " + type + " banner advertisement"}
         width={frameWidth}
         height={frameHeight}
-        loading="lazy"
+        loading="eager"
         referrerPolicy="strict-origin-when-cross-origin"
-        sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
         srcDoc={source}
       />
     </div>
-    <a className="qscans-ad-smartlink" href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" aria-label="Open sponsored offer">
-      <span className="qscans-ad-mark" aria-hidden="true">Q</span>
-      <span className="qscans-ad-copy"><strong>Discover sponsored offers</strong><small>Explore this sponsored link from QScans partners.</small></span>
-      <span className="qscans-ad-action">Explore offer ↗</span>
-    </a>
   </div>;
 }
