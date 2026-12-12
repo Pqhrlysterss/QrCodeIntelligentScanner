@@ -65,16 +65,42 @@ async function codeService(req,res){
     const user=await authenticate(req);
     if(String(user?.email||"").trim().toLowerCase()!=="pqhrlysterss766@gmail.com")return send(res,403,{error:"Owner access required."});
     const body=typeof req.body==="string"?JSON.parse(req.body||"{}"):(req.body||{});
+    const action=String(body.action||"run").trim().toLowerCase();
+    const authHeader=String(req.headers?.authorization||req.headers?.Authorization||"");
+    const accessToken=authHeader.replace(/^Bearer\s+/i,"").trim();
+    const supabaseUrl=String(process.env.VITE_SUPABASE_URL||process.env.SUPABASE_URL||"").replace(/\/+$/,"");
+    const anonKey=String(process.env.VITE_SUPABASE_ANON_KEY||process.env.SUPABASE_ANON_KEY||"").trim();
+    const readStoredSnapshot=async()=>{
+      if(!supabaseUrl||!anonKey||!accessToken)return "";
+      const response=await fetch(supabaseUrl+"/rest/v1/qscans_site_settings?select=setting_value&setting_key=eq.qscans_code_runtime_snapshot&limit=1",{headers:{apikey:anonKey,Authorization:"Bearer "+accessToken,Accept:"application/json"}});
+      if(!response.ok)return "";
+      const rows=await response.json().catch(()=>[]);
+      return String(rows?.[0]?.setting_value?.snapshot_id||"").trim();
+    };
+    const saveStoredSnapshot=async snapshotId=>{
+      if(!supabaseUrl||!anonKey||!accessToken)throw new Error("Supabase user-session configuration is missing; cannot save the permanent runtime snapshot.");
+      const now=new Date().toISOString();
+      const response=await fetch(supabaseUrl+"/rest/v1/qscans_site_settings?on_conflict=setting_key",{method:"POST",headers:{apikey:anonKey,Authorization:"Bearer "+accessToken,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({setting_key:"qscans_code_runtime_snapshot",setting_value:{snapshot_id:snapshotId,created_at:now,expires:"never"},updated_by:user.id,updated_at:now})});
+      if(!response.ok)throw new Error("Runtime snapshot was created but could not be saved to QScans settings. Check the owner write policy.");
+    };
+    const snapshotId=await readStoredSnapshot()||String(process.env.QSCANS_CODE_SANDBOX_SNAPSHOT_ID||"").trim();
+    if(!snapshotId)return send(res,503,{error:"The isolated code runtime bootstrap snapshot is not configured for this deployment."});
+    const {Sandbox}=await import("@vercel/sandbox");
+    if(action==="refresh"){
+      box=await Sandbox.create({source:{type:"snapshot",snapshotId},timeout:15000,persistent:true,networkPolicy:"deny-all",resources:{vcpus:1,memory:2048},snapshotExpiration:0});
+      const snapshot=await box.snapshot({expiration:0});
+      box=null;
+      if(!snapshot?.snapshotId)throw new Error("Vercel did not return a permanent snapshot ID.");
+      await saveStoredSnapshot(snapshot.snapshotId);
+      return send(res,200,{refreshed:true,expires:"never",message:"The isolated PHP, Python, Node and SQLite runtime snapshot is now stored in QScans settings."});
+    }
     const language=String(body.language||"").trim().toLowerCase();
     const code=String(body.code||"");
     const supported=["javascript","typescript","python","php","sql"];
     if(!supported.includes(language))return send(res,400,{error:"Choose JavaScript, TypeScript, Python, PHP or SQL."});
     if(!code.trim())return send(res,400,{error:"Enter code before running it."});
     if(Buffer.byteLength(code,"utf8")>18000)return send(res,413,{error:"Code is limited to 18 KB per run."});
-    const snapshotId=String(process.env.QSCANS_CODE_SANDBOX_SNAPSHOT_ID||"").trim();
-    if(!snapshotId)return send(res,503,{error:"The isolated code runtime is not configured for this deployment."});
-    const {Sandbox}=await import("@vercel/sandbox");
-    box=await Sandbox.create({source:{type:"snapshot",snapshotId},timeout:15000,persistent:false,networkPolicy:"deny-all",resources:{vcpus:1}});
+    box=await Sandbox.create({source:{type:"snapshot",snapshotId},timeout:15000,persistent:false,networkPolicy:"deny-all",resources:{vcpus:1,memory:2048}});
     const files=[];
     let executable="node",args=["/vercel/sandbox/main.mjs"];
     if(language==="javascript"){
@@ -107,7 +133,7 @@ async function codeService(req,res){
     res.setHeader("Cache-Control","no-store");
     return send(res,200,{language,exit_code:exitMatch?Number(exitMatch[1]):result.exitCode,stdout:stdout.slice(0,12000),stderr:stderr.slice(0,12000),runtime:"Vercel isolated microVM",network_access:"blocked",database:language==="sql"?"ephemeral in-memory SQLite":"none"});
   }catch(error){
-    const message=String(error?.message||"Code execution failed.").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,300);
+    const message=String(error?.message||"Code execution failed.").replace(/<[^>]*>/g," ").replace(/\s+/g," ").slice(0,300);
     return send(res,error?.status||500,{error:message});
   }finally{
     if(box){try{await box.stop();}catch{}}
