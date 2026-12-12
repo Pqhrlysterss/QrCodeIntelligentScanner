@@ -18,7 +18,7 @@ const getSelector=(node,root)=>{
 const safeStyle=value=>String(value||"").slice(0,80);
 
 export default function NativeVisualEditor({supabase,user,page,isOwner,onManagePages}){
- const [enabled,setEnabled]=useState(false),[selected,setSelected]=useState(null),[values,setValues]=useState({}),[overrides,setOverrides]=useState({}),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+ const [enabled,setEnabled]=useState(false),[selected,setSelected]=useState(null),[values,setValues]=useState({}),[overrides,setOverrides]=useState({}),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[notice,setNotice]=useState("");
  const selectedNode=useRef(null),initialStyle=useRef(null);
  const slug=String(page||"home").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120)||"home";
  const pageOverrides=useMemo(()=>overrides?.pages?.[slug]||[],[overrides,slug]);
@@ -94,6 +94,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner,onManageP
   });
  };
  const updateStyle=(key,value)=>{const clean=safeStyle(value);setValues(old=>({...old,styles:{...old.styles,[key]:clean}}));const node=selectedNode.current;if(node&&cssProps[key])node.style[cssProps[key]]=clean;};
+ const uploadImage=async event=>{const file=event.target.files?.[0];if(!file)return;if(!/^image\\/(png|jpeg|webp|gif)$/.test(file.type)||file.size>10*1024*1024){setNotice("Choose a PNG, JPEG, WebP or GIF image up to 10 MB.");return;}setUploading(true);const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const path="visual-editor/"+slug+"/"+Date.now()+"-"+safeName;const {error}=await supabase.storage.from("qscans-site-media").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});if(error)setNotice("Image upload failed: "+error.message);else{const {data}=supabase.storage.from("qscans-site-media").getPublicUrl(path);update("imageSrc",data.publicUrl);setNotice("Image uploaded. Save changes to publish it.");}setUploading(false);event.target.value="";};
  const save=async()=>{
   if(!selected||!supabase||!user?.id)return;
   setBusy(true);setNotice("");
@@ -124,7 +125,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner,onManageP
    {!selected?<div className="qscans-native-editor-empty"><MousePointer2 size={24}/><b>Select an element</b><p>Choose a heading, paragraph, image, card, link or other visible component in the page.</p></div>:<>
     <div className="qscans-native-editor-selected"><b>{selected.tag.toUpperCase()}</b><small>{selected.selector}</small></div>
     {selected.text!==""&&<label><span><Type size={14}/> Text content</span><textarea rows={3} value={values.text||""} onChange={e=>update("text",e.target.value)}/></label>}
-    {selected.tag==="img"&&<><label><span><ImageIcon size={14}/> Image URL</span><input value={values.imageSrc||""} onChange={e=>update("imageSrc",e.target.value)}/></label><label><span>Image alt text</span><input value={values.alt||""} onChange={e=>update("alt",e.target.value)}/></label></>}
+    {selected.tag==="img"&&<><label><span><ImageIcon size={14}/> Image URL</span><input value={values.imageSrc||""} onChange={e=>update("imageSrc",e.target.value)}/></label><label><span>Upload replacement image</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} onChange={uploadImage}/></label><label><span>Image alt text</span><input value={values.alt||""} onChange={e=>update("alt",e.target.value)}/></label></>}
     {selected.tag==="a"&&<label><span>Link destination</span><input value={values.href||""} onChange={e=>update("href",e.target.value)}/></label>}
     <div className="qscans-native-editor-section"><b><Palette size={14}/> Design</b>
      {Object.keys(cssProps).map(key=><label key={key}><span>{key==="radius"?"Corner radius":key==="fontSize"?"Font size":key==="fontWeight"?"Font weight":key==="textAlign"?"Text alignment":key[0].toUpperCase()+key.slice(1)}</span><input value={values.styles?.[key]||""} onChange={e=>updateStyle(key,e.target.value)} placeholder={selected.currentStyles?.[key]||"e.g. 16px, #ffffff, 100%"}/></label>)}
