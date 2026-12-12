@@ -13,9 +13,12 @@ export default function DomainStore({supabase,user}){
  const call=async(payload)=>{
   const accessToken=await token();
   if(!accessToken)throw new Error("Please sign in again to use domain services.");
-  const response=await fetch("/api/domainnameapi",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify(payload)});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Domain request failed.");
+  const response=await fetch("/api/domainnameapi",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify(payload)});
+  const raw=await response.text();
+  let data=null;
+  try{data=raw?JSON.parse(raw):{};}catch{const snippet=raw.replace(/\\s+/g," ").slice(0,220);throw new Error(response.ok?"Domain service returned an unreadable response.":`Domain service returned HTTP ${response.status}: ${snippet||"empty response"}`);}
+  if(!response.ok)throw new Error(data?.error||data?.message||`Domain request failed (HTTP ${response.status}).`);
+  if(!data||typeof data!=="object")throw new Error("Domain service returned an unexpected response.");
   return data;
  };
  const search=async(e)=>{e?.preventDefault();setBusy(true);setError("");setResult(null);try{setResult(await call({action:"search",domainName:domain}));}catch(err){setError(err.message);}finally{setBusy(false);}};
