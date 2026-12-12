@@ -1,0 +1,67 @@
+import React,{useEffect,useMemo,useState} from "react";
+import {Monitor,Smartphone,Plus,Trash2,Copy,ArrowUp,ArrowDown,Image as ImageIcon,Type,Layout,MousePointer,Save,Eye,EyeOff,Upload,ExternalLink} from "lucide-react";
+
+const slugify=value=>String(value||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120);
+const makeId=()=>globalThis.crypto?.randomUUID?.()||"block-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+const normalise=sections=>(Array.isArray(sections)?sections:[]).map((item,index)=>{
+ if(Array.isArray(item))return {id:makeId(),type:"text",eyebrow:"",title:String(item[0]||""),body:String(item[1]||""),imageUrl:"",imageAlt:"",buttonLabel:"",buttonUrl:"",background:"#ffffff",color:"#24334b",align:"left",padding:28};
+ return {id:item.id||"block-"+index+"-"+makeId(),type:item.type||"text",eyebrow:item.eyebrow||"",title:item.title||"",body:item.body||"",imageUrl:item.imageUrl||"",imageAlt:item.imageAlt||"",buttonLabel:item.buttonLabel||"",buttonUrl:item.buttonUrl||"",background:item.background||"#ffffff",color:item.color||"#24334b",align:item.align||"left",padding:Number(item.padding)||28,items:Array.isArray(item.items)?item.items:[]};
+});
+const presets={
+ hero:{type:"hero",eyebrow:"YOUR NEXT BIG IDEA",title:"Build a better digital experience",body:"Introduce your service, explain the value and guide visitors to the next step.",buttonLabel:"Get started",buttonUrl:"/signup",background:"#17264a",color:"#ffffff",align:"left",padding:64},
+ text:{type:"text",title:"Tell your story",body:"Add your own text here. Explain what this page offers and why it matters.",background:"#ffffff",color:"#24334b",align:"left",padding:32},
+ image:{type:"image",title:"A visual story",body:"Add a caption or supporting description for this image.",imageUrl:"",imageAlt:"",background:"#f5f7fb",color:"#24334b",align:"center",padding:28},
+ button:{type:"button",title:"Ready to begin?",body:"Send visitors to a page, form or external destination.",buttonLabel:"Learn more",buttonUrl:"/",background:"#f5f7fb",color:"#24334b",align:"center",padding:30},
+ cards:{type:"cards",title:"What you can do",body:"Highlight your main services or features.",items:[{title:"Feature one",body:"Describe the benefit."},{title:"Feature two",body:"Describe another benefit."},{title:"Feature three",body:"Add another reason to choose you."}],background:"#f5f7fb",color:"#24334b",align:"left",padding:32},
+ divider:{type:"divider",title:"",body:"",background:"#ffffff",color:"#24334b",align:"left",padding:10}
+};
+function BlockView({block,selected,onSelect,compact=false}){
+ const style={background:block.background||"#fff",color:block.color||"#24334b",textAlign:block.align||"left",padding:(compact?Math.max(12,Math.min(36,(block.padding||28)*.55)):block.padding||28)+"px"};
+ return <section onClick={onSelect} className={"qv-block qv-"+block.type+(selected?" is-selected":"")} style={style}>
+  {block.type==="divider"?<div className="qv-divider"/>:<>
+   {block.eyebrow&&<small className="qv-eyebrow">{block.eyebrow}</small>}
+   {block.title&&<h2>{block.title}</h2>}
+   {block.body&&<p>{block.body}</p>}
+   {block.type==="image"&&block.imageUrl&&<img className="qv-image" src={block.imageUrl} alt={block.imageAlt||block.title||"Page image"}/>}
+   {block.type==="hero"&&block.imageUrl&&<img className="qv-image qv-hero-image" src={block.imageUrl} alt={block.imageAlt||""}/>}
+   {block.type==="cards"&&<div className="qv-cards">{(block.items||[]).map((item,i)=><article key={i}><b>{item.title}</b><p>{item.body}</p></article>)}</div>}
+   {block.type==="button"&&<a className="qv-button" href={block.buttonUrl||"#"} onClick={e=>e.preventDefault()}>{block.buttonLabel||"Learn more"}</a>}
+   {block.type==="hero"&&block.buttonLabel&&<a className="qv-button" href={block.buttonUrl||"#"} onClick={e=>e.preventDefault()}>{block.buttonLabel}</a>}
+  </>}
+ </section>;
+}
+export default function VisualSiteBuilder({supabase,user,pages=[],records=[],onSaved}){
+ const pageOptions=useMemo(()=>[{name:"Public Homepage",slug:"home"},...pages.filter(x=>x!=="Content Management"&&x!=="Overview").map(name=>({name,slug:slugify(name)}))],[pages]);
+ const [slug,setSlug]=useState("home"),[blocks,setBlocks]=useState([]),[selectedId,setSelectedId]=useState(null),[title,setTitle]=useState(""),[eyebrow,setEyebrow]=useState(""),[intro,setIntro]=useState(""),[published,setPublished]=useState(true),[device,setDevice]=useState("desktop"),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[uploading,setUploading]=useState(false);
+ const record=records.find(x=>x.page_slug===slug);
+ useEffect(()=>{
+  const row=records.find(x=>x.page_slug===slug);
+  setTitle(row?.title||pageOptions.find(x=>x.slug===slug)?.name||"New page");
+  setEyebrow(row?.eyebrow||"");
+  setIntro(row?.intro||"");
+  setBlocks(normalise(row?.sections));
+  setPublished(row?.published??true);
+  setSelectedId(null);
+  setNotice("");
+ },[slug,records,pageOptions]);
+ const selected=blocks.find(x=>x.id===selectedId)||null;
+ const update=(key,value)=>setBlocks(old=>old.map(x=>x.id===selectedId?{...x,[key]:value}:x));
+ const addBlock=type=>{const block={id:makeId(),...presets[type]};setBlocks(old=>[...old,block]);setSelectedId(block.id);};
+ const move=(index,delta)=>setBlocks(old=>{const next=[...old],to=index+delta;if(to<0||to>=next.length)return old;[next[index],next[to]]=[next[to],next[index]];return next;});
+ const duplicate=index=>{const clone={...blocks[index],id:makeId(),items:(blocks[index].items||[]).map(x=>({...x}))};setBlocks(old=>[...old.slice(0,index+1),clone,...old.slice(index+1)]);setSelectedId(clone.id);};
+ const remove=()=>{setBlocks(old=>old.filter(x=>x.id!==selectedId));setSelectedId(null);};
+ const uploadImage=async file=>{if(!file)return;if(!/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(file.type)||file.size>10*1024*1024){setNotice("Choose PNG, JPEG, WebP, GIF or SVG up to 10 MB.");return;}setUploading(true);const ext=(file.name.split(".").pop()||"png").toLowerCase().replace(/[^a-z0-9]/g,"");const path="pages/"+slug+"/"+Date.now()+"."+ext;const {error}=await supabase.storage.from("qscans-site-media").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});if(error)setNotice("Image upload failed: "+error.message);else{const {data}=supabase.storage.from("qscans-site-media").getPublicUrl(path);update("imageUrl",data.publicUrl);setNotice("Image uploaded. Save the page to publish it.");}setUploading(false);};
+ const save=async()=>{if(!title.trim()){setNotice("Enter a page title before saving.");return;}setBusy(true);const payload={page_slug:slug,title:title.trim(),eyebrow:eyebrow.trim(),intro:intro.trim(),sections:blocks,published,audience:record?.audience||"everyone",updated_by:user.id,updated_at:new Date().toISOString()};const {data,error}=await supabase.from("qscans_site_content").upsert(payload,{onConflict:"page_slug"}).select("id,page_slug,title,eyebrow,intro,sections,published,audience,updated_at").single();if(error)setNotice("Could not save visual page: "+error.message);else{setNotice("Page saved. Published sections will render on the live page.");onSaved?.(data);}setBusy(false);};
+ const exportPage=()=>{const blob=new Blob([JSON.stringify({page_slug:slug,title,eyebrow,intro,published,blocks},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=slug+"-page.json";a.click();URL.revokeObjectURL(url);};
+ return <div className="qv-builder">
+  <div className="qv-toolbar"><div><b>Visual page builder</b><small>Build the content sections that appear on your website and workspace pages.</small></div><div className="qv-toolbar-actions"><select aria-label="Choose page" value={slug} onChange={e=>setSlug(e.target.value)}>{pageOptions.map(p=><option key={p.slug} value={p.slug}>{p.name}</option>)}</select><button type="button" onClick={()=>setDevice("desktop")} className={device==="desktop"?"active":""}><Monitor size={15}/>Desktop</button><button type="button" onClick={()=>setDevice("mobile")} className={device==="mobile"?"active":""}><Smartphone size={15}/>Mobile</button><button type="button" className="qv-save" onClick={save} disabled={busy}><Save size={15}/>{busy?"Saving…":"Save page"}</button></div></div>
+  {notice&&<p className="feature-message" role="status">{notice}</p>}
+  <div className="qv-meta"><label>Page title<input value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Eyebrow<input value={eyebrow} onChange={e=>setEyebrow(e.target.value)}/></label><label>Introduction<textarea rows={2} value={intro} onChange={e=>setIntro(e.target.value)}/></label><label className="qv-publish"><input type="checkbox" checked={published} onChange={e=>setPublished(e.target.checked)}/>{published?<Eye size={14}/>:<EyeOff size={14}/>} Published</label></div>
+  <div className="qv-layout">
+   <aside className="qv-add-panel"><b>Add to page</b><p>Choose a section to insert it into the page.</p>{[["hero","Hero section",Layout],["text","Text section",Type],["image","Image section",ImageIcon],["button","Call-to-action",MousePointer],["cards","Feature cards",Layout],["divider","Divider",Plus]].map(([type,label,Icon])=><button type="button" key={type} onClick={()=>addBlock(type)}><Icon size={16}/>{label}<Plus size={14}/></button>)}<button type="button" className="qv-export" onClick={exportPage}>Export page layout</button></aside>
+   <div className="qv-canvas-wrap"><div className={"qv-canvas "+device}>{blocks.length===0&&<div className="qv-empty"><Layout size={34}/><b>Your page is empty</b><span>Add a section from the left panel to start building.</span></div>}{blocks.map((block,index)=><div className="qv-block-wrap" key={block.id}><div className="qv-block-controls"><button type="button" title="Move up" onClick={()=>move(index,-1)} disabled={index===0}><ArrowUp size={13}/></button><button type="button" title="Move down" onClick={()=>move(index,1)} disabled={index===blocks.length-1}><ArrowDown size={13}/></button><button type="button" title="Duplicate section" onClick={()=>duplicate(index)}><Copy size={13}/></button><button type="button" title="Edit section" onClick={()=>setSelectedId(block.id)}>Edit</button></div><BlockView block={block} selected={selectedId===block.id} onSelect={()=>setSelectedId(block.id)} compact={device==="mobile"}/></div>)}</div></div>
+   <aside className="qv-inspector"><b>Section settings</b>{!selected?<p>Select a section in the preview to edit its content and design.</p>:<><small className="qv-selected-label">{selected.type.toUpperCase()} SECTION</small><label>Heading<input value={selected.title} onChange={e=>update("title",e.target.value)}/></label><label>Eyebrow<input value={selected.eyebrow||""} onChange={e=>update("eyebrow",e.target.value)}/></label><label>Text<textarea rows={5} value={selected.body} onChange={e=>update("body",e.target.value)}/></label>{["image","hero"].includes(selected.type)&&<><label>Image URL<input value={selected.imageUrl||""} onChange={e=>update("imageUrl",e.target.value)} placeholder="https://…"/></label><label>Upload image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" disabled={uploading} onChange={e=>uploadImage(e.target.files?.[0])}/></label><label>Image description<input value={selected.imageAlt||""} onChange={e=>update("imageAlt",e.target.value)}/></label></>}{["button","hero"].includes(selected.type)&&<><label>Button label<input value={selected.buttonLabel||""} onChange={e=>update("buttonLabel",e.target.value)}/></label><label>Button destination<input value={selected.buttonUrl||""} onChange={e=>update("buttonUrl",e.target.value)} placeholder="/home or https://…"/></label></>}{selected.type==="cards"&&<div className="qv-card-editor"><b>Feature cards</b>{(selected.items||[]).map((item,i)=><div key={i}><input value={item.title} placeholder="Card title" onChange={e=>update("items",selected.items.map((x,j)=>j===i?{...x,title:e.target.value}:x))}/><textarea rows={2} value={item.body} placeholder="Card description" onChange={e=>update("items",selected.items.map((x,j)=>j===i?{...x,body:e.target.value}:x))}/><button type="button" onClick={()=>update("items",selected.items.filter((_,j)=>j!==i))}>Remove card</button></div>)}<button type="button" onClick={()=>update("items",[...(selected.items||[]),{title:"New feature",body:"Describe this feature."}])}>+ Add card</button></div>}<div className="qv-design-grid"><label>Background<input type="color" value={selected.background||"#ffffff"} onChange={e=>update("background",e.target.value)}/></label><label>Text colour<input type="color" value={selected.color||"#24334b"} onChange={e=>update("color",e.target.value)}/></label><label>Alignment<select value={selected.align||"left"} onChange={e=>update("align",e.target.value)}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label><label>Padding<input type="range" min="8" max="100" step="4" value={selected.padding||28} onChange={e=>update("padding",Number(e.target.value))}/></label></div><button type="button" className="qv-delete" onClick={remove}><Trash2 size={14}/>Delete section</button></>}</aside>
+  </div>
+  <p className="feature-message">The builder edits and publishes page content, images, layout and calls to action. It does not rewrite the underlying React tool logic or deploy arbitrary server-side applications.</p>
+ </div>;
+}
