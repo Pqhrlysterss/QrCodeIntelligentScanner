@@ -49,7 +49,9 @@ async function domainService(req,res){
     return send(res,status,{error:message,details:status>=500?undefined:error.details});
   }
 }
-\nasync function requireAdmin(user){
+
+
+async function requireAdmin(user){
   const url=(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||"").replace(/\/$/,"");
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!url||!key)throw Object.assign(new Error("Admin permissions are not configured."),{status:503});
