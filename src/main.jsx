@@ -64,7 +64,7 @@ const resolvePageFromLocation = () => {
 const allToolsRestrictedPages = new Set(["Office Suite", "Spreadsheet Studio", "Excel Studio", "PowerPoint Studio", "Document Studio"]);
 const premiumRestrictedPages = new Set(["PDF Studio"]);
 const freeAccessPages = new Set([
-  "Overview", "QR & Barcode Studio", "Smart Scanner", "Document Scanner",
+  "Overview", "Document Scanner",
   "Scan History", "Documents", "Word Studio", "Document Reader", "Account History",
   "Document Converter", "Electronic Signature", "Document Combiner", "Document Resizer",
   "Video Downloader", "Sound Detector", "Social Media Downloader",
@@ -73,7 +73,7 @@ const freeAccessPages = new Set([
   "Data Subject Rights", "Contact Us", "Compliance", "Public Compliance Centre"
 ]);
 const visitorFreePages = new Set([
-  "Overview", "QR & Barcode Studio", "Smart Scanner", "Document Scanner",
+  "Overview", "Document Scanner",
   "Document Reader", "Document Converter", "Electronic Signature",
   "Document Combiner", "Document Resizer", "Video Downloader", "Sound Detector",
   "Social Media Downloader", "Plans & Billing"
@@ -414,7 +414,6 @@ function App() {
   const onFile = (e) => { const f=e.target.files?.[0]; if(f){setFileName(f.name);setNotice("Selected "+f.name+". File-to-code conversion and document uploads require the connected backend.");} };
   if (!session && authMode === "home" && active === "Overview") return <div className="qscans-site">
     <div className="qs-top"><div className="qs-brand"><span><QrCode size={16}/></span><span className="qs-brand-copy"><b>Qr docx Intelligent Technology</b><small>official workspaces Intelligent Technology.</small></span></div><nav>{["About Us","Compliance","Copyright & Trademarks","Contact Us","Data Subject Rights","Download App","Qiz Money","FAQ","Refund policy"].map(x=><a href={x==="About Us"?"#about":x==="Compliance"?"#compliance":x==="Contact Us"?"#contact":x==="FAQ"?"#faq":"#footer"} key={x}>{x}</a>)}<button onClick={()=>setAuthMode("login")}>Log in</button><button className="qs-sign" onClick={()=>setAuthMode("signup")}>Sign up »</button></nav></div>
-    <div className="qs-trending">{[{t:"Superwatch: Watch Online",u:"https://images.unsplash.com/photo-1485846234645-a62644f84728?w=600"},{t:"Black Widow: Watch now",u:"https://images.unsplash.com/photo-1535016120720-40c646be5580?w=600"},{t:"30,000+ real business online. Join now",u:"https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600"},{t:"Fast X: Download or Stream For Free",u:"https://images.unsplash.com/photo-1489599849927-2ee91ebe6ba7?w=600"}].map(x=><a key={x.t} href="#media"><img src={x.u}/><b>{x.t}</b></a>)}</div>
     <AdSlot format="leaderboard" className="public-ad-leaderboard"/>
     <section className="qs-hero"><div className="qs-hero-inner"><div className="qs-kicker">✦ One intelligent digital workspace</div><h1>Scan smarter.<br/>Create faster. <em>Work<br/>professionally.</em></h1><p>Qr docx Intelligent Technology brings QR and barcode creation, scanning and document services into one official workspace. Visitors and Free accounts can use free pages and services; paid workspaces unlock after subscription verification.</p><div className="qs-actions"><button onClick={()=>setAuthMode("signup")}>Create free account →</button><a href="#services">Explore services</a></div><div className="qs-points"><span>◉ Free tools available</span><span>◉ QR safety checks</span><span>◉ Connected services</span></div></div><div className="qs-hero-photo"><img src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=1000"/><div className="qs-photo-note"><b>Your digital tools, together</b><span>Explore services, manage your work and find the right tools from one home.</span></div></div></section>
     <section className="qs-services" id="services"><div className="qs-section-kicker">EXPLORE THE PLATFORM</div><div className="qs-section-head"><div><h2>Everything you need, organised in one app</h2><p>Discover the tools and services available inside QR Code Intelligent Scanner. Select a service to open its dedicated area and explore its features.</p></div><a href="#plans">Explore Premium ↗</a></div><div className="qs-card-grid">
@@ -533,6 +532,7 @@ function App() {
           </div>
           <p className="history-footnote">Imported history is read-only. Payment records do not activate subscriptions; only verified payment-provider events can do that.</p>
         </div> : active === "Admin & Security" && legacyRole.toLowerCase() === "admin" ? <AdsterraDashboard supabase={supabase}/> : <FeatureWorkspace active={active} supabase={supabase} user={session?.user} setActive={setActive} legacyRole={legacyRole} isFreePlan={!hasPaidAccess}/>}
+        <div className="content-share-row"><button type="button" className="content-share-btn" onClick={async()=>{const data={title:"QScans — "+active,text:"Explore "+active+" on QScans",url:window.location.href};try{if(navigator.share){await navigator.share(data);}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(data.url);window.alert("Page link copied. You can share it anywhere.");}else{window.prompt("Copy this page link:",data.url);}}catch(error){if(error?.name!=="AbortError"){try{await navigator.clipboard.writeText(data.url);window.alert("Page link copied.");}catch{window.prompt("Copy this page link:",data.url);}}}}}><Share2 size={16}/> Share this page</button></div>
         {showFreeAds && <AdSlot format="rectangle" className="workspace-ad-bottom"/>}
         {showFreeAds && <AdSlot format="mobile" className="workspace-ad-prefooter"/>}
         <footer className="workspace-footer"><span>© 2026 Qr docx Intelligent Technology. All rights reserved.</span><nav aria-label="Information and legal pages">{["About Us","Privacy Policy","Terms of Service","Refund Policy","Copyright & Trademark","Data Subject Rights","FAQ","Compliance","Contact Us"].map(page=><button type="button" key={page} onClick={()=>setActive(page)}>{page}</button>)}</nav></footer>
