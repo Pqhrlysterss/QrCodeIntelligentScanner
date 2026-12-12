@@ -30,7 +30,7 @@ export default function AdSlot({ format = "rectangle", className = "" }) {
     const load = async () => {
       if (zone) {
         const container = document.createElement("div");
-        container.id = ZONE_ID + "-" + reactId;
+        container.id = ZONE_ID;
         host.appendChild(container);
         const script = document.createElement("script");
         script.async = true;
