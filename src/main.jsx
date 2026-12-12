@@ -126,7 +126,9 @@ function CmsSection({section,index=0}){
   {block.body&&<p>{block.body}</p>}
   {["image","hero"].includes(block.type)&&block.imageUrl&&<img className="qv-image" src={block.imageUrl} alt={block.imageAlt||block.title||"Page image"} loading="lazy"/>}
   {block.type==="cards"&&<div className="qv-cards">{(block.items||[]).map((item,i)=><article key={i}><b>{item.title}</b><p>{item.body}</p></article>)}</div>}
-  {["button","hero"].includes(block.type)&&block.buttonLabel&&<a className="qv-button" href={cmsSafeHref(block.buttonUrl)}>{block.buttonLabel}</a>}\n  {block.type==="file"&&block.fileUrl&&<a className="qv-button" href={cmsSafeHref(block.fileUrl)} download>{block.buttonLabel||"Download file"} · {block.fileName||"Open file"}</a>}\n  {block.type==="embed"&&cmsSafeHref(block.embedUrl)!=="#"&&<iframe className="qv-embed-frame" title={block.title||"Embedded content"} src={cmsSafeHref(block.embedUrl)} sandbox="allow-scripts allow-forms allow-popups" loading="lazy"/>}
+  {["button","hero"].includes(block.type)&&block.buttonLabel&&<a className="qv-button" href={cmsSafeHref(block.buttonUrl)}>{block.buttonLabel}</a>}
+  {block.type==="file"&&block.fileUrl&&<a className="qv-button" href={cmsSafeHref(block.fileUrl)} download>{block.buttonLabel||"Download file"} · {block.fileName||"Open file"}</a>}
+  {block.type==="embed"&&cmsSafeHref(block.embedUrl)!=="#"&&<iframe className="qv-embed-frame" title={block.title||"Embedded content"} src={cmsSafeHref(block.embedUrl)} sandbox="allow-scripts allow-forms allow-popups" loading="lazy"/>}
  </section>;
 }
 
