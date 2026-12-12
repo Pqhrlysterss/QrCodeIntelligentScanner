@@ -619,7 +619,7 @@ function App() {
         {showFreeAds && <AdSlot format="mobile" className="workspace-ad-prefooter"/>}
         {publicCodeBlocks.filter(block=>block.placement==="footer").map(block=><section className="feature-panel qscans-owner-embed" key={"footer-"+block.id}><div className="feature-panel-head"><div><h2>{block.name}</h2><p>Owner-published footer content</p></div></div>{["html","css","javascript"].includes(block.language)?<iframe title={block.name} className="app-studio-preview" sandbox="allow-scripts allow-forms allow-popups" srcDoc={block.language==="html"?block.source_code:block.language==="css"?"<!doctype html><style>"+block.source_code+"</style><main>Footer preview</main>":"<!doctype html><main id=\"qscans-footer-output\">Script output</main><script>try{"+block.source_code+"}catch(e){document.getElementById(\"qscans-footer-output\").textContent=String(e)}</script>"}/>:<pre className="content-cms-json">{block.source_code}</pre>}</section>)}
   <footer className="workspace-footer"><span>© 2026 Qr docx Intelligent Technology. All rights reserved.</span><nav aria-label="Information and legal pages">{["About Us","Privacy Policy","Terms of Service","Refund Policy","Copyright & Trademark","Data Subject Rights","FAQ","Compliance","Contact Us"].map(page=><button type="button" key={page} onClick={()=>setActive(page)}>{page}</button>)}</nav></footer>
-        <NativeVisualEditor supabase={supabase} user={session?.user} page={active} isOwner={isOwner}/>
+        <NativeVisualEditor supabase={supabase} user={session?.user} page={active} isOwner={isOwner} onManagePages={()=>setActive("Content Management")}/>
       </section>
     </main>
   </div>;
