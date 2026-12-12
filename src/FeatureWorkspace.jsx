@@ -217,6 +217,48 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     }catch(error){setSoundProgress(error.message||"Audio recognition failed.");}
     finally{setSoundBusy(false);}
   };
+  const [ingestStatus,setIngestStatus]=useState("");
+  const [ingestBusy,setIngestBusy]=useState(false);
+  const autoIngestPublicCatalogue=async()=>{
+    if(ingestBusy)return;
+    setIngestBusy(true);setIngestStatus("Searching public-domain audio references…");
+    try{
+      const searchUrl="https://archive.org/advancedsearch.php?q="+encodeURIComponent('mediatype:audio AND licenseurl:"https://creativecommons.org/publicdomain/zero/1.0/"')+"&fl[]=identifier&fl[]=title&fl[]=creator&rows=12&page=1&output=json";
+      const searchResponse=await fetch(searchUrl);
+      if(!searchResponse.ok)throw new Error("The public reference catalogue search is temporarily unavailable.");
+      const searchData=await searchResponse.json();
+      const docs=searchData?.response?.docs||[];
+      let indexed=0,skipped=0;
+      for(const doc of docs){
+        if(indexed>=2)break;
+        const metadataResponse=await fetch("https://archive.org/metadata/"+encodeURIComponent(doc.identifier));
+        if(!metadataResponse.ok){skipped++;continue;}
+        const metadata=await metadataResponse.json();
+        const license=String(metadata?.metadata?.licenseurl||"").toLowerCase();
+        const rights=String(metadata?.metadata?.rights||"").toLowerCase();
+        const clear=license.includes("creativecommons.org/publicdomain/zero/1.0")||license.includes("creativecommons.org/publicdomain/mark/1.0")||rights.includes("public domain");
+        if(!clear||metadata?.metadata?.mediatype!=="audio"){skipped++;continue;}
+        const files=(metadata.files||[]).filter(f=>/^(mp3|wav|flac|ogg)$/i.test(f.format||"")&&!f.source?.includes("metadata")&&!f.name?.includes("__")&&Number(f.size||0)>100000&&Number(f.size||0)<30000000);
+        const file=files.find(f=>/original|full|complete/i.test(f.name||""))||files[0];
+        if(!file){skipped++;continue;}
+        const title=String(metadata.metadata.title||doc.title||doc.identifier).slice(0,180);
+        const artist=String(metadata.metadata.creator||doc.creator||"Public-domain recording").slice(0,180);
+        if(catalogueTracks.some(t=>t.title?.toLowerCase()===title.toLowerCase())){skipped++;continue;}
+        setIngestStatus("Fingerprinting public-domain reference: "+title);
+        const audioUrl="https://archive.org/download/"+encodeURIComponent(doc.identifier)+"/"+file.name.split("/").map(encodeURIComponent).join("/");
+        const audioResponse=await fetch(audioUrl);
+        if(!audioResponse.ok){skipped++;continue;}
+        const blob=await audioResponse.blob();
+        if(!blob.size||blob.size>30000000){skipped++;continue;}
+        const {fingerprints,duration_seconds}=await createQScansFingerprints(blob);
+        await callRecognition({action:"index",title,artist,source_name:"Internet Archive · CC0/public domain · "+doc.identifier,duration_seconds,fingerprints});
+        indexed++;
+      }
+      await loadSoundCatalogue();
+      setIngestStatus(indexed?("Automatically indexed "+indexed+" rights-cleared public-domain reference recording(s). "+skipped+" candidates skipped."):("No new eligible recordings were indexed. "+skipped+" candidates skipped; source CORS or available public-domain files may limit ingestion."));
+    }catch(error){setIngestStatus(error?.message||"Automatic public catalogue ingestion failed.");}
+    finally{setIngestBusy(false);}
+  };
   const loadSoundCatalogue=async()=>{
     try{const result=await callRecognition({action:"catalogue"});setCatalogueTracks(result.tracks||[]);}catch(error){setSoundProgress(error.message);}
   };
@@ -257,7 +299,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const uploadPhoto=e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f);setPhotoUrl(url);};
   const drawPassport=()=>{const c=canvasRef.current;if(!c||!photoUrl)return;const img=new window.Image();img.onload=()=>{c.width=413;c.height=531;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);const scale=Math.max(c.width/img.width,c.height/img.height);const w=img.width*scale,h=img.height*scale;x.drawImage(img,(c.width-w)/2,(c.height-h)/2,w,h);};img.src=photoUrl;};
   useEffect(()=>{drawPassport();},[photoUrl]);
-  useEffect(()=>{if(active==="Sound Detector"&&user?.email?.toLowerCase()==="pqhrlysterss766@gmail.com")loadSoundCatalogue();},[active,user?.email]);
+  useEffect(()=>{if(active==="Sound Detector"&&user?.email?.toLowerCase()==="pqhrlysterss766@gmail.com"){loadSoundCatalogue();autoIngestPublicCatalogue();}},[active,user?.email]);
 
   if(active==="Domains & Email") return <DomainStore supabase={supabase} user={user}/>;
   if(active==="Communications") return <QScansCommunications supabase={supabase} user={user}/>;
@@ -332,10 +374,11 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
       <p className="feature-message">Scores rank the model's sound labels; they are not calibrated probabilities or guaranteed diagnoses. The model recognises only events represented in its 521-class training taxonomy.</p>
     </Panel>
     {user?.email?.toLowerCase()==="pqhrlysterss766@gmail.com"&&<Panel title="QScans reference catalogue" description="Private catalogue status. Manual uploads are disabled; only automatically ingested, rights-cleared reference recordings should be indexed.">
-      <div className="feature-actions"><button className={secondary} onClick={loadSoundCatalogue}>Refresh catalogue</button><span>{catalogueTracks.length} indexed tracks</span></div>
-      {catalogueTracks.length>0?<div className="feature-list">{catalogueTracks.map(track=><div className="feature-list-row" key={track.id}><div><b>{track.title}</b><p>{track.artist||"Unknown artist"} · {track.fingerprint_count} fingerprints</p></div></div>)}</div>:<p className="feature-message">The catalogue is currently empty. Automatic source ingestion and audio fingerprint processing still need to be connected before music can be identified.</p>}
+      <div className="feature-actions"><button className={secondary} onClick={loadSoundCatalogue}>Refresh catalogue</button><button className={btn} disabled={ingestBusy} onClick={autoIngestPublicCatalogue}>{ingestBusy?"Ingesting…":"Run automatic public catalogue ingestion"}</button><span>{catalogueTracks.length} indexed tracks</span></div>
+      {ingestStatus&&<p className="feature-message" role="status">{ingestStatus}</p>}
+      {catalogueTracks.length>0?<div className="feature-list">{catalogueTracks.map(track=><div className="feature-list-row" key={track.id}><div><b>{track.title}</b><p>{track.artist||"Unknown artist"} · {track.fingerprint_count} fingerprints</p></div></div>)}</div>:<p className="feature-message">The catalogue is empty until eligible reference audio is found and indexed. Automatic ingestion checks public-domain/CC0 sources; it does not provide a complete worldwide commercial catalogue.</p>}
     </Panel>}
-    <p className="feature-message">QScans generates its own spectral landmark fingerprints in the browser and performs matching against its private database. Recognition is limited to indexed recordings; this is not yet a universal worldwide music catalogue. Environmental sound classification also requires a separately indexed sound library.</p>
+    <p className="feature-message">QScans generates its own spectral landmark fingerprints in the browser and performs matching against its private database. Recognition is limited to indexed recordings; the initial automatic source is public-domain/CC0 audio and cannot identify every commercial release. Environmental classification uses the separate embedded YAMNet model.</p>
   </div>;
 
   if(active==="Creative Studio"||active==="Vecta Studio") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">DESIGN WORKSPACE</span><h1>{active==="Vecta Studio"?"Vecta Vector Studio":"Creative Studio"}</h1><p>{active==="Vecta Studio"?"Create vector-style artwork using drawing tools and export it.":"Create a freehand design, sketch or visual note and export it as an image."}</p></div><PenTool size={42}/></div><Panel title="Design canvas" description="Choose a colour and draw with your mouse, pen or touchscreen."><div className="feature-actions"><label className="feature-field"><span>Stroke colour</span><input type="color" value={artColor} onChange={e=>setArtColor(e.target.value)}/></label><button className={secondary} onClick={()=>{const c=artCanvasRef.current;c?.getContext("2d").clearRect(0,0,c.width,c.height);}}>Clear canvas</button><button className={btn} onClick={()=>{const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");if(!quota.allowed){setMessage(freeLimitMessage());return;}const c=artCanvasRef.current;const a=document.createElement("a");a.download="qscans-design.png";a.href=c.toDataURL("image/png");a.click();}}><Download size={15}/> Export PNG</button></div><canvas ref={artCanvasRef} width={1000} height={600} className="feature-art-canvas" onPointerDown={e=>{const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.beginPath();ctx.moveTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.strokeStyle=artColor;ctx.lineWidth=5;ctx.lineCap="round";artDrawing.current=true;c.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!artDrawing.current)return;const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.stroke();}} onPointerUp={()=>{artDrawing.current=false;}} onPointerCancel={()=>{artDrawing.current=false;}}/></Panel><p className="feature-message">This is a starter drawing canvas, not yet a professional vector editor with layers, bezier paths, typography, CMYK prepress or CorelDRAW compatibility.</p></div>;
