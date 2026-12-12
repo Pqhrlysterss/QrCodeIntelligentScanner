@@ -22,7 +22,7 @@ export default function DomainStore({supabase,user}){
   const raw=await response.text();
   let data=null;
   try{data=raw?JSON.parse(raw):{};}catch{const snippet=raw.replace(/\s+/g," ").slice(0,220);throw new Error(response.ok?"Domain service returned an unreadable response.":`Domain service returned HTTP ${response.status}: ${snippet||"empty response"}`);}
-  if(!response.ok)throw new Error(data?.error||data?.message||`Domain request failed (HTTP ${response.status}).`);
+  if(!response.ok)throw new Error((data?.error||data?.message||`Domain request failed (HTTP ${response.status}).`)+(data?.provider_status?` (provider HTTP ${data.provider_status})`:"")+(data?.correlation_id?` Reference: ${data.correlation_id}`:""));
   if(!data||typeof data!=="object")throw new Error("Domain service returned an unexpected response.");
   return data;
  };
