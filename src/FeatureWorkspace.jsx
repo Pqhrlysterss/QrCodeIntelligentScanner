@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { tag as yamnetTag } from "@audio/neural-tag";
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
 import VirtualOfficePortal from "./VirtualOfficePortal.jsx";
@@ -144,6 +145,9 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const startRecording=()=>{if(!audioRef.current)return;try{const recorder=new MediaRecorder(audioRef.current);audioChunksRef.current=[];recorder.ondataavailable=e=>{if(e.data.size)audioChunksRef.current.push(e.data);};recorder.onstop=()=>{const blob=new Blob(audioChunksRef.current,{type:recorder.mimeType||"audio/webm"});setRecordedAudioUrl(URL.createObjectURL(blob));};recorder.start();mediaRecorderRef.current=recorder;setRecording(true);}catch(e){setSoundEvent("Audio recording is not supported by this browser.");}};
   const stopRecording=()=>{if(mediaRecorderRef.current?.state==="recording")mediaRecorderRef.current.stop();setRecording(false);};
   const [recognizedSong,setRecognizedSong]=useState(null);
+  const [environmentTags,setEnvironmentTags]=useState([]);
+  const [environmentBusy,setEnvironmentBusy]=useState(false);
+  const [environmentStatus,setEnvironmentStatus]=useState("");
   const [soundBusy,setSoundBusy]=useState(false);
   const [catalogueTracks,setCatalogueTracks]=useState([]);
   const [soundProgress,setSoundProgress]=useState("");
@@ -215,6 +219,26 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   };
   const loadSoundCatalogue=async()=>{
     try{const result=await callRecognition({action:"catalogue"});setCatalogueTracks(result.tracks||[]);}catch(error){setSoundProgress(error.message);}
+  };
+  const classifyEnvironment=async()=>{
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setEnvironmentStatus("Microphone recording is not supported in this browser.");return;}
+    setEnvironmentBusy(true);setEnvironmentTags([]);setEnvironmentStatus("Listening for 8 seconds. Loading the on-device YAMNet sound model if needed…");
+    let stream,ctx;
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      const recorder=new MediaRecorder(stream);const chunks=[];
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+      const stopped=new Promise(resolve=>{recorder.onstop=resolve;});
+      recorder.start();await new Promise(resolve=>setTimeout(resolve,8000));recorder.stop();await stopped;
+      ctx=new (window.AudioContext||window.webkitAudioContext)();
+      const decoded=await ctx.decodeAudioData(await new Blob(chunks,{type:recorder.mimeType||"audio/webm"}).arrayBuffer());
+      const mono=new Float32Array(decoded.length);
+      for(let c=0;c<decoded.numberOfChannels;c++){const channel=decoded.getChannelData(c);for(let i=0;i<mono.length;i++)mono[i]+=channel[i]/decoded.numberOfChannels;}
+      const tags=await yamnetTag(mono,decoded.sampleRate,{top:8});
+      setEnvironmentTags(tags||[]);
+      setEnvironmentStatus(tags?.length?"Environmental sound analysis complete. The model runs locally in your browser after its first download.":"No clear sound event was identified.");
+    }catch(error){setEnvironmentStatus(error?.message||"Environmental sound analysis failed.");}
+    finally{await ctx?.close().catch(()=>{});stream?.getTracks().forEach(t=>t.stop());setEnvironmentBusy(false);}
   };
   const analyseMicrophone=async()=>{
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setSoundProgress("Microphone recording is not supported in this browser.");return;}
@@ -299,7 +323,13 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     <Panel title="Identify a song or soundtrack" description="Record nearby audio for 8 seconds. No manual audio uploads, ShazamKit, Apple Music or external recognition API is used.">
       <div className="feature-actions"><button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Volume2 size={16}/> {soundBusy?"Processing…":"Listen with microphone (8 seconds)"}</button></div>
       {soundProgress&&<p className="feature-message" role="status">{soundProgress}</p>}
-      {recognizedSong&&<div className="feature-preview sound-match-result"><div><small>QSCANS CATALOGUE MATCH</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b><p>Fingerprint matches: {recognizedSong.matched_fingerprints} · Match confidence: {Math.round((recognizedSong.confidence||0)*100)}%</p></div></div>}
+      {recognizedSong&&<div className="feature-preview sound-match-result"><div><small>QSCANS CATALOGUE MATCH</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b><p>Fingerprint matches: {recognizedSong.matched_fingerprints} · Match score: {Math.round((recognizedSong.confidence||0)*100)}%</p></div></div>}
+    </Panel>
+    <Panel title="Environmental sound classification" description="Classify surrounding sounds with QScans' embedded YAMNet model (521 AudioSet event labels). No recognition API key is required.">
+      <div className="feature-actions"><button className={secondary} disabled={environmentBusy||soundBusy} onClick={classifyEnvironment}><Volume2 size={16}/> {environmentBusy?"Analysing…":"Classify surrounding sounds (8 seconds)"}</button></div>
+      {environmentStatus&&<p className="feature-message" role="status">{environmentStatus}</p>}
+      {environmentTags.length>0&&<div className="feature-list">{environmentTags.map(tag=><div className="feature-list-row" key={tag.index}><div><b>{tag.name}</b><p>Model score: {Math.round(tag.score*100)} / 100</p></div></div>)}</div>}
+      <p className="feature-message">Scores rank the model's sound labels; they are not calibrated probabilities or guaranteed diagnoses. The model recognises only events represented in its 521-class training taxonomy.</p>
     </Panel>
     {user?.email?.toLowerCase()==="pqhrlysterss766@gmail.com"&&<Panel title="QScans reference catalogue" description="Private catalogue status. Manual uploads are disabled; only automatically ingested, rights-cleared reference recordings should be indexed.">
       <div className="feature-actions"><button className={secondary} onClick={loadSoundCatalogue}>Refresh catalogue</button><span>{catalogueTracks.length} indexed tracks</span></div>
