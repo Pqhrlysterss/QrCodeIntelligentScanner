@@ -97,12 +97,13 @@ async function codeService(req,res){
     }
     await box.writeFiles(files);
     const quoted=[executable,...args].map(x=>"'"+String(x).replace(/'/g,"'\\''")+"'").join(" ");
-    const shell="ulimit -f 256; timeout 8s "+quoted+" > /tmp/qscans.stdout 2> /tmp/qscans.stderr; status=$?; printf '__EXIT__=%s\\n' \"$status\"; printf '__STDOUT__\\n'; head -c 12000 /tmp/qscans.stdout; printf '\\n__STDERR__\\n'; head -c 12000 /tmp/qscans.stderr";
+    const marker="QSCANS_"+randomUUID().replace(/-/g,"");
+    const shell="ulimit -f 256; timeout 8s "+quoted+" > /tmp/qscans.stdout 2> /tmp/qscans.stderr; status=$?; printf '"+marker+"_EXIT=%s\\n' \"$status\"; printf '"+marker+"_STDOUT\\n'; head -c 12000 /tmp/qscans.stdout; printf '\\n"+marker+"_STDERR\\n'; head -c 12000 /tmp/qscans.stderr";
     const result=await box.runCommand({cmd:"bash",args:["-lc",shell],timeoutMs:10000});
     const raw=await result.stdout();
-    const exitMatch=raw.match(/__EXIT__=(\\d+)/);
-    const stdout=raw.split("__STDOUT__\\n")[1]?.split("\\n__STDERR__\\n")[0]||"";
-    const stderr=raw.split("__STDERR__\\n")[1]||"";
+    const exitMatch=raw.match(new RegExp(marker+"_EXIT=(\\d+)"));
+    const stdout=raw.split(marker+"_STDOUT\n")[1]?.split("\n"+marker+"_STDERR\n")[0]||"";
+    const stderr=raw.split(marker+"_STDERR\n")[1]||"";
     res.setHeader("Cache-Control","no-store");
     return send(res,200,{language,exit_code:exitMatch?Number(exitMatch[1]):result.exitCode,stdout:stdout.slice(0,12000),stderr:stderr.slice(0,12000),runtime:"Vercel isolated microVM",network_access:"blocked",database:language==="sql"?"ephemeral in-memory SQLite":"none"});
   }catch(error){
