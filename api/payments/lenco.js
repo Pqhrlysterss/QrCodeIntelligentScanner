@@ -23,9 +23,13 @@ export default async function handler(req,res){
   try{result=rawResponse?JSON.parse(rawResponse):{};}catch{result={rawResponse:rawResponse.slice(0,1000)};}
   if(!response.ok||result.status===false||!result.data?.status){
    const providerMessage=String(result.message||result.data?.reasonForFailure||result.error||result.errorMessage||result.rawResponse||"Lenco rejected the collection request.");
+   const ipWhitelistFailure=/IP Address is not whitelisted/i.test(providerMessage);
+   const customerMessage=ipWhitelistFailure
+    ?"Lenco rejected this payment because the outbound IP used by the QScans production server is not on the merchant allowlist. The IP currently registered with Lenco does not match the actual Vercel server egress IP. A stable Vercel Static IP or Lenco-approved Vercel egress range must be allowlisted before collections can work."
+    :providerMessage;
    console.error("[lenco-collection-rejected]",JSON.stringify({httpStatus:response.status,providerStatus:result.status??null,errorCode:result.errorCode||null,message:providerMessage.slice(0,500),reference}));
-   await updatePayment("lenco",reference,user,{...order,provider_status:"failed",failure_reason:providerMessage,provider_http_status:response.status,provider_error_code:result.errorCode||null}, "failed");
-   return send(res,502,{error:providerMessage,code:"LENCO_COLLECTION_REJECTED",providerStatus:response.status,providerCode:result.errorCode||null});
+   await updatePayment("lenco",reference,user,{...order,provider_status:"failed",failure_reason:customerMessage,provider_http_status:response.status,provider_error_code:result.errorCode||null}, "failed");
+   return send(res,502,{error:customerMessage,code:ipWhitelistFailure?"LENCO_IP_NOT_WHITELISTED":"LENCO_COLLECTION_REJECTED",providerStatus:response.status,providerCode:result.errorCode||null});
   }
   await updatePayment("lenco",reference,user,{...order,provider_reference:result.data.lencoReference||null,provider_status:result.data.status},"pending");
   return send(res,200,{provider:"lenco",reference,status:result.data.status,amount:plan.amount,currency:"ZMW",message:result.data.status==="pay-offline"?"Approve the payment request on your mobile phone.":"Your Lenco payment request has been created."});
