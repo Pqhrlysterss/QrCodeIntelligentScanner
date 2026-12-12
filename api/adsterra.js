@@ -74,7 +74,7 @@ async function codeService(req,res){
     const snapshotId=String(process.env.QSCANS_CODE_SANDBOX_SNAPSHOT_ID||"").trim();
     if(!snapshotId)return send(res,503,{error:"The isolated code runtime is not configured for this deployment."});
     const {Sandbox}=await import("@vercel/sandbox");
-    box=await Sandbox.create({source:{type:"snapshot",snapshotId},timeout:25000,persistent:false,networkPolicy:"deny-all",resources:{vcpus:1}});
+    box=await Sandbox.create({source:{type:"snapshot",snapshotId},timeout:15000,persistent:false,networkPolicy:"deny-all",resources:{vcpus:1}});
     const files=[];
     let executable="node",args=["/vercel/sandbox/main.mjs"];
     if(language==="javascript"){
@@ -98,8 +98,8 @@ async function codeService(req,res){
     await box.writeFiles(files);
     const quoted=[executable,...args].map(x=>"'"+String(x).replace(/'/g,"'\\''")+"'").join(" ");
     const marker="QSCANS_"+randomUUID().replace(/-/g,"");
-    const shell="ulimit -f 256; timeout 8s "+quoted+" > /tmp/qscans.stdout 2> /tmp/qscans.stderr; status=$?; printf '"+marker+"_EXIT=%s\\n' \"$status\"; printf '"+marker+"_STDOUT\\n'; head -c 12000 /tmp/qscans.stdout; printf '\\n"+marker+"_STDERR\\n'; head -c 12000 /tmp/qscans.stderr";
-    const result=await box.runCommand({cmd:"bash",args:["-lc",shell],timeoutMs:10000});
+    const shell="ulimit -f 256; timeout 6s "+quoted+" > /tmp/qscans.stdout 2> /tmp/qscans.stderr; status=$?; printf '"+marker+"_EXIT=%s\\n' \"$status\"; printf '"+marker+"_STDOUT\\n'; head -c 12000 /tmp/qscans.stdout; printf '\\n"+marker+"_STDERR\\n'; head -c 12000 /tmp/qscans.stderr";
+    const result=await box.runCommand({cmd:"bash",args:["-lc",shell],timeoutMs:7000});
     const raw=await result.stdout();
     const exitMatch=raw.match(new RegExp(marker+"_EXIT=(\\d+)"));
     const stdout=raw.split(marker+"_STDOUT\n")[1]?.split("\n"+marker+"_STDERR\n")[0]||"";
