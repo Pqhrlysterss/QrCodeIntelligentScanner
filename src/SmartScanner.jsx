@@ -64,7 +64,7 @@ export default function SmartScanner({ supabase, user, isFreePlan = true }) {
       if (timer) window.clearTimeout(timer);
       stream.getTracks().forEach(track => track.stop());
     };
-  }, [stream, supabase, user]);
+  }, [stream, supabase, user, isFreePlan]);
 
   const start = async () => {
     setError("");
