@@ -154,29 +154,36 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     const ctx=new Ctx();
     try{
       const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());
-      const source=decoded.getChannelData(0);
-      const rate=decoded.sampleRate;
-      const frame=512,hop=256,nyquist=rate/2;
-      const total=Math.floor((source.length-frame)/hop);
-      const peaks=[];
+      const channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i));
+      const source=new Float32Array(decoded.length);
+      for(const channel of channels)for(let i=0;i<source.length;i++)source[i]+=channel[i]/channels.length;
+      const rate=decoded.sampleRate,frame=512,hop=256,total=Math.floor((source.length-frame)/hop);
+      const peaks=[],re=new Float64Array(frame),im=new Float64Array(frame);
+      const reverseBits=(value,bits)=>{let out=0;for(let i=0;i<bits;i++){out=(out<<1)|(value&1);value>>=1;}return out;};
+      const bits=Math.log2(frame),hann=Float64Array.from({length:frame},(_,i)=>0.5-0.5*Math.cos(2*Math.PI*i/(frame-1)));
       for(let n=0;n<total;n++){
-        const start=n*hop, bins=[];
-        let mean=0;for(let i=0;i<frame;i++)mean+=source[start+i];mean/=frame;
-        for(let k=8;k<240;k++){
-          let re=0,im=0;
-          for(let i=0;i<frame;i++){
-            const sample=(source[start+i]-mean)*(0.5-0.5*Math.cos(2*Math.PI*i/(frame-1)));
-            const angle=2*Math.PI*k*i/frame;re+=sample*Math.cos(angle);im-=sample*Math.sin(angle);
+        const start=n*hop;let mean=0;
+        for(let i=0;i<frame;i++)mean+=source[start+i];
+        mean/=frame;
+        re.fill(0);im.fill(0);
+        for(let i=0;i<frame;i++){const j=reverseBits(i,bits);re[j]=(source[start+i]-mean)*hann[i];}
+        for(let size=2;size<=frame;size*=2){
+          const half=size/2,angleStep=-2*Math.PI/size;
+          for(let base=0;base<frame;base+=size)for(let j=0;j<half;j++){
+            const angle=angleStep*j,wr=Math.cos(angle),wi=Math.sin(angle),even=base+j,odd=even+half;
+            const tr=wr*re[odd]-wi*im[odd],ti=wr*im[odd]+wi*re[odd];
+            re[odd]=re[even]-tr;im[odd]=im[even]-ti;re[even]+=tr;im[even]+=ti;
           }
-          bins.push({k,power:re*re+im*im});
         }
-        bins.sort((a,b)=>b.power-a.power);
+        const bins=[];
+        for(let k=8;k<240;k++)bins.push({k,power:re[k]*re[k]+im[k]*im[k]});
+        bins.sort((x,y)=>y.power-x.power);
         peaks.push(bins.slice(0,5).map(x=>x.k));
       }
       const found=new Map();
       for(let t=0;t<peaks.length-2;t+=2){
-        const a=peaks[t],b=peaks[t+2];
-        for(const f1 of a)for(const f2 of b){
+        const first=peaks[t],second=peaks[t+2];
+        for(const f1 of first)for(const f2 of second){
           const hash=f1+"-"+f2+"-2";
           if(!found.has(hash))found.set(hash,Math.round((t*hop/rate)*1000));
         }
@@ -226,6 +233,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const uploadPhoto=e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f);setPhotoUrl(url);};
   const drawPassport=()=>{const c=canvasRef.current;if(!c||!photoUrl)return;const img=new window.Image();img.onload=()=>{c.width=413;c.height=531;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);const scale=Math.max(c.width/img.width,c.height/img.height);const w=img.width*scale,h=img.height*scale;x.drawImage(img,(c.width-w)/2,(c.height-h)/2,w,h);};img.src=photoUrl;};
   useEffect(()=>{drawPassport();},[photoUrl]);
+  useEffect(()=>{if(active==="Sound Detector"&&user?.email?.toLowerCase()==="pqhrlysterss766@gmail.com")loadSoundCatalogue();},[active,user?.email]);
 
   if(active==="Domains & Email") return <DomainStore supabase={supabase} user={user}/>;
   if(active==="Communications") return <QScansCommunications supabase={supabase} user={user}/>;
@@ -293,10 +301,10 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
       {soundProgress&&<p className="feature-message" role="status">{soundProgress}</p>}
       {recognizedSong&&<div className="feature-preview sound-match-result"><div><small>QSCANS CATALOGUE MATCH</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b><p>Fingerprint matches: {recognizedSong.matched_fingerprints} · Match confidence: {Math.round((recognizedSong.confidence||0)*100)}%</p></div></div>}
     </Panel>
-    <Panel title="QScans reference catalogue" description="The recognition engine can match recordings that have been fingerprinted and added to this catalogue.">
-      <div className="feature-actions"><button className={secondary} onClick={loadSoundCatalogue}>Refresh catalogue</button><span>{catalogueTracks.length} indexed tracks loaded</span></div>
-      {catalogueTracks.length>0&&<div className="feature-list">{catalogueTracks.map(track=><div className="feature-list-row" key={track.id}><div><b>{track.title}</b><p>{track.artist||"Unknown artist"} · {track.fingerprint_count} fingerprints</p></div></div>)}</div>}
-    </Panel>
+    {user?.email?.toLowerCase()==="pqhrlysterss766@gmail.com"&&<Panel title="QScans reference catalogue" description="Private catalogue status. Manual uploads are disabled; only automatically ingested, rights-cleared reference recordings should be indexed.">
+      <div className="feature-actions"><button className={secondary} onClick={loadSoundCatalogue}>Refresh catalogue</button><span>{catalogueTracks.length} indexed tracks</span></div>
+      {catalogueTracks.length>0?<div className="feature-list">{catalogueTracks.map(track=><div className="feature-list-row" key={track.id}><div><b>{track.title}</b><p>{track.artist||"Unknown artist"} · {track.fingerprint_count} fingerprints</p></div></div>)}</div>:<p className="feature-message">The catalogue is currently empty. Automatic source ingestion and audio fingerprint processing still need to be connected before music can be identified.</p>}
+    </Panel>}
     <p className="feature-message">QScans generates its own spectral landmark fingerprints in the browser and performs matching against its private database. Recognition is limited to indexed recordings; this is not yet a universal worldwide music catalogue. Environmental sound classification also requires a separately indexed sound library.</p>
   </div>;
 
