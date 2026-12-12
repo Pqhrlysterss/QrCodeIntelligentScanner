@@ -61,6 +61,10 @@ async function domainService(req,res){
 }
 
 export default async function handler(req,res){
+  if(String(req.query?.service||"")==="domains") {
+    if(req.method!=="POST") return send(res,405,{error:"Method not allowed."});
+    return domainService(req,res);
+  }
   if(req.method!=="GET")return send(res,405,{error:"Method not allowed."});
   try{
     const user=await authenticate(req);
