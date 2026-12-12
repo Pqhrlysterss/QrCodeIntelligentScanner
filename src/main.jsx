@@ -63,7 +63,7 @@ const resolvePageFromLocation = () => {
 const allToolsRestrictedPages = new Set(["Office Suite", "Spreadsheet Studio", "Excel Studio", "Slide Studio", "PowerPoint Studio", "Document Studio"]);
 const freeAccessPages = new Set([
   "Overview", "QR & Barcode Studio", "Smart Scanner", "Document Scanner",
-  "Scan History", "Documents", "Document Reader", "Account History",
+  "Scan History", "Documents", "Word Studio", "Document Reader", "Account History",
   "Plans & Billing", "Settings", "Install App", "About Us", "FAQ",
   "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark",
   "Data Subject Rights", "Contact Us", "Compliance", "Public Compliance Centre"
