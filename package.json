@@ -75,9 +75,12 @@
     "electron-winstaller@5.4.0": true
   },
   "overrides": {
-    "image-size": "2.0.3"
+    "image-size": "2.0.3",
+    "@vercel/sandbox": {
+      "@vercel/oidc": "4.0.9"
+    }
   },
   "engines": {
-    "node": ">=22.19.0"
+    "node": "24.x"
   }
 }
