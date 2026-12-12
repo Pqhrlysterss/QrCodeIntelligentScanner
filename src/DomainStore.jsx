@@ -21,7 +21,7 @@ export default function DomainStore({supabase,user}){
   const response=await fetch("/api/domainnameapi",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify(payload)});
   const raw=await response.text();
   let data=null;
-  try{data=raw?JSON.parse(raw):{};}catch{const snippet=raw.replace(/\\s+/g," ").slice(0,220);throw new Error(response.ok?"Domain service returned an unreadable response.":`Domain service returned HTTP ${response.status}: ${snippet||"empty response"}`);}
+  try{data=raw?JSON.parse(raw):{};}catch{const snippet=raw.replace(/\s+/g," ").slice(0,220);throw new Error(response.ok?"Domain service returned an unreadable response.":`Domain service returned HTTP ${response.status}: ${snippet||"empty response"}`);}
   if(!response.ok)throw new Error(data?.error||data?.message||`Domain request failed (HTTP ${response.status}).`);
   if(!data||typeof data!=="object")throw new Error("Domain service returned an unexpected response.");
   return data;
