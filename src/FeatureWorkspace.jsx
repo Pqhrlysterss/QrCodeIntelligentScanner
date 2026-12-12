@@ -145,11 +145,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const stopRecording=()=>{if(mediaRecorderRef.current?.state==="recording")mediaRecorderRef.current.stop();setRecording(false);};
   const [recognizedSong,setRecognizedSong]=useState(null);
   const [soundBusy,setSoundBusy]=useState(false);
-  const [soundFile,setSoundFile]=useState(null);
-  const [soundTitle,setSoundTitle]=useState("");
-  const [soundArtist,setSoundArtist]=useState("");
   const [catalogueTracks,setCatalogueTracks]=useState([]);
-  const [soundMode,setSoundMode]=useState("match");
   const [soundProgress,setSoundProgress]=useState("");
   const audioRecognitionUrl=(import.meta.env.VITE_SUPABASE_URL||"").replace(/\/$/,"")+"/functions/v1/qscans-audio-recognition";
   const createQScansFingerprints=async(blob)=>{
@@ -199,23 +195,6 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     if(!response.ok)throw new Error(result.error||"QScans recognition request failed.");
     return result;
   };
-  const processSoundBlob=async(blob,mode="match")=>{
-    setSoundBusy(true);setRecognizedSong(null);setSoundProgress("Creating QScans audio fingerprints…");setMessage("");
-    try{
-      const {fingerprints,duration_seconds}=await createQScansFingerprints(blob);
-      if(mode==="index"){
-        const result=await callRecognition({action:"index",title:soundTitle,artist:soundArtist,source_name:soundFile?.name||"Uploaded reference",duration_seconds,fingerprints});
-        setSoundProgress("Reference added to QScans catalogue ("+result.fingerprint_count+" fingerprints).");
-        await loadSoundCatalogue();
-      }else{
-        const offsets=Object.fromEntries(fingerprints.map(x=>[x.hash,x.offset_ms]));
-        const result=await callRecognition({action:"match",fingerprints:fingerprints.map(x=>x.hash),offsets});
-        if(result.match){setRecognizedSong(result.match);setSoundProgress("Match found in QScans catalogue.");}
-        else setSoundProgress(result.reason||"No catalogue match was found.");
-      }
-    }catch(error){setSoundProgress(error.message||"Audio recognition failed.");}
-    finally{setSoundBusy(false);}
-  };
   const loadSoundCatalogue=async()=>{
     try{const result=await callRecognition({action:"catalogue"});setCatalogueTracks(result.tracks||[]);}catch(error){setSoundProgress(error.message);}
   };
@@ -229,30 +208,9 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       const stopped=new Promise(resolve=>{recorder.onstop=resolve;});
       recorder.start();await new Promise(resolve=>setTimeout(resolve,8000));recorder.stop();await stopped;
-      await processSoundBlob(new Blob(chunks,{type:recorder.mimeType||"audio/webm"}),"match");
+      await processSoundBlob(new Blob(chunks,{type:recorder.mimeType||"audio/webm"}));
     }catch(error){setSoundProgress(error.message||"Microphone access failed.");setSoundBusy(false);}
     finally{stream?.getTracks().forEach(track=>track.stop());}
-  };
-  const analyseSelectedMedia=async(mode=soundMode)=>{
-    if(!soundFile)return;
-    if(soundFile.type.startsWith("audio/")){await processSoundBlob(soundFile,mode);return;}
-    if(soundFile.type.startsWith("video/")){
-      const video=document.createElement("video");video.src=URL.createObjectURL(soundFile);video.muted=false;video.playsInline=true;
-      const capture=video.captureStream?.bind(video)||video.mozCaptureStream?.bind(video);
-      if(!capture){setSoundProgress("This browser cannot capture audio from the selected video. Play the video aloud and use microphone recognition.");URL.revokeObjectURL(video.src);return;}
-      setSoundBusy(true);setSoundProgress("Capturing the video's soundtrack for 8 seconds…");
-      try{
-        await video.play();const audioStream=capture();const audioTracks=audioStream.getAudioTracks();
-        if(!audioTracks.length)throw new Error("No audio track was detected in this video.");
-        const recorder=new MediaRecorder(new MediaStream(audioTracks));const chunks=[];
-        recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};const stopped=new Promise(resolve=>recorder.onstop=resolve);
-        recorder.start();await new Promise(resolve=>setTimeout(resolve,8000));recorder.stop();await stopped;
-        await processSoundBlob(new Blob(chunks,{type:recorder.mimeType||"audio/webm"}),mode);
-      }catch(error){setSoundProgress(error.message||"Could not capture the video soundtrack.");setSoundBusy(false);}
-      finally{video.pause();video.src="";URL.revokeObjectURL(video.src);}
-      return;
-    }
-    setSoundProgress("Choose an audio or video file.");
   };
   const uploadPhoto=e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f);setPhotoUrl(url);};
   const drawPassport=()=>{const c=canvasRef.current;if(!c||!photoUrl)return;const img=new window.Image();img.onload=()=>{c.width=413;c.height=531;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);const scale=Math.max(c.width/img.width,c.height/img.height);const w=img.width*scale,h=img.height*scale;x.drawImage(img,(c.width-w)/2,(c.height-h)/2,w,h);};img.src=photoUrl;};
@@ -318,17 +276,14 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   if(active==="Passport Photo Creator") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">IDENTITY PHOTO TOOL</span><h1>Passport Photo Creator</h1><p>Upload a portrait and prepare a standard 413 × 531 pixel photo.</p></div><Image size={42}/></div><Panel title="Prepare passport photo"><label className="feature-upload"><Upload/><b>Upload portrait photo</b><span>Choose a JPG or PNG image</span><input type="file" accept="image/*" onChange={uploadPhoto}/></label>{photoUrl&&<div className="feature-preview"><canvas ref={canvasRef}/><button className={btn} onClick={()=>{const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");if(!quota.allowed){setMessage(freeLimitMessage());return;}const a=document.createElement("a");a.download="qscans-passport-photo.png";a.href=canvasRef.current.toDataURL("image/png");a.click();}}><Download size={15}/> Download photo</button></div>}</Panel><p className="feature-message">This tool does not certify compliance with any passport authority's biometric or photo rules. Check the destination authority's requirements.</p></div>;
 
   if(active==="Sound Detector") return <div className="feature-workspace">
-    <div className="feature-hero"><div><span className="eyebrow">QSCANS FIRST-PARTY AUDIO ENGINE</span><h1>Sound Detector</h1><p>Recognise music from the microphone, audio files and video soundtracks using QScans audio fingerprints and QScans' own reference catalogue.</p></div><Volume2 size={42}/></div>
-    <Panel title="Identify a song or soundtrack" description="Record nearby audio for 8 seconds, or upload an audio/video file. No ShazamKit, Apple Music or external recognition API is used.">
+    <div className="feature-hero"><div><span className="eyebrow">QSCANS FIRST-PARTY AUDIO ENGINE</span><h1>Sound Detector</h1><p>Identify nearby music and soundtracks through the microphone using QScans audio fingerprints and QScans' own reference catalogue.</p></div><Volume2 size={42}/></div>
+    <Panel title="Identify a song or soundtrack" description="Record nearby audio for 8 seconds. No manual audio uploads, ShazamKit, Apple Music or external recognition API is used.">
       <div className="feature-actions"><button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Volume2 size={16}/> {soundBusy?"Processing…":"Listen with microphone (8 seconds)"}</button></div>
-      <label className="feature-upload"><Upload/><b>Upload audio or video</b><span>Audio or video file · soundtrack is extracted in your browser</span><input type="file" accept="audio/*,video/*" onChange={e=>{setSoundFile(e.target.files?.[0]||null);setRecognizedSong(null);setSoundProgress("");}}/></label>
-      {soundFile&&<div className="feature-panel"><b>{soundFile.name}</b><div className="feature-actions"><button className={btn} disabled={soundBusy} onClick={()=>analyseSelectedMedia("match")}>Identify this audio</button></div></div>}
       {soundProgress&&<p className="feature-message" role="status">{soundProgress}</p>}
       {recognizedSong&&<div className="feature-preview sound-match-result"><div><small>QSCANS CATALOGUE MATCH</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b><p>Fingerprint matches: {recognizedSong.matched_fingerprints} · Match confidence: {Math.round((recognizedSong.confidence||0)*100)}%</p></div></div>}
     </Panel>
     <Panel title="QScans reference catalogue" description="The recognition engine can match recordings that have been fingerprinted and added to this catalogue.">
       <div className="feature-actions"><button className={secondary} onClick={loadSoundCatalogue}>Refresh catalogue</button><span>{catalogueTracks.length} indexed tracks loaded</span></div>
-      {user?.email?.toLowerCase()==="pqhrlysterss766@gmail.com"&&<div className="feature-panel"><h3>Add a reference recording</h3><p>Upload an audio file, enter its metadata, and index it into the private QScans fingerprint catalogue.</p><Field label="Track title" value={soundTitle} onChange={e=>setSoundTitle(e.target.value)} placeholder="Song or sound title"/><Field label="Artist / source" value={soundArtist} onChange={e=>setSoundArtist(e.target.value)} placeholder="Artist or source name"/><label className="feature-upload"><Upload/><b>Select reference audio</b><span>Use audio files you own or are authorised to index</span><input type="file" accept="audio/*" onChange={e=>setSoundFile(e.target.files?.[0]||null)}/></label><button className={btn} disabled={soundBusy||!soundFile||!soundTitle.trim()} onClick={()=>analyseSelectedMedia("index")}>Fingerprint and add to QScans catalogue</button></div>}
       {catalogueTracks.length>0&&<div className="feature-list">{catalogueTracks.map(track=><div className="feature-list-row" key={track.id}><div><b>{track.title}</b><p>{track.artist||"Unknown artist"} · {track.fingerprint_count} fingerprints</p></div></div>)}</div>}
     </Panel>
     <p className="feature-message">QScans generates its own spectral landmark fingerprints in the browser and performs matching against its private database. Recognition is limited to indexed recordings; this is not yet a universal worldwide music catalogue. Environmental sound classification also requires a separately indexed sound library.</p>
