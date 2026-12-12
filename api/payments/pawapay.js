@@ -28,14 +28,17 @@ export default async function handler(req,res){
   try{result=rawResponse?JSON.parse(rawResponse):{};}catch{result={rawResponse:rawResponse.slice(0,1200)};}
   const providerResult=Array.isArray(result)?(result.find(item=>item?.depositId===depositId)||result[0]||{}):(result.data&&typeof result.data==="object"?(Array.isArray(result.data)?result.data[0]||{}:result.data):result);
   const rejection=providerResult.rejectionReason||providerResult.rejection_reason||result.rejectionReason||result.rejection_reason||{};
-  const rejectionCode=rejection.rejectionCode||rejection.code||providerResult.errorCode||providerResult.error_code||result.errorCode||result.error_code||"";
-  const rejectionMessage=rejection.rejectionMessage||rejection.message||providerResult.errorMessage||providerResult.error_message||providerResult.message||result.errorMessage||result.error_message||result.message||providerResult.rawResponse||result.rawResponse||"";
+  const failure=providerResult.failureReason||providerResult.failure_reason||result.failureReason||result.failure_reason||{};
+  const failureCode=typeof failure==="object"?(failure.failureCode||failure.failure_code||failure.code||""):"";
+  const failureMessage=typeof failure==="string"?failure:(failure.failureMessage||failure.failure_message||failure.message||failure.reason||"");
+  const rejectionCode=rejection.rejectionCode||rejection.code||failureCode||providerResult.errorCode||providerResult.error_code||result.errorCode||result.error_code||"";
+  const rejectionMessage=rejection.rejectionMessage||rejection.message||failureMessage||providerResult.errorMessage||providerResult.error_message||providerResult.message||result.errorMessage||result.error_message||result.message||providerResult.rawResponse||result.rawResponse||"";
   const providerStatus=String(providerResult.status||result.status||"").toUpperCase();
   if(!response.ok||!["ACCEPTED","DUPLICATE_IGNORED"].includes(providerStatus)){
    const reason=[rejectionCode,rejectionMessage].filter(Boolean).join(": ")||("PawaPay returned HTTP "+response.status+" with status "+(providerStatus||"UNKNOWN")+". Check the merchant correspondent permissions and request validation.");
-   console.error("[pawapay-deposit-rejected]",JSON.stringify({httpStatus:response.status,status:providerStatus||null,rejectionCode:rejectionCode||null,rejectionMessage:rejectionMessage||null,errorId:providerResult.errorId||result.errorId||null,errorCode:providerResult.errorCode||result.errorCode||null,responseFields:Object.keys(providerResult||{}).slice(0,30),depositId}));
-   await updatePayment("pawapay",depositId,user,{...order,provider_status:providerStatus||"REJECTED",failure_reason:reason,provider_http_status:response.status,provider_rejection_code:rejectionCode||null,provider_error_id:providerResult.errorId||result.errorId||null},"failed");
-   return send(res,502,{error:reason,code:"PAWAPAY_DEPOSIT_REJECTED",providerStatus:response.status,providerCode:rejectionCode||null,providerErrorId:providerResult.errorId||result.errorId||null});
+   console.error("[pawapay-deposit-rejected]",JSON.stringify({httpStatus:response.status,status:providerStatus||null,rejectionCode:rejectionCode||null,rejectionMessage:rejectionMessage||null,failureCode:failureCode||null,failureMessage:failureMessage||null,failureReasonType:typeof failure,correspondent,amount:plan.amount,currency:"ZMW",country:"ZMB",errorId:providerResult.errorId||result.errorId||null,errorCode:providerResult.errorCode||result.errorCode||null,responseFields:Object.keys(providerResult||{}).slice(0,30),depositId}));
+   await updatePayment("pawapay",depositId,user,{...order,provider_status:providerStatus||"REJECTED",failure_reason:reason,provider_http_status:response.status,provider_rejection_code:rejectionCode||null,provider_failure_code:failureCode||null,provider_failure_message:failureMessage||null,provider_error_id:providerResult.errorId||result.errorId||null},"failed");
+   return send(res,502,{error:reason,code:"PAWAPAY_DEPOSIT_REJECTED",providerStatus,providerHttpStatus:response.status,providerCode:rejectionCode||null,providerMessage:rejectionMessage||null,providerErrorId:providerResult.errorId||result.errorId||null});
   }
   await updatePayment("pawapay",depositId,user,{...order,provider_status:providerStatus},"pending");
   return send(res,200,{provider:"pawapay",reference:depositId,status:providerStatus,amount:plan.amount,currency:"ZMW",message:"PawaPay accepted the deposit request. Approve it on your mobile phone."});
