@@ -55,7 +55,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner}){
    if(!root||!node||!root.contains(node))return;
    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
    const selector=getSelector(node,root),computed=getComputedStyle(node);
-   selectedNode.current=node;initialStyle.current=node.getAttribute("style");
+   selectedNode.current=node;initialStyle.current={style:node.getAttribute("style"),text:node.children.length===0?node.textContent:null,src:node.tagName==="IMG"?node.getAttribute("src"):null,alt:node.tagName==="IMG"?node.alt:null,href:node.tagName==="A"?node.getAttribute("href"):null};
    const leaf=node.children.length===0&&!["INPUT","TEXTAREA","SELECT","BUTTON"].includes(node.tagName);
    const found=pageOverrides.find(x=>x.selector===selector)||{};
    const next={
@@ -110,8 +110,9 @@ export default function NativeVisualEditor({supabase,user,page,isOwner}){
   setBusy(false);
  };
  const reset=()=>{
-  if(selectedNode.current&&initialStyle.current!==null)selectedNode.current.setAttribute("style",initialStyle.current);
-  setSelected(null);selectedNode.current=null;setNotice("Selection cleared. Saved page designs were not changed.");
+  const node=selectedNode.current,snapshot=initialStyle.current;
+  if(node&&snapshot){if(snapshot.style===null)node.removeAttribute("style");else node.setAttribute("style",snapshot.style);if(snapshot.text!==null)node.textContent=snapshot.text;if(node.tagName==="IMG"){if(snapshot.src===null)node.removeAttribute("src");else node.setAttribute("src",snapshot.src);node.alt=snapshot.alt||"";}if(node.tagName==="A"){if(snapshot.href===null)node.removeAttribute("href");else node.setAttribute("href",snapshot.href);}}
+  setSelected(null);selectedNode.current=null;initialStyle.current=null;setNotice("Unsaved changes to this selection were reverted.");
  };
  if(!isOwner||!user)return null;
  return <>
