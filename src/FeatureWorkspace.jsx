@@ -25,6 +25,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const [generated,setGenerated]=useState("");
   const [referenceNumber,setReferenceNumber]=useState("");
   const [message,setMessage]=useState("");
+  const [cmsPage,setCmsPage]=useState(null);
   const [history,setHistory]=useState([]);
   const downloadBlob=(...args)=>{
     const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");
@@ -96,6 +97,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const audioFrame=useRef(null);
 
   useEffect(()=>{setMessage("");setGenerated("");setFile(null);},[active]);
+  useEffect(()=>{let alive=true;setCmsPage(null);if(!supabase)return()=>{alive=false;};const slug=active.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");supabase.from("qscans_site_content").select("title,eyebrow,intro,sections").eq("page_slug",slug).eq("published",true).maybeSingle().then(({data,error})=>{if(alive&&!error&&data)setCmsPage(data);});return()=>{alive=false;};},[active,supabase]);
   useEffect(()=>{return()=>{if(audioFrame.current)cancelAnimationFrame(audioFrame.current);if(audioRef.current){audioRef.current.getTracks().forEach(t=>t.stop());}};},[]);
 
   const generate=async()=>{
@@ -274,7 +276,8 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     "Settings":{eyebrow:"PERSONAL WORKSPACE",title:"Account Settings",intro:"Manage your sign-in, profile and security preferences.",sections:[["Profile","Keep your account details accurate and use an email address you can access."],["Password & sign-in","Use the account security controls provided by Supabase authentication. Never share sign-in codes."],["Session security","Sign out when using a shared computer and keep your browser up to date."],["Data requests","Use the Compliance Centre for privacy and data-rights information."]],action:"Open account history"},
     "Admin & Security":{eyebrow:"RESTRICTED ADMINISTRATION",title:"Admin & Security",intro:"Administrative access is limited to authorised QScans administrators.",sections:[["Access control","Grant administrative permissions only to trusted, authorised operators."],["Operational review","Review account access, service status, security events and configuration changes."],["Data handling","Use least-privilege access and avoid exposing customer documents or credentials."]],action:"Open account history"}
   };
-  const page=pageContent[active]||{eyebrow:"QSCANS WORKSPACE",title:active,intro:"Use this workspace to access the tools and information available for this service.",sections:[["Getting started","Choose the relevant tool from the workspace navigation."],["Account access","Some actions require an authenticated account."],["Help","Contact QScans support if you encounter a problem."]],action:"Contact support"};
+  const basePage=pageContent[active]||{eyebrow:"QSCANS WORKSPACE",title:active,intro:"Use this workspace to access the tools and information available for this service.",sections:[["Getting started","Choose the relevant tool from the workspace navigation."],["Account access","Some actions require an authenticated account."],["Help","Contact QScans support if you encounter a problem."]],action:"Contact support"};
+  const page=cmsPage?{...basePage,...cmsPage,action:basePage.action,sections:Array.isArray(cmsPage.sections)?cmsPage.sections:basePage.sections}:basePage;
   const serviceChecklist=[`Confirm that ${page.title.toLowerCase()} is the service you need.`,`Review the information and any provider terms before sharing documents or making a payment.`,`Keep a copy of your request and any confirmation reference for follow-up.`];
   const [formName,setFormName]=useState(user?.user_metadata?.full_name||"");
   const [formEmail,setFormEmail]=useState(user?.email||"");
