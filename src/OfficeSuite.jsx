@@ -54,7 +54,7 @@ function evaluateCellFormula(formula,cells,stack=new Set()){
 }
 function ToolbarButton({children,onClick,title}){return <button type="button" className="office-tool-button" title={title} onClick={onClick}>{children}</button>;}
 export default function OfficeSuite({initialTab="Word Studio",initialTemplate=null,supabase=null,user=null,isFreePlan=true}) {
- const saveOfficeBlob=(blob,name)=>{const quota=consumeFreeAction(isFreePlan);if(!quota.allowed){setNotice(freeLimitMessage());return;}saveBlob(blob,name);};
+ const saveOfficeBlob=(blob,name)=>{const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");if(!quota.allowed){setNotice(freeLimitMessage());return;}saveBlob(blob,name);};
  const [tab,setTab]=useState(initialTab);
  const [docTitle,setDocTitle]=useState(()=>readDraft("wordTitle","Untitled document"));
  const [docHtml,setDocHtml]=useState(()=>readDraft("wordHtml","<h1>Welcome to QScans Word</h1><p>Start writing your document here. Use the toolbar to format your text.</p>"));
