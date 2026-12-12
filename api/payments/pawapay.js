@@ -30,7 +30,7 @@ export default async function handler(req,res){
   const rejection=providerResult.rejectionReason||providerResult.rejection_reason||result.rejectionReason||result.rejection_reason||{};
   const failure=providerResult.failureReason||providerResult.failure_reason||result.failureReason||result.failure_reason||{};
   const failureCode=typeof failure==="object"?(failure.failureCode||failure.failure_code||failure.code||""):"";
-  const failureMessage=typeof failure==="string"?failure:(failure.failureMessage||failure.failure_message||failure.message||failure.reason||"");
+  const failureMessage=typeof failure==="string"?failure:(failure.failureMessage||failure.failure_message||failure.message||failure.reason||(Object.keys(failure||{}).length?JSON.stringify(failure).slice(0,600):""));
   const rejectionCode=rejection.rejectionCode||rejection.code||failureCode||providerResult.errorCode||providerResult.error_code||result.errorCode||result.error_code||"";
   const rejectionMessage=rejection.rejectionMessage||rejection.message||failureMessage||providerResult.errorMessage||providerResult.error_message||providerResult.message||result.errorMessage||result.error_message||result.message||providerResult.rawResponse||result.rawResponse||"";
   const providerStatus=String(providerResult.status||result.status||"").toUpperCase();
