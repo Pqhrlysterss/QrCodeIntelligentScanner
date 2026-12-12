@@ -24,7 +24,7 @@ export default function ContentManagement({supabase,user,pages=[]}) {
  ]);
  if(c.error)setLoadError(c.error.message);else setRecords(c.data||[]);
  if(a.error)setNotice("App records: "+a.error.message);else setApps(a.data||[]);
- if(s.data){const map={...siteSettings};s.data.forEach(x=>map[x.setting_key]=x.setting_value);setSiteSettings(old=>({...old,...map}));}
+ if(s.data){const map={...siteSettings};s.data.forEach(x=>map[x.setting_key]=x.setting_value?.value??x.setting_value);setSiteSettings(old=>({...old,...map}));}
  setMetrics({pages:c.count??(c.data||[]).length,apps:a.count??(a.data||[]).length,users:u.count??0,scans:q.count??0,documents:d.count??0});
  setBusy(false);
  };
