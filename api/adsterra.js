@@ -3,13 +3,13 @@ import {send,authenticate} from "./payments/_shared.js";
 
 
 async function domainApiRequest(path,method="GET",body){
-  const key=process.env.DOMAINNAMEAPI_API_KEY,reseller=process.env.resellerid;
+  const key=process.env.DOMAINNAMEAPI_API_KEY,reseller=process.env.DOMAINNAMEAPI_RESELLER_ID||process.env.resellerid;
   if(!key||!reseller)throw Object.assign(new Error("Domain Name API credentials are missing from the QScans server configuration."),{status:503});
-  const headers={"X-API-KEY":key,"__reseller":reseller,"X-Correlation-ID":"qscans-"+randomUUID()};
+  const correlationId="qscans-"+randomUUID();\n  const headers={"X-API-KEY":key,"__reseller":reseller,"X-Correlation-ID":correlationId};
   if(body)headers["Content-Type"]="application/json";
-  const response=await fetch("https://api.domainresellerapi.com/api/v1"+path,{method,headers,body:body?JSON.stringify(body):undefined});
+  const response=await fetch("https://api.domainresellerapi.com/api/v1"+path,{method,headers,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)}).catch(error=>{throw Object.assign(new Error("Could not reach Domain Name API within 12 seconds."),{status:504,correlationId,cause:error});});
   const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch{data={message:raw.slice(0,500)};}
-  if(!response.ok)throw Object.assign(new Error(data?.message||data?.error?.message||data?.error||"Domain Name API request failed."),{status:response.status>=500?502:response.status,details:data});
+  if(!response.ok){const message=String(data?.message||data?.error?.message||data?.error||"Domain Name API request failed.").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,240);throw Object.assign(new Error(message),{status:response.status>=500?502:response.status,providerStatus:response.status,correlationId,details:data});}\n  return {...data,__qscansCorrelationId:correlationId};
   return data;
 }
 async function domainService(req,res){
@@ -17,7 +17,7 @@ async function domainService(req,res){
     await authenticate(req);
     const body=typeof req.body==="string"?JSON.parse(req.body||"{}"):(req.body||{});
     const action=String(body.action||"search");
-    if(action==="search"){
+    if(action==="connection-test"){\n      const data=await domainApiRequest("/products/tlds?filterText=com");\n      return send(res,200,{success:true,connected:true,provider:"Domain Name API",correlation_id:data.__qscansCorrelationId});\n    }\n    if(action==="search"){
       const domainName=String(body.domainName||"").trim().toLowerCase();
       if(domainName.length>253||!/^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domainName))return send(res,400,{error:"Enter a valid full domain name, such as yourbrand.com."});
       const data=await domainApiRequest("/domains/search","POST",{domainName});
