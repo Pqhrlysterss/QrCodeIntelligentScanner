@@ -136,7 +136,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner,onManageP
   </aside>}
   <style>{`
    .qscans-native-edit-launch{position:fixed;right:22px;bottom:22px;z-index:10020;border:0;border-radius:999px;background:#29224f;color:#fff;padding:12px 17px;display:flex;align-items:center;gap:8px;font-weight:700;box-shadow:0 8px 30px #1113;cursor:pointer}
-   .qscans-native-editor-panel{position:fixed;z-index:10030;right:16px;top:84px;bottom:16px;width:min(370px,calc(100vw - 32px));overflow:auto;background:#fff;color:#1d2940;border:1px solid #dce2ed;border-radius:16px;box-shadow:0 18px 55px #1114;padding:16px;font:14px/1.4 Inter,Arial,sans-serif}
+   .qscans-native-editor-panel{position:fixed;z-index:10030;right:16px;top:76px;bottom:16px;width:min(500px,calc(100vw - 32px));overflow:auto;background:#fff;color:#1d2940;border:1px solid #dce2ed;border-radius:16px;box-shadow:0 18px 55px #1114;padding:20px;font:14px/1.5 Inter,Arial,sans-serif}
    .qscans-native-editor-panel header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;background:#fff;color:#1d2940;padding:0 0 12px;border-bottom:1px solid #e8ebf2}
    .qscans-native-editor-panel header b,.qscans-native-editor-panel header small{display:flex;align-items:center;gap:7px}.qscans-native-editor-panel header small{display:block;color:#6c7890;margin-top:4px}.qscans-native-editor-panel button{cursor:pointer}
    .qscans-native-editor-panel header button{border:0;background:#f1f3f8;border-radius:8px;padding:7px}
