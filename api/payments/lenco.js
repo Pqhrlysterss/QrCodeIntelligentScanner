@@ -18,11 +18,14 @@ export default async function handler(req,res){
   // Persist the order before requesting a wallet charge, so an unrecorded payment can never be initiated.
   await savePayment("lenco",reference,user,order,"pending");
   const response=await fetch(providerBase("lenco")+"/collections/mobile-money",{method:"POST",headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({amount:Number(plan.amount),reference,phone:phone.local,operator,country:"zm",bearer:"merchant",metadata:{application:"QScans",user_id:user.id,plan_code:plan.plan,price_id:plan.priceId,purchase_mode:plan.mode}})});
-  const result=await response.json().catch(()=>({}));
+  const rawResponse=await response.text();
+  let result={};
+  try{result=rawResponse?JSON.parse(rawResponse):{};}catch{result={rawResponse:rawResponse.slice(0,1000)};}
   if(!response.ok||result.status===false||!result.data?.status){
-   const providerMessage=String(result.message||result.data?.reasonForFailure||result.error||"Lenco rejected the collection request.");
-   await updatePayment("lenco",reference,user,{...order,provider_status:"failed",failure_reason:providerMessage}, "failed");
-   return send(res,502,{error:providerMessage,code:"LENCO_COLLECTION_REJECTED",providerStatus:response.status});
+   const providerMessage=String(result.message||result.data?.reasonForFailure||result.error||result.errorMessage||result.rawResponse||"Lenco rejected the collection request.");
+   console.error("[lenco-collection-rejected]",JSON.stringify({httpStatus:response.status,providerStatus:result.status??null,errorCode:result.errorCode||null,message:providerMessage.slice(0,500),reference}));
+   await updatePayment("lenco",reference,user,{...order,provider_status:"failed",failure_reason:providerMessage,provider_http_status:response.status,provider_error_code:result.errorCode||null}, "failed");
+   return send(res,502,{error:providerMessage,code:"LENCO_COLLECTION_REJECTED",providerStatus:response.status,providerCode:result.errorCode||null});
   }
   await updatePayment("lenco",reference,user,{...order,provider_reference:result.data.lencoReference||null,provider_status:result.data.status},"pending");
   return send(res,200,{provider:"lenco",reference,status:result.data.status,amount:plan.amount,currency:"ZMW",message:result.data.status==="pay-offline"?"Approve the payment request on your mobile phone.":"Your Lenco payment request has been created."});
