@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Camera, Copy, StopCircle, Type, ExternalLink } from "lucide-react";
+import { consumeFreeAction, freeLimitMessage } from "./freeUsage.js";
 
-export default function SmartScanner({ supabase, user }) {
+export default function SmartScanner({ supabase, user, isFreePlan = true }) {
   const [stream, setStream] = useState(null);
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
@@ -29,6 +30,8 @@ export default function SmartScanner({ supabase, user }) {
         try {
           const codes = await detector.detect(video);
           if (codes.length && codes[0].rawValue) {
+            const quota = consumeFreeAction(isFreePlan,user?.id||"visitor");
+            if (!quota.allowed) { setError(freeLimitMessage()); stop(); return; }
             const value = codes[0].rawValue;
             setResult(value);
             if (supabase && user) {
@@ -61,7 +64,7 @@ export default function SmartScanner({ supabase, user }) {
       if (timer) window.clearTimeout(timer);
       stream.getTracks().forEach(track => track.stop());
     };
-  }, [stream, supabase, user]);
+  }, [stream, supabase, user, isFreePlan]);
 
   const start = async () => {
     setError("");
@@ -96,6 +99,8 @@ export default function SmartScanner({ supabase, user }) {
         if (!codes.length || !codes[0].rawValue) {
           setError("No supported QR code or barcode was found in this image.");
         } else {
+          const quota = consumeFreeAction(isFreePlan,user?.id||"visitor");
+          if (!quota.allowed) { setError(freeLimitMessage()); return; }
           const value = codes[0].rawValue;
           setResult(value);
           if (supabase && user) {
@@ -114,6 +119,8 @@ export default function SmartScanner({ supabase, user }) {
   const saveManual = async () => {
     const value = manual.trim();
     if (!value) return;
+    const quota = consumeFreeAction(isFreePlan,user?.id||"visitor");
+    if (!quota.allowed) { setError(freeLimitMessage()); return; }
     setResult(value);
     setError("");
     if (supabase && user) {
