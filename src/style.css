@@ -998,3 +998,11 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .cms-route-sections b{font:800 10px Manrope;color:#273650}
 .cms-route-sections p{font-size:10px;margin-top:4px}
 @media(max-width:760px){.cms-route-sections{grid-template-columns:1fr}}
+
+
+.qs-cms-home-sections{background:#fff;padding:24px 28px;border-top:1px solid #edf0f5}
+.qs-cms-home-sections>div{max-width:1160px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.qs-cms-home-sections article{border:1px solid #e9edf4;border-radius:12px;padding:17px;background:#fff}
+.qs-cms-home-sections b{font:800 13px Manrope;color:#273650}
+.qs-cms-home-sections p{font-size:11px;line-height:1.7;color:#8290a4;margin:7px 0 0}
+@media(max-width:760px){.qs-cms-home-sections>div{grid-template-columns:1fr}}
