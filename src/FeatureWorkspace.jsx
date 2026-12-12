@@ -151,7 +151,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const [catalogueTracks,setCatalogueTracks]=useState([]);
   const [soundMode,setSoundMode]=useState("match");
   const [soundProgress,setSoundProgress]=useState("");
-  const audioRecognitionUrl=(import.meta.env.VITE_SUPABASE_URL||"").replace(/\\/$/,"")+"/functions/v1/qscans-audio-recognition";
+  const audioRecognitionUrl=(import.meta.env.VITE_SUPABASE_URL||"").replace(/\/$/,"")+"/functions/v1/qscans-audio-recognition";
   const createQScansFingerprints=async(blob)=>{
     const Ctx=window.AudioContext||window.webkitAudioContext;
     if(!Ctx)throw new Error("Web Audio is not supported in this browser.");
