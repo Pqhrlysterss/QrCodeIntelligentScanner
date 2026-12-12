@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/email/health",
+      "destination": "/api/adsterra?service=email"
+    },
+    {
       "source": "/api/domainnameapi",
       "destination": "/api/adsterra?service=domains"
     },
