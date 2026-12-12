@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from "react";
-import {Monitor,Smartphone,Plus,Trash2,Copy,ArrowUp,ArrowDown,Image as ImageIcon,Type,Layout,MousePointer,Save,Eye,EyeOff,Upload,ExternalLink} from "lucide-react";
+import {Monitor,Smartphone,Plus,Trash2,Copy,ArrowUp,ArrowDown,Image as ImageIcon,Type,Layout,MousePointer,Save,Eye,EyeOff,Upload,ExternalLink,Download} from "lucide-react";
 
 const slugify=value=>String(value||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120);
 const makeId=()=>globalThis.crypto?.randomUUID?.()||"block-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
