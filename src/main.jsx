@@ -15,6 +15,7 @@ import CommercialCompliance from "./CommercialCompliance.jsx";
 import AdSlot from "./AdSlot.jsx";
 import { consumeFreeAction, freeLimitMessage } from "./freeUsage.js";
 import AdsterraDashboard from "./AdsterraDashboard.jsx";
+import ContentManagement from "./ContentManagement.jsx";
 import DesignStudio from "./DesignStudio.jsx";
 const DocumentTools = React.lazy(() => import("./DocumentTools.jsx"));
 
@@ -51,7 +52,7 @@ const friendlyGoogleAuthError = (error) => {
   return message;
 };
 const publicInfoPages = new Set(["About Us", "FAQ", "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark", "Data Subject Rights", "Contact Us", "Compliance", "Public Compliance Centre"]);
-const routePageNames = ["Overview","Business Workspaces","Template Library","Account History","QR & Barcode Studio","Smart Scanner","Document Scanner","Scan History","Documents","Office Suite","Word Studio","PDF Studio","Document Studio","Spreadsheet Studio","Excel Studio","Slide Studio","PowerPoint Studio","Creative Studio","Vecta Studio","Passport Photo Creator","Document Converter","Document Resizer","File Extractor","Electronic Signature","Document Combiner","Document Sharing","Document Unlocker","Document Reader","Sound Detector","Video Downloader","Social Media Downloader","Sound & Media","Business Services","Service Requests","Domains & Email","Communications","Virtual Numbers","Global Virtual Office","Virtual Office Plan","Virtual Office Marketplace","Submit Office Documents","Plans & Billing","Public Compliance Centre","Compliance","About Us","FAQ","Terms of Service","Refund Policy","Privacy Policy","Copyright & Trademark","Data Subject Rights","Contact Us","Install App","Qizmoney","Admin & Security","Settings"];
+const routePageNames = ["Overview","Business Workspaces","Template Library","Account History","QR & Barcode Studio","Smart Scanner","Document Scanner","Scan History","Documents","Office Suite","Word Studio","PDF Studio","Document Studio","Spreadsheet Studio","Excel Studio","Slide Studio","PowerPoint Studio","Creative Studio","Vecta Studio","Passport Photo Creator","Document Converter","Document Resizer","File Extractor","Electronic Signature","Document Combiner","Document Sharing","Document Unlocker","Document Reader","Sound Detector","Video Downloader","Social Media Downloader","Sound & Media","Business Services","Service Requests","Domains & Email","Communications","Virtual Numbers","Global Virtual Office","Virtual Office Plan","Virtual Office Marketplace","Submit Office Documents","Plans & Billing","Public Compliance Centre","Compliance","About Us","FAQ","Terms of Service","Refund Policy","Privacy Policy","Copyright & Trademark","Data Subject Rights","Contact Us","Install App","Qizmoney","Admin & Security","Content Management","Settings"];
 const pageSlug = (page) => page === "Overview" ? "home" : String(page).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const resolvePageFromLocation = () => {
   const params = new URLSearchParams(window.location.search);
@@ -117,6 +118,7 @@ function ShareMenu({title="Qr docx Intelligent Technology",text="Official worksp
 function App() {
   useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(error => console.warn("QScans offline installation is unavailable:", error)); }, []);
   const [session, setSession] = useState(null);
+  const isOwner = String(session?.user?.email || "").trim().toLowerCase() === "pqhrlysterss766@gmail.com";
   const [legacyRole, setLegacyRole] = useState("Free");
   const [accountPlanResolved, setAccountPlanResolved] = useState(false);
   const [accountHasPaidPlan, setAccountHasPaidPlan] = useState(false);
@@ -196,8 +198,8 @@ function App() {
       if (paidError) console.warn("QScans billing entitlement lookup failed", paidError);
       const activePlans = paidRows || [];
       const paidPlan = activePlans.find(row => row.plan_code === "all_tools_premium")?.plan_code || activePlans[0]?.plan_code || "";
-      const legacyPlan = legacy?.legacy_role || "Free";
-      const role = String(legacyPlan).toLowerCase() === "admin"
+      const legacyPlan = isOwner ? "Admin" : (String(legacy?.legacy_role || "Free").toLowerCase() === "admin" ? "Free" : legacy?.legacy_role || "Free");
+      const role = isOwner
         ? "Admin"
         : paidPlan === "all_tools_premium" ? "All-Tools Premium"
         : paidPlan === "premium" ? "Premium"
@@ -382,15 +384,15 @@ function App() {
     {name:"Workspace",items:[["Overview",LayoutDashboard],["Business Workspaces",Building2],["Template Library",Sparkles],["Account History",FileText],["QR & Barcode Studio",QrCode],["Smart Scanner",ScanLine],["Document Scanner",ScanLine],["Scan History",FileText],["Documents",FileText],["Office Suite",FileText],["Word Studio",FileText],["PDF Studio",FileText],["Document Studio",FileText],["Spreadsheet Studio",FileText],["Excel Studio",FileText],["Slide Studio",FileText],["PowerPoint Studio",FileText],["Creative Studio",Sparkles],["Vecta Studio",Sparkles],["Passport Photo Creator",ImageIcon],["Document Converter",FileText],["Document Resizer",FileText],["File Extractor",FileText],["Electronic Signature",FileText],["Document Combiner",FileText],["Document Sharing",FileText],["Document Unlocker",FileText],["Document Reader",FileText],["Sound Detector",ScanLine],["Video Downloader",Download],["Social Media Downloader",ImageIcon],["Sound & Media",Volume2]]},
     {name:"Business",items:[["Business Services",LayoutDashboard],["Service Requests",FileText],["Domains & Email",Link2],["Communications",PhoneCall],["Virtual Numbers",Mail],["Global Virtual Office",LayoutDashboard],["Virtual Office Plan",Crown],["Virtual Office Marketplace",LayoutDashboard],["Submit Office Documents",FileText],["Plans & Billing",Crown],["Public Compliance Centre",ShieldCheck]]},
     {name:"Information",items:[["Compliance",ShieldCheck],["About Us",FileText],["FAQ",FileText],["Terms of Service",FileText],["Refund Policy",FileText],["Privacy Policy",ShieldCheck],["Copyright & Trademark",ShieldCheck],["Data Subject Rights",ShieldCheck],["Contact Us",Mail],["Install App",Download],["Qizmoney",Crown]]},
-    {name:"Management",items:[["Admin & Security",ShieldCheck],["Settings",Settings]]}
+    {name:"Management",items:[["Admin & Security",ShieldCheck],["Content Management",FileText],["Settings",Settings]]}
   ];
-  const hasPaidAccess = accountHasPaidPlan || legacyRole.toLowerCase() === "admin";
+  const hasPaidAccess = isOwner || accountHasPaidPlan || legacyRole.toLowerCase() === "admin";
   // Ads stay enabled for visitors and accounts without a verified paid subscription.
   // A billing lookup error must not silently turn off Free-plan advertisements.
-  const showFreeAds = !accountHasPaidPlan && legacyRole.toLowerCase() !== "admin";
+  const showFreeAds = !isOwner && !accountHasPaidPlan && legacyRole.toLowerCase() !== "admin";
   const searchMatches = searchTerm.trim() ? (() => {
     const q=searchTerm.trim().toLowerCase();
-    const pages=sections.flatMap(group=>group.items.map(([name,Icon])=>({name,Icon,group:group.name}))).filter(item=>item.name.toLowerCase().includes(q) && (item.name !== "Admin & Security" || legacyRole.toLowerCase() === "admin"));
+    const pages=sections.flatMap(group=>group.items.map(([name,Icon])=>({name,Icon,group:group.name}))).filter(item=>item.name.toLowerCase().includes(q) && (item.name !== "Admin & Security" && item.name !== "Content Management" || isOwner));
     const matches=templateIndex.filter(item=>[item.name,item.category,item.description].join(" ").toLowerCase().includes(q)).slice(0,6).map(item=>({name:item.name,Icon:Sparkles,group:"Template · "+item.category,template:item,templateQuery:q}));
     return [...matches,...pages].slice(0,8);
   })() : [];
@@ -477,14 +479,14 @@ function App() {
     <aside className={"sidebar "+(mobileNav?"show":"")}>
       <div className="brand"><div className="brand-mark"><QrCode size={23}/></div><div><b>Qr docx Intelligent Technology</b><small>official workspaces Intelligent Technology.</small></div><button className="close-nav" onClick={()=>setMobileNav(false)}>×</button></div>
       <div className="workspace"><div className="avatar">Q</div><div><b>Personal workspace</b><small>{legacyRole} workspace</small></div><span>⌄</span></div>
-      {sections.map(section=><div className="nav-section" key={section.name}><small className="nav-label">{section.name}</small>{section.items.filter(([name])=>name!=="Admin & Security"||legacyRole.toLowerCase()==="admin").map(([name,Icon])=><button key={name} className={"nav-item "+(active===name?"selected":"")} onClick={()=>{setActive(name);setMobileNav(false)}}><Icon size={17}/><span>{name}</span>{session&&!hasPaidAccess&&!freeAccessPages.has(name)&&<Crown size={12} className="nav-crown" aria-label="Upgrade required"/>}{name==="Plans & Billing"&&<Crown size={14} className="nav-crown"/>}</button>)}</div>)}
+      {sections.map(section=><div className="nav-section" key={section.name}><small className="nav-label">{section.name}</small>{section.items.filter(([name])=>(name!=="Admin & Security"&&name!=="Content Management")||isOwner).map(([name,Icon])=><button key={name} className={"nav-item "+(active===name?"selected":"")} onClick={()=>{setActive(name);setMobileNav(false)}}><Icon size={17}/><span>{name}</span>{session&&!hasPaidAccess&&!freeAccessPages.has(name)&&<Crown size={12} className="nav-crown" aria-label="Upgrade required"/>}{name==="Plans & Billing"&&<Crown size={14} className="nav-crown"/>}</button>)}</div>)}
       <div className="sidebar-bottom"><div className="upgrade"><div className="upgrade-icon"><Sparkles size={17}/></div><b>Unlock the full workspace</b><p>Go Premium for an ad-free experience and advanced tools.</p><button onClick={()=>setActive("Plans & Billing")}>Explore plans <ArrowUpRight size={14}/></button></div><div className="profile"><div className="avatar">QP</div><div><b>{session?.user?.email || "Guest visitor"}</b><small>{session ? legacyRole + " plan" : "Free visitor access"}</small></div><Settings size={16}/></div></div>
     </aside>
     {mobileNav&&<button className="scrim" onClick={()=>setMobileNav(false)} aria-label="Close navigation"/>}
     <aside className="pages-rail" aria-label="All QScans pages">
       <div className="pages-rail-heading"><b>All pages</b><small>{sections.reduce((n,group)=>n+group.items.length,0)} workspace pages</small></div>
       <div className="pages-rail-scroll">
-        {sections.map(section=><div className="pages-rail-group" key={section.name}><small>{section.name}</small>{section.items.filter(([name])=>name!=="Admin & Security"||legacyRole.toLowerCase()==="admin").map(([name,Icon])=><button key={name} className={active===name?"active":""} onClick={()=>setActive(name)}><Icon size={14}/><span>{name}</span>{!freeAccessPages.has(name)&&name!=="Admin & Security"&&<Crown size={11} aria-label="Paid access"/>}</button>)}</div>)}
+        {sections.map(section=><div className="pages-rail-group" key={section.name}><small>{section.name}</small>{section.items.filter(([name])=>(name!=="Admin & Security"&&name!=="Content Management")||isOwner).map(([name,Icon])=><button key={name} className={active===name?"active":""} onClick={()=>setActive(name)}><Icon size={14}/><span>{name}</span>{!freeAccessPages.has(name)&&name!=="Admin & Security"&&<Crown size={11} aria-label="Paid access"/>}</button>)}</div>)}
       </div>
     </aside>
     <main className="main">
@@ -557,7 +559,7 @@ function App() {
             </div>
           </div>
           <p className="history-footnote">Imported history is read-only. Payment records do not activate subscriptions; only verified payment-provider events can do that.</p>
-        </div> : active === "Admin & Security" && legacyRole.toLowerCase() === "admin" ? <AdsterraDashboard supabase={supabase}/> : <FeatureWorkspace active={active} supabase={supabase} user={session?.user} setActive={setActive} legacyRole={legacyRole} isFreePlan={!hasPaidAccess}/>}
+        </div> : active === "Content Management" && isOwner ? <ContentManagement supabase={supabase} user={session?.user} pages={routePageNames}/> : active === "Admin & Security" && isOwner ? <AdsterraDashboard supabase={supabase}/> : <FeatureWorkspace active={active} supabase={supabase} user={session?.user} setActive={setActive} legacyRole={legacyRole} isFreePlan={!hasPaidAccess}/>}
         <div className="content-share-row"><ShareMenu title={"QScans — "+active} text={"Explore "+active+" on QScans"}/></div>
         {showFreeAds && <AdSlot format="rectangle" className="workspace-ad-bottom"/>}
         {showFreeAds && <AdSlot format="mobile" className="workspace-ad-prefooter"/>}
