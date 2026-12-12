@@ -100,7 +100,7 @@ function ShareMenu({title="Qr docx Intelligent Technology",text="Official worksp
     {name:"Instagram",slug:"instagram"},
     {name:"X",slug:"x",href:"https://twitter.com/intent/tweet?text="+shareText+"&url="+shareUrl},
     {name:"Telegram",slug:"telegram",href:"https://t.me/share/url?url="+shareUrl+"&text="+shareText},
-    {name:"LinkedIn",slug:"linkedin",href:"https://www.linkedin.com/sharing/share-offsite/?url="+shareUrl},
+    {name:"LinkedIn",slug:"linkedin",logo:"https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/linkedin.svg",href:"https://www.linkedin.com/sharing/share-offsite/?url="+shareUrl},
     {name:"TikTok",slug:"tiktok"},
     {name:"Snapchat",slug:"snapchat"},
     {name:"YouTube",slug:"youtube"},
@@ -111,7 +111,7 @@ function ShareMenu({title="Qr docx Intelligent Technology",text="Official worksp
   ];
   const copy=async()=>{try{await navigator.clipboard.writeText(url);window.alert("Link copied. Paste it into any app.");}catch{window.prompt("Copy this link:",url);}};
   const shareToApp=async()=>{try{if(navigator.share)await navigator.share({title,text,url});else await copy();}catch(e){if(e?.name!=="AbortError")await copy();}};
-  return <div className={"qscans-share-menu"+(compact?" compact":"")}><button type="button" className={compact?"logout-btn":"content-share-btn"} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Share2 size={15}/> Share</button>{open&&<div className="qscans-share-panel"><strong>Share to an app</strong><p className="qscans-share-hint">Choose an app below. Apps without a direct web-share link use your device's share menu.</p><div className="qscans-share-grid">{apps.map(app=>{const logo="https://cdn.simpleicons.org/"+app.slug;return app.href?<a key={app.name} href={app.href} target={app.name==="Email"?"_self":"_blank"} rel="noopener noreferrer"><img src={logo} alt="" loading="lazy"/><span>{app.name}</span></a>:<button key={app.name} type="button" onClick={shareToApp}><img src={logo} alt="" loading="lazy"/><span>{app.name}</span></button>;})}</div><div className="qscans-share-actions"><button type="button" onClick={copy}>Copy link</button><button type="button" onClick={shareToApp}>More apps…</button></div></div>}</div>;
+  return <div className={"qscans-share-menu"+(compact?" compact":"")}><button type="button" className={compact?"logout-btn":"content-share-btn"} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Share2 size={15}/> Share</button>{open&&<div className="qscans-share-panel"><strong>Share to an app</strong><p className="qscans-share-hint">Choose an app below. Apps without a direct web-share link use your device's share menu.</p><div className="qscans-share-grid">{apps.map(app=>{const logo=app.logo||("https://cdn.simpleicons.org/"+app.slug);const image=<img src={logo} alt={app.name+" logo"} loading="lazy" onError={e=>{if(app.name==="LinkedIn"&&!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="1";e.currentTarget.src="https://cdn.simpleicons.org/linkedin/0A66C2";}}}/>;return app.href?<a key={app.name} href={app.href} target={app.name==="Email"?"_self":"_blank"} rel="noopener noreferrer">{image}<span>{app.name}</span></a>:<button key={app.name} type="button" onClick={shareToApp}>{image}<span>{app.name}</span></button>;})}</div><div className="qscans-share-actions"><button type="button" onClick={copy}>Copy link</button><button type="button" onClick={shareToApp}>More apps…</button></div></div>}</div>;
 }
 
 function App() {
