@@ -28,7 +28,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const downloadBlob=(...args)=>{
     const quota=consumeFreeAction(isFreePlan);
     if(!quota.allowed){window.alert(freeLimitMessage());return;}
-    downloadBlob(...args);
+    DownloadBlob(...args);
   };
 
   const [file,setFile]=useState(null);
