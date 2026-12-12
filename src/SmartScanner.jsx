@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Camera, Copy, StopCircle, Type } from "lucide-react";
+import { Camera, Copy, StopCircle, Type, ExternalLink } from "lucide-react";
 
 export default function SmartScanner({ supabase, user }) {
   const [stream, setStream] = useState(null);
@@ -123,6 +123,34 @@ export default function SmartScanner({ supabase, user }) {
       if (saveError) setError("Result shown, but it could not be saved: " + saveError.message);
     }
   };
+  const scannedLink = (() => {
+    const candidate = String(result || "").trim();
+    if (!candidate) return "";
+    try {
+      const parsed = new URL(candidate);
+      return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
+    } catch {
+      if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s]*)?$/i.test(candidate)) {
+        try { return new URL("https://" + candidate).href; } catch { return ""; }
+      }
+      return "";
+    }
+  })();
+  const copyValue = async value => {
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
+      else {
+        const field = document.createElement("textarea");
+        field.value = value; document.body.appendChild(field); field.select();
+        document.execCommand("copy"); field.remove();
+      }
+      setError("");
+    } catch { setError("Copy was blocked by the browser. Select the scanned content and copy it manually."); }
+  };
+  const openScannedLink = () => {
+    if (!scannedLink) return;
+    window.open(scannedLink, "_blank", "noopener,noreferrer");
+  };
   return <div className="panel module-panel">
     <div className="panel-heading"><div><h2>Smart QR & barcode scanner</h2><p>Scan supported QR codes and barcodes with your device camera.</p></div><span className="preview-label">LIVE SCANNER</span></div>
     <div className="scanner-stage">
@@ -132,7 +160,7 @@ export default function SmartScanner({ supabase, user }) {
       {!stream ? <button className="primary-btn" onClick={start}><Camera size={16}/> Start camera</button> : <button className="secondary-btn" onClick={stop}><StopCircle size={16}/> Stop camera</button>}
     </div>
     {error && <div className="auth-message">{error}</div>}
-    {result && <div className="scan-result"><b>Scanned content</b><p>{result}</p><button className="secondary-btn" onClick={() => navigator.clipboard?.writeText(result)}><Copy size={14}/> Copy result</button></div>}
+    {result && <div className="scan-result"><b>Scanned content</b><p className="scan-result-value">{result}</p>{scannedLink && <div className="scan-link-detected"><b>Website link detected</b><span>{scannedLink}</span></div>}<div className="action-row"><button className="secondary-btn" onClick={() => copyValue(result)}><Copy size={14}/> Copy result</button>{scannedLink && <><button className="primary-btn" onClick={openScannedLink}><ExternalLink size={14}/> Open link in new tab</button><button className="secondary-btn" onClick={() => copyValue(scannedLink)}><Copy size={14}/> Copy link</button></>}</div></div>}
     <div className="document-upload"><label className="upload-btn"><input type="file" accept="image/*" onChange={scanImage} disabled={imageBusy}/><span><Camera size={16}/>{imageBusy ? "Scanning image…" : "Scan a QR/barcode image"}</span></label><small>Choose a photo or screenshot containing a code.</small></div>
     <div className="manual-scan"><label className="field-label">ENTER OR PASTE A CODE MANUALLY</label><div className="input-wrap"><Type size={17}/><input value={manual} onChange={e => setManual(e.target.value)} placeholder="Scanned text or URL"/></div><button className="primary-btn" onClick={saveManual}>Save scan result</button></div>
   </div>;
