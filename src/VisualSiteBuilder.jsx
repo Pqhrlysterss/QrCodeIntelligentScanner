@@ -42,6 +42,7 @@ export default function VisualSiteBuilder({supabase,user,pages=[],records=[],acc
   setIntro(row?.intro||"");
   setBlocks(normalise(row?.sections));
   setPublished(row?.published??true);
+  setAudience(row?.audience||accessRules.find(rule=>rule.page_slug===slug)?.audience||"everyone");
   setSelectedId(null);
   setNotice("");
  },[slug,records,pageOptions,accessRules]);
