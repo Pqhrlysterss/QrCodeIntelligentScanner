@@ -42,7 +42,11 @@ export default function VisualSiteBuilder({supabase,user,pages=[],records=[],acc
   setIntro(row?.intro||"");
   setBlocks(normalise(row?.sections));
   setPublished(row?.published??true);
-  setAudience(row?.audience||accessRules.find(rule=>rule.page_slug===slug)?.audience||"everyone");\n  setSeoTitle(row?.seo_title||"");\n  setSeoDescription(row?.seo_description||"");\n  setSeoKeywords(row?.seo_keywords||"");\n  setOgImageUrl(row?.og_image_url||"");
+  setAudience(row?.audience||accessRules.find(rule=>rule.page_slug===slug)?.audience||"everyone");
+  setSeoTitle(row?.seo_title||"");
+  setSeoDescription(row?.seo_description||"");
+  setSeoKeywords(row?.seo_keywords||"");
+  setOgImageUrl(row?.og_image_url||"");
   setSelectedId(null);
   setNotice("");
  },[slug,records,pageOptions,accessRules]);
