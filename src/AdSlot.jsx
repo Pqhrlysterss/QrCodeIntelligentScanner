@@ -34,6 +34,7 @@ export default function AdSlot({ format = "rectangle", className = "" }) {
         host.appendChild(container);
         const script = document.createElement("script");
         script.async = true;
+        script.fetchPriority = "high";
         script.dataset.cfasync = "false";
         script.src = ZONE_SRC;
         script.onload = () => {};
