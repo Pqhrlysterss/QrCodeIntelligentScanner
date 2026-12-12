@@ -52,7 +52,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner,onManageP
   if(!enabled)return;
   const onClick=event=>{
    if(event.target.closest(".qscans-native-editor-panel, .qscans-native-edit-launch"))return;
-   const root=document.querySelector(ROOT),node=event.target.closest("h1,h2,h3,h4,h5,p,a,button,img,article,section,li,label,div,span,b,strong");
+   const root=document.querySelector(rootSelector),node=event.target.closest("h1,h2,h3,h4,h5,p,a,button,img,article,section,li,label,div,span,b,strong");
    if(!root||!node||!root.contains(node))return;
    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
    const selector=getSelector(node,root,rootSelector),computed=getComputedStyle(node);
@@ -75,10 +75,10 @@ export default function NativeVisualEditor({supabase,user,page,isOwner,onManageP
 
  useEffect(()=>{
   if(!enabled)return;
-  const root=document.querySelector(ROOT);
+  const root=document.querySelector(rootSelector);
   if(root)root.style.outline="2px dashed #7c6df0";
   return()=>{if(root)root.style.outline="";};
- },[enabled]);
+ },[enabled,rootSelector]);
 
  const update=(key,value)=>{
   setValues(old=>{
