@@ -910,3 +910,29 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .content-share-row{display:flex;justify-content:flex-end;align-items:center;margin:22px 0 10px;padding-top:14px;border-top:1px solid #e9edf4}
 .content-share-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:9px 15px;border:1px solid #dbe3ef;border-radius:9px;background:#fff;color:#24436b;font:700 12px 'DM Sans',sans-serif;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
 .content-share-btn:hover{background:#f3f7ff;border-color:#aebfda;transform:translateY(-1px)}
+
+
+/* Public pre-login header branding: readable hierarchy and responsive spacing */
+.qscans-site .qs-top{min-height:76px;height:auto;gap:22px;padding:12px max(calc((100% - 1200px)/2),clamp(16px,3vw,36px));}
+.qscans-site .qs-brand{gap:12px;flex:0 0 auto;align-items:center;color:#142b49;min-width:260px;}
+.qscans-site .qs-brand>span:first-child{display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:11px;flex:0 0 42px;}
+.qscans-site .qs-brand-copy{gap:4px;min-width:0;}
+.qscans-site .qs-brand-copy b{display:block;font-size:clamp(17px,1.55vw,22px);line-height:1.18;letter-spacing:-.45px;font-weight:850;white-space:normal;color:#142b49;}
+.qscans-site .qs-brand-copy small{display:block;font-size:12px;line-height:1.4;letter-spacing:.15px;font-weight:650;color:#52647b;opacity:1;}
+.qscans-site .qs-top nav{flex-wrap:wrap;justify-content:flex-end;gap:9px 15px;}
+.qscans-site .qs-top nav a{font-size:12px;line-height:1.4;font-weight:600;color:#34465d;white-space:nowrap;}
+.qscans-site .qs-top nav button{font-size:12px;line-height:1.2;font-weight:700;padding:9px 12px;color:#263c57;border-radius:7px;white-space:nowrap;}
+.qscans-site .qs-top nav .qs-sign{padding:10px 15px;color:#fff;}
+@media(max-width:900px){
+ .qscans-site .qs-top{align-items:flex-start;flex-direction:column;gap:12px;padding:14px 20px;}
+ .qscans-site .qs-top nav{justify-content:flex-start;width:100%;}
+}
+@media(max-width:520px){
+ .qscans-site .qs-top{padding:13px 15px;}
+ .qscans-site .qs-brand{min-width:0;width:100%;gap:10px;}
+ .qscans-site .qs-brand>span:first-child{width:38px;height:38px;flex-basis:38px;}
+ .qscans-site .qs-brand-copy b{font-size:17px;letter-spacing:-.25px;}
+ .qscans-site .qs-brand-copy small{font-size:11px;}
+ .qscans-site .qs-top nav{gap:8px 11px;}
+ .qscans-site .qs-top nav a{font-size:11px;}
+}
