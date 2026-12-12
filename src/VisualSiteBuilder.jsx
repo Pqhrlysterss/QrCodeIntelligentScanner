@@ -30,7 +30,8 @@ function BlockView({block,selected,onSelect,compact=false}){
   </>}
  </section>;
 }
-export default function VisualSiteBuilder({supabase,user,pages=[],records=[],onSaved}){
+export default function VisualSiteBuilder({supabase,user,pages=[],records=[],accessRules=[],onSaved}){
+ const [draftPage,setDraftPage]=useState(null);
  const pageOptions=useMemo(()=>{const list=[{name:"Public Homepage",slug:"home"},...pages.filter(x=>x!=="Content Management"&&x!=="Overview").map(name=>({name,slug:slugify(name)}))];(records||[]).forEach(row=>{if(!list.some(x=>x.slug===row.page_slug))list.push({name:row.title||row.page_slug,slug:row.page_slug});});if(draftPage&&!list.some(x=>x.slug===draftPage.slug))list.push(draftPage);return list;},[pages,records,draftPage]);
  const [slug,setSlug]=useState("home"),[blocks,setBlocks]=useState([]),[selectedId,setSelectedId]=useState(null),[title,setTitle]=useState(""),[eyebrow,setEyebrow]=useState(""),[intro,setIntro]=useState(""),[published,setPublished]=useState(true),[audience,setAudience]=useState("everyone"),[device,setDevice]=useState("desktop"),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[uploading,setUploading]=useState(false);
  const record=records.find(x=>x.page_slug===slug);
