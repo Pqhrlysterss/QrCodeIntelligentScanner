@@ -129,7 +129,7 @@ export async function stripePlanCatalog(){
   if(!price.active||!product?.active)return false;
   const name=String(product.name||"").toLowerCase();
   if(name.includes("mediaflow"))return false;
-  if(price.recurring)return product.metadata?.plan==="all_tools_premium"||name.includes("scan in your printer")||name.includes("virtual office")||name.includes("starter / premium catalogue")||name.includes("starter and premium");
+  if(price.recurring)return product.metadata?.plan==="all_tools_premium"||name.includes("all-tools premium")||name.includes("all tools premium")||name.includes("scan in your printer")||name.includes("virtual office")||name.includes("starter / premium catalogue")||name.includes("starter and premium")||product.id==="prod_VfB9dJb0NkxUV2"||product.id==="prod_VgItvwByAeKfJT";
   return name.includes("passport photo")||name.includes("scan pack")||name.includes("scan in your printer");
  }).map(price=>{
   const product=price.product,legacy=STRIPE_CATALOG_LEGACY[price.id]||{};
