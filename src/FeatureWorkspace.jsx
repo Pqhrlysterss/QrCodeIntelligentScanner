@@ -4,6 +4,7 @@ import JsBarcode from "jsbarcode";
 import VirtualOfficePortal from "./VirtualOfficePortal.jsx";
 import { consumeFreeAction, freeLimitMessage } from "./freeUsage.js";
 import QScansCommunications from "./QScansCommunications.jsx";
+import DomainStore from "./DomainStore.jsx";
 import { QrCode, Barcode, Download, Copy, Upload, FileText, Image, Camera, Plus, Trash2, Play, Square, Save, Search, ShieldCheck, Globe, Building2, Mail, CreditCard, Sparkles, Presentation, Sheet, PenTool, Volume2, Film } from "lucide-react";
 
 const card = "feature-panel";
@@ -159,6 +160,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const drawPassport=()=>{const c=canvasRef.current;if(!c||!photoUrl)return;const img=new window.Image();img.onload=()=>{c.width=413;c.height=531;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);const scale=Math.max(c.width/img.width,c.height/img.height);const w=img.width*scale,h=img.height*scale;x.drawImage(img,(c.width-w)/2,(c.height-h)/2,w,h);};img.src=photoUrl;};
   useEffect(()=>{drawPassport();},[photoUrl]);
 
+  if(active==="Domains & Email") return <DomainStore supabase={supabase} user={user}/>;
   if(active==="Communications") return <QScansCommunications supabase={supabase} user={user}/>;
   if(["Business Services","Virtual Numbers","Global Virtual Office","Virtual Office Plan","Virtual Office Marketplace","Submit Office Documents"].includes(active)) return <VirtualOfficePortal supabase={supabase} user={user} legacyRole={legacyRole}/>;
 
