@@ -850,3 +850,25 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .qscans-ad-action{flex:0 0 auto;padding:9px 12px;border-radius:7px;background:#1e3a8a;color:#fff;font-size:12px;font-weight:800}
 .qscans-ad-slot .qscans-ad-smartlink:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
 @media(max-width:520px){.qscans-ad-slot .qscans-ad-smartlink{gap:9px;padding:12px}.qscans-ad-action{font-size:11px;padding:8px}.qscans-ad-copy strong{font-size:12px}.qscans-ad-copy small{font-size:11px}}
+
+/* Qr docx Intelligent Technology branding, responsive home content and scanner links */
+.brand{min-width:0}
+.brand>div:last-of-type{min-width:0;max-width:175px}
+.brand b{display:block;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.brand small{font-size:8px;line-height:1.3;white-space:normal}
+.qs-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.qs-brand-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.qs-brand-copy b{font-size:14px;line-height:1.2}
+.qs-brand-copy small{font-size:9px;opacity:.78;line-height:1.3}
+.main{min-height:100vh;height:auto;overflow:visible}
+.content{height:auto;max-height:none;min-height:0;overflow:visible!important}
+.home-dashboard,.home-tool-grid,.home-service-grid,.home-suite-grid{min-width:0;max-width:100%;overflow:visible}
+.scan-result-value{overflow-wrap:anywhere;word-break:break-word}
+.scan-link-detected{display:flex;flex-direction:column;gap:5px;margin:10px 0;padding:12px;border:1px solid #d9e8ff;border-radius:10px;background:#f5f9ff}
+.scan-link-detected span{overflow-wrap:anywhere;color:#2863a5;font-size:12px}
+@media(max-width:760px){
+  .content{overflow:visible!important}
+  .home-welcome{align-items:flex-start}
+  .home-welcome>div:first-child{min-width:0}
+  .qs-brand-copy b{font-size:12px}
+}

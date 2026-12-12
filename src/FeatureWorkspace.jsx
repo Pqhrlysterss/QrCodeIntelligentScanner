@@ -25,6 +25,9 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const [message,setMessage]=useState("");
   const [history,setHistory]=useState([]);
   const [file,setFile]=useState(null);
+  const [ocrBusy,setOcrBusy]=useState(false);
+  const [ocrResult,setOcrResult]=useState("");
+  const [ocrLanguage,setOcrLanguage]=useState("eng");
   const [rows,setRows]=useState([["Item","Quantity","Price"],["Product A","2","10"],["Product B","3","15"]]);
   const [slides,setSlides]=useState([{title:"Welcome to QScans",body:"Create a presentation for your next meeting."}]);
   const [slideIndex,setSlideIndex]=useState(0);
@@ -164,7 +167,40 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
 
   if(active==="Scan History") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">YOUR ACTIVITY</span><h1>Scan History</h1><p>Review scans recorded in your QScans account.</p></div><button className={secondary} onClick={loadHistory}><Search size={15}/> Refresh</button></div><Panel title="Recent scan events">{message&&<p className="feature-message">{message}</p>}{history.length?history.map(item=><div className="feature-list-row" key={item.id}><div><b>{item.event_type||"Scan event"}</b><p>{item.source||"Source not recorded"} · {JSON.stringify(item.metadata||{})}</p><small>{new Date(item.created_at).toLocaleString()}</small></div></div>):<div className="feature-empty">No scan events are currently available for this account.</div>}</Panel></div>;
 
-  if(active==="Document Scanner") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">CAPTURE & PREPARE</span><h1>Document Scanner</h1><p>Upload a document image, preview it, and save a cleaned copy. Camera capture is available on supported devices.</p></div><Camera size={42}/></div><Panel title="Scan or upload a document"><label className="feature-upload"><Upload/><b>Select an image or take a photo</b><span>JPG, PNG or WEBP</span><input type="file" accept="image/*" capture="environment" onChange={e=>{const f=e.target.files?.[0];if(f)setFile({name:f.name,url:URL.createObjectURL(f)});}}/></label>{file&&<div className="feature-preview"><img src={file.url} alt="Document preview"/><p>{file.name}</p><button className={secondary} onClick={async()=>{const response=await fetch(file.url);const blob=await response.blob();DownloadBlob(blob,"scanned-document.png");}}>Download image</button></div>}</Panel><p className="feature-message">Automatic edge detection, OCR text extraction and physical scanner driver support are not connected yet.</p></div>;
+  const runDocumentOcr=async()=>{
+    const source=file?.rawFile;
+    if(!source){setMessage("Choose a document image or PDF first.");return;}
+    setOcrBusy(true);setOcrResult("");setMessage("Preparing OCR…");
+    let worker;
+    try{
+      const {createWorker}=await import("tesseract.js");
+      worker=await createWorker(ocrLanguage);
+      const chunks=[];
+      if(/\.pdf$/i.test(source.name)||source.type==="application/pdf"){
+        const [pdfjs,workerAsset]=await Promise.all([import("pdfjs-dist"),import("pdfjs-dist/build/pdf.worker.min.mjs?url")]);
+        pdfjs.GlobalWorkerOptions.workerSrc=workerAsset.default;
+        const doc=await pdfjs.getDocument({data:await source.arrayBuffer()}).promise;
+        for(let pageNumber=1;pageNumber<=doc.numPages;pageNumber++){
+          setMessage("Recognising text on PDF page "+pageNumber+" of "+doc.numPages+"…");
+          const page=await doc.getPage(pageNumber),viewport=page.getViewport({scale:2}),canvas=document.createElement("canvas");
+          canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+          await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+          const result=await worker.recognize(canvas);
+          chunks.push("Page "+pageNumber+"\n"+result.data.text);
+          canvas.width=0;canvas.height=0;
+        }
+      }else if(source.type.startsWith("image/")){
+        const bitmap=await createImageBitmap(source),canvas=document.createElement("canvas");
+        canvas.width=bitmap.width;canvas.height=bitmap.height;canvas.getContext("2d").drawImage(bitmap,0,0);bitmap.close?.();
+        const result=await worker.recognize(canvas);chunks.push(result.data.text);canvas.width=0;canvas.height=0;
+      }else throw new Error("Choose a PDF, JPG, PNG or WEBP image.");
+      const extracted=chunks.join("\n\n").trim();
+      if(!extracted)throw new Error("No readable text was detected. Try a clearer scan or another OCR language.");
+      setOcrResult(extracted);setMessage("OCR completed. Text was extracted from "+chunks.length+" page(s).");
+    }catch(error){setMessage(error.message||"OCR could not process this document.");}
+    finally{if(worker)await worker.terminate();setOcrBusy(false);}
+  };
+  if(active==="Document Scanner") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">CAPTURE · OCR · EXPORT</span><h1>Document Scanner</h1><p>Capture a page with your camera or upload a PDF or image. Extract searchable text from every page and download the result.</p></div><Camera size={42}/></div><Panel title="Scan or upload a document"><label className="feature-upload"><Upload/><b>Select a PDF or take a document photo</b><span>PDF, JPG, PNG or WEBP · camera capture on supported phones</span><input type="file" accept="application/pdf,.pdf,image/*" capture="environment" onChange={e=>{const f=e.target.files?.[0];if(f){setFile({name:f.name,url:URL.createObjectURL(f),rawFile:f});setOcrResult("");setMessage("Document ready. Run OCR to extract text.");}}}/></label>{file&&<div className="feature-preview">{file.rawFile?.type?.startsWith("image/")?<img src={file.url} alt="Document preview"/>:<div className="feature-empty"><FileText size={28}/><b>{file.name}</b><span>PDF selected for page-by-page OCR</span></div>}<p>{file.name}</p><div className="feature-actions"><button className={btn} disabled={ocrBusy} onClick={runDocumentOcr}>{ocrBusy?"Extracting text…":"Extract text with OCR"}</button><button className={secondary} onClick={async()=>{const response=await fetch(file.url);const blob=await response.blob();DownloadBlob(blob,file.name.replace(/\.[^.]+$/,"")+"-scan-copy");}}>Download original</button></div></div>}<label className="feature-field"><span>OCR language</span><select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)}><option value="eng">English</option><option value="fra">French</option><option value="por">Portuguese</option><option value="spa">Spanish</option></select></label>{message&&<p className="feature-message">{message}</p>}{ocrResult&&<div className="feature-panel"><div className="feature-panel-head"><h3>Extracted text</h3><div className="feature-actions"><button className={secondary} onClick={()=>navigator.clipboard?.writeText(ocrResult)}>Copy text</button><button className={btn} onClick={()=>DownloadBlob(new Blob([ocrResult],{type:"text/plain;charset=utf-8"}),file.name.replace(/\.[^.]+$/,"")+"-ocr.txt")}>Download text</button></div></div><textarea rows={14} value={ocrResult} onChange={e=>setOcrResult(e.target.value)} aria-label="Extracted OCR text"/></div>}</Panel><p className="feature-message">OCR runs in your browser and processes every PDF page. Physical scanner drivers and automatic page-edge correction are not included in browser-based scanning.</p></div>;
 
   if(active==="Spreadsheet Studio") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">TABLES & DATA</span><h1>Spreadsheet Studio</h1><p>Edit cells, import CSV files and export your worksheet.</p></div><Sheet size={42}/></div><Panel title="Worksheet" action={<div className="feature-actions"><label className={secondary+" file-button"}>Import CSV<input type="file" accept=".csv,text/csv" onChange={importCsv}/></label><button className={btn} onClick={exportCsv}><Download size={15}/> Export CSV</button></div>}><div className="feature-table-wrap"><table className="feature-table"><tbody>{rows.map((row,r)=><tr key={r}>{row.map((cell,c)=><td key={c}><input aria-label={"Cell "+r+","+c} value={cell} onChange={e=>updateCell(r,c,e.target.value)}/></td>)}</tr>)}</tbody></table></div><button className={secondary} onClick={()=>setRows(p=>[...p,Array(p[0]?.length||3).fill("")])}><Plus size={15}/> Add row</button></Panel></div>;
 
