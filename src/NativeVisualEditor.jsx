@@ -50,7 +50,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner}){
  useEffect(()=>{
   if(!enabled)return;
   const onClick=event=>{
-   if(event.target.closest(".qscans-native-editor-panel"))return;
+   if(event.target.closest(".qscans-native-editor-panel, .qscans-native-edit-launch"))return;
    const root=document.querySelector(ROOT),node=event.target.closest("*");
    if(!root||!node||!root.contains(node))return;
    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
