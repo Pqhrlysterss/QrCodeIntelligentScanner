@@ -1,7 +1,7 @@
 import React,{useState} from "react";
 import {Globe,Search,ShieldCheck,RefreshCw,ArrowUpRight,Info} from "lucide-react";
 
-export default function DomainStore({user}){
+export default function DomainStore({supabase,user}){
  const [domain,setDomain]=useState("");
  const [result,setResult]=useState(null);
  const [busy,setBusy]=useState(false);
@@ -9,7 +9,7 @@ export default function DomainStore({user}){
  const [renewDomain,setRenewDomain]=useState("");
  const [renewQuote,setRenewQuote]=useState(null);
  const [renewBusy,setRenewBusy]=useState(false);
- const token=async()=>{const {data}=await window.__qscansSupabase?.auth?.getSession?.()||{};return data?.session?.access_token||"";};
+ const token=async()=>{const {data}=await supabase?.auth?.getSession?.()||{};return data?.session?.access_token||"";};
  const call=async(payload)=>{
   const accessToken=await token();
   if(!accessToken)throw new Error("Please sign in again to use domain services.");
