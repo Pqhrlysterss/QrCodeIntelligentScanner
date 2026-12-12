@@ -93,19 +93,25 @@ function ShareMenu({title="Qr docx Intelligent Technology",text="Official worksp
   const [open,setOpen]=useState(false);
   const shareUrl=encodeURIComponent(url);
   const shareText=encodeURIComponent(text);
-  const links=[
-    ["WhatsApp","https://wa.me/?text="+shareText+"%20"+shareUrl],
-    ["Facebook","https://www.facebook.com/sharer/sharer.php?u="+shareUrl],
-    ["Messenger","https://www.facebook.com/dialog/send?link="+shareUrl],
-    ["X","https://twitter.com/intent/tweet?text="+shareText+"&url="+shareUrl],
-    ["Telegram","https://t.me/share/url?url="+shareUrl+"&text="+shareText],
-    ["LinkedIn","https://www.linkedin.com/sharing/share-offsite/?url="+shareUrl],
-    ["Reddit","https://www.reddit.com/submit?url="+shareUrl+"&title="+shareText],
-    ["Pinterest","https://pinterest.com/pin/create/button/?url="+shareUrl+"&description="+shareText],
-    ["Email","mailto:?subject="+encodeURIComponent(title)+"&body="+shareText+"%20"+shareUrl]
+  const apps=[
+    {name:"WhatsApp",slug:"whatsapp",href:"https://wa.me/?text="+shareText+"%20"+shareUrl},
+    {name:"Facebook",slug:"facebook",href:"https://www.facebook.com/sharer/sharer.php?u="+shareUrl},
+    {name:"Messenger",slug:"messenger",href:"https://www.facebook.com/dialog/send?link="+shareUrl},
+    {name:"Instagram",slug:"instagram"},
+    {name:"X",slug:"x",href:"https://twitter.com/intent/tweet?text="+shareText+"&url="+shareUrl},
+    {name:"Telegram",slug:"telegram",href:"https://t.me/share/url?url="+shareUrl+"&text="+shareText},
+    {name:"LinkedIn",slug:"linkedin",href:"https://www.linkedin.com/sharing/share-offsite/?url="+shareUrl},
+    {name:"TikTok",slug:"tiktok"},
+    {name:"Snapchat",slug:"snapchat"},
+    {name:"YouTube",slug:"youtube"},
+    {name:"Threads",slug:"threads"},
+    {name:"Reddit",slug:"reddit",href:"https://www.reddit.com/submit?url="+shareUrl+"&title="+shareText},
+    {name:"Pinterest",slug:"pinterest",href:"https://pinterest.com/pin/create/button/?url="+shareUrl+"&description="+shareText},
+    {name:"Email",slug:"gmail",href:"mailto:?subject="+encodeURIComponent(title)+"&body="+shareText+"%20"+shareUrl}
   ];
   const copy=async()=>{try{await navigator.clipboard.writeText(url);window.alert("Link copied. Paste it into any app.");}catch{window.prompt("Copy this link:",url);}};
-  return <div className={"qscans-share-menu"+(compact?" compact":"")}><button type="button" className={compact?"logout-btn":"content-share-btn"} onClick={()=>setOpen(v=>!v)}><Share2 size={15}/> Share</button>{open&&<div className="qscans-share-panel"><strong>Share using</strong><div className="qscans-share-grid">{links.map(([name,href])=><a key={name} href={href} target={name==="Email"?"_self":"_blank"} rel="noopener noreferrer">{name}</a>)}</div><div className="qscans-share-actions"><button type="button" onClick={copy}>Copy link</button><button type="button" onClick={async()=>{try{if(navigator.share)await navigator.share({title,text,url});else await copy();}catch(e){if(e?.name!=="AbortError")await copy();}}}>More apps…</button></div></div>}</div>;
+  const shareToApp=async()=>{try{if(navigator.share)await navigator.share({title,text,url});else await copy();}catch(e){if(e?.name!=="AbortError")await copy();}};
+  return <div className={"qscans-share-menu"+(compact?" compact":"")}><button type="button" className={compact?"logout-btn":"content-share-btn"} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Share2 size={15}/> Share</button>{open&&<div className="qscans-share-panel"><strong>Share to an app</strong><p className="qscans-share-hint">Choose an app below. Apps without a direct web-share link use your device's share menu.</p><div className="qscans-share-grid">{apps.map(app=>{const logo="https://cdn.simpleicons.org/"+app.slug;return app.href?<a key={app.name} href={app.href} target={app.name==="Email"?"_self":"_blank"} rel="noopener noreferrer"><img src={logo} alt="" loading="lazy"/><span>{app.name}</span></a>:<button key={app.name} type="button" onClick={shareToApp}><img src={logo} alt="" loading="lazy"/><span>{app.name}</span></button>;})}</div><div className="qscans-share-actions"><button type="button" onClick={copy}>Copy link</button><button type="button" onClick={shareToApp}>More apps…</button></div></div>}</div>;
 }
 
 function App() {
