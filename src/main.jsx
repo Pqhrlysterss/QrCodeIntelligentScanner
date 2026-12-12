@@ -13,6 +13,7 @@ const OfficeSuite = React.lazy(() => import("./OfficeSuite.jsx"));
 import TeamWorkspace, { templates as templateIndex } from "./TeamWorkspace.jsx";
 import CommercialCompliance from "./CommercialCompliance.jsx";
 import AdSlot from "./AdSlot.jsx";
+import { consumeFreeAction, freeLimitMessage } from "./freeUsage.js";
 import AdsterraDashboard from "./AdsterraDashboard.jsx";
 import DesignStudio from "./DesignStudio.jsx";
 const DocumentTools = React.lazy(() => import("./DocumentTools.jsx"));
@@ -327,6 +328,8 @@ function App() {
   const downloadEditorText = () => {
     const blob = new Blob([editorText], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
+    const quota = consumeFreeAction(!hasPaidAccess);
+    if (!quota.allowed) { setNotice(freeLimitMessage()); return; }
     const a = document.createElement("a");
     a.href = url;
     a.download = "qscans-document.txt";
@@ -394,7 +397,7 @@ function App() {
       setNotice("Barcode input is not valid for CODE128. Check the content and try again.");
     }
   };
-  const download = () => { const src=mode==="qr"?qr:barcode; if(!src){setNotice("Create your code first.");return;} const a=document.createElement("a");a.href=src;a.download=mode==="qr"?"qscans-qr.png":"qscans-barcode.png";a.click(); };
+  const download = () => { const src=mode==="qr"?qr:barcode; if(!src){setNotice("Create your code first.");return;} const quota=consumeFreeAction(!hasPaidAccess);if(!quota.allowed){setNotice(freeLimitMessage());return;}const a=document.createElement("a");a.href=src;a.download=mode==="qr"?"qscans-qr.png":"qscans-barcode.png";a.click(); };
   const onFile = (e) => { const f=e.target.files?.[0]; if(f){setFileName(f.name);setNotice("Selected "+f.name+". File-to-code conversion and document uploads require the connected backend.");} };
   if (!session && authMode === "home" && !publicInfoPages.has(active)) return <div className="qscans-site">
     <div className="qs-top"><div className="qs-brand"><span><QrCode size={16}/></span><span className="qs-brand-copy"><b>Qr docx Intelligent Technology</b><small>official workspaces Intelligent Technology.</small></span></div><nav>{["About Us","Compliance","Copyright & Trademarks","Contact Us","Data Subject Rights","Download App","Qiz Money","FAQ","Refund policy"].map(x=><a href={x==="About Us"?"#about":x==="Compliance"?"#compliance":x==="Contact Us"?"#contact":x==="FAQ"?"#faq":"#footer"} key={x}>{x}</a>)}<button onClick={()=>setAuthMode("login")}>Log in</button><button className="qs-sign" onClick={()=>setAuthMode("signup")}>Sign up »</button></nav></div>
