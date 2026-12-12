@@ -1006,3 +1006,35 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .qs-cms-home-sections b{font:800 13px Manrope;color:#273650}
 .qs-cms-home-sections p{font-size:11px;line-height:1.7;color:#8290a4;margin:7px 0 0}
 @media(max-width:760px){.qs-cms-home-sections>div{grid-template-columns:1fr}}
+
+
+/* QScans owner site and application studio */
+.admin-studio-tabs{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 17px;padding:9px;background:#fff;border:1px solid #e8ecf3;border-radius:11px}
+.admin-studio-tabs button{height:35px;border:0;border-radius:7px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;background:transparent;color:#718097;font:700 10px 'DM Sans';cursor:pointer}
+.admin-studio-tabs button.active{background:#f0edff;color:#6654d4}
+.admin-studio-tabs button.admin-refresh{margin-left:auto;border:1px solid #e3e8f0}
+.app-studio-type-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:18px 0}
+.app-studio-type-grid button{min-height:74px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;padding:12px;border:1px solid #e6eaf2;border-radius:10px;background:#fff;color:#758197;cursor:pointer;text-align:left}
+.app-studio-type-grid button span{font-size:10px;font-weight:700}
+.app-studio-type-grid button.selected{border-color:#8b7af0;background:#f5f3ff;color:#6654d4;box-shadow:0 0 0 2px #8170f414}
+.app-studio-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:17px 0}
+.app-studio-form-grid .feature-field{margin:0;min-width:0}
+.app-studio-full{grid-column:1/-1}
+.app-studio-modules{border-top:1px solid #edf0f5;padding-top:16px;margin-top:12px}
+.app-studio-modules>b{font:800 11px Manrope;color:#34435b}
+.app-studio-modules>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.app-studio-modules label{display:flex;align-items:center;gap:7px;color:#65738a;font-size:10px}
+.app-studio-modules input{accent-color:#7160df}
+.app-studio-preview{width:100%;height:510px;border:1px solid #e4e9f1;border-radius:11px;background:#f5f7fb;margin:12px 0 15px}
+.app-studio-app-list{display:flex;flex-direction:column;gap:10px}
+.app-studio-app-list article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;border:1px solid #e8ecf3;border-radius:10px;padding:14px;background:#fff}
+.app-studio-app-list article>div:first-child{min-width:0}
+.app-studio-app-list article b{display:block;font:800 13px Manrope;color:#26354e}
+.app-studio-app-list article small{display:block;font-size:9px;color:#8995a7;margin-top:4px}
+.app-studio-app-list article p{font-size:10px;line-height:1.5;color:#718097;margin:7px 0 0}
+.app-studio-row-actions{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap}
+.app-studio-row-actions button{height:30px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;border:1px solid #e2e7ef;border-radius:6px;background:#fff;color:#5d6b82;font-size:9px;font-weight:700;cursor:pointer}
+.app-studio-row-actions button:hover{background:#f4f2ff;color:#6654d4}
+.qscans-admin-studio .feature-panel{margin-bottom:16px}
+@media(max-width:850px){.app-studio-type-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.app-studio-modules>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.admin-studio-tabs{gap:4px}.admin-studio-tabs button{padding:0 8px;font-size:9px}.admin-studio-tabs button.admin-refresh{margin-left:0}.app-studio-type-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.app-studio-form-grid{grid-template-columns:1fr}.app-studio-full{grid-column:auto}.app-studio-modules>div{grid-template-columns:1fr 1fr}.app-studio-preview{height:390px}.app-studio-app-list article{grid-template-columns:minmax(0,1fr) auto}}
