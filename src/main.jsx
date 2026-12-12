@@ -330,7 +330,7 @@ function App() {
   const [activeCmsContent,setActiveCmsContent] = useState(null);
   const [pageAccessRules,setPageAccessRules] = useState({});
   useEffect(()=>{if(!supabase)return;let alive=true;supabase.from("qscans_page_access_rules").select("page_slug,audience").then(({data,error})=>{if(alive&&!error){const rules={};(data||[]).forEach(row=>rules[row.page_slug]=row.audience);setPageAccessRules(rules);}});return()=>{alive=false;};},[session]);
-  useEffect(()=>{let alive=true;setActiveCmsContent(null);if(!supabase)return()=>{alive=false;};const slug=pageSlug(active);supabase.from("qscans_site_content").select("title,eyebrow,intro,sections").eq("page_slug",slug).eq("published",true).maybeSingle().then(({data,error})=>{if(alive&&!error&&data)setActiveCmsContent(data);});return()=>{alive=false;};},[active]);
+  useEffect(()=>{let alive=true;setActiveCmsContent(null);if(!supabase)return()=>{alive=false;};const slug=pageSlug(active);supabase.from("qscans_site_content").select("title,eyebrow,intro,sections").eq("page_slug",slug).maybeSingle().then(({data,error})=>{if(alive&&!error&&data)setActiveCmsContent(data);});return()=>{alive=false;};},[active]);
   const ownerOnlyPages = new Set(["Admin & Security", "Content Management", "Settings"]);
   useEffect(() => {
     if (authReady && !isOwner && ownerOnlyPages.has(active)) {
@@ -409,6 +409,7 @@ function App() {
   const showFreeAds = !isOwner && !accountHasPaidPlan && legacyRole.toLowerCase() !== "admin";
   const currentPageAudience=pageAccessRules[pageSlug(active)]||"everyone";
   const pageAccessDenied=!isOwner && (currentPageAudience==="owner" || (currentPageAudience==="visitors" && !!session) || (currentPageAudience==="logged_in" && !session) || (currentPageAudience==="free" && (!session || hasPaidAccess)) || (currentPageAudience==="premium" && (!session || !hasPaidAccess)));
+  const canSeePage=name=>{const audience=pageAccessRules[pageSlug(name)]||"everyone";return isOwner || audience==="everyone" || (audience==="visitors"&&!session) || (audience==="logged_in"&&!!session) || (audience==="free"&&!!session&&!hasPaidAccess) || (audience==="premium"&&!!session&&hasPaidAccess);};
   const searchMatches = searchTerm.trim() ? (() => {
     const q=searchTerm.trim().toLowerCase();
     const pages=sections.flatMap(group=>group.items.map(([name,Icon])=>({name,Icon,group:group.name}))).filter(item=>item.name.toLowerCase().includes(q) && (item.name !== "Admin & Security" && item.name !== "Content Management" || isOwner));
@@ -499,14 +500,14 @@ function App() {
     <aside className={"sidebar "+(mobileNav?"show":"")}>
       <div className="brand"><div className="brand-mark"><QrCode size={23}/></div><div><b>Qr docx Intelligent Technology</b><small>official workspaces Intelligent Technology.</small></div><button className="close-nav" onClick={()=>setMobileNav(false)}>×</button></div>
       <div className="workspace"><div className="avatar">Q</div><div><b>Personal workspace</b><small>{legacyRole} workspace</small></div><span>⌄</span></div>
-      {sections.filter(section=>section.name!=="Management"||isOwner).map(section=><div className="nav-section" key={section.name}><small className="nav-label">{section.name}</small>{section.items.filter(([name])=>!ownerOnlyPages.has(name)||isOwner).map(([name,Icon])=><button key={name} className={"nav-item "+(active===name?"selected":"")} onClick={()=>{setActive(name);setMobileNav(false)}}><Icon size={17}/><span>{name}</span>{session&&!hasPaidAccess&&!freeAccessPages.has(name)&&<Crown size={12} className="nav-crown" aria-label="Upgrade required"/>}{name==="Plans & Billing"&&<Crown size={14} className="nav-crown"/>}</button>)}</div>)}
+      {sections.filter(section=>section.name!=="Management"||isOwner).map(section=><div className="nav-section" key={section.name}><small className="nav-label">{section.name}</small>{section.items.filter(([name])=>!ownerOnlyPages.has(name)||isOwner).filter(([name])=>canSeePage(name)).map(([name,Icon])=><button key={name} className={"nav-item "+(active===name?"selected":"")} onClick={()=>{setActive(name);setMobileNav(false)}}><Icon size={17}/><span>{name}</span>{session&&!hasPaidAccess&&!freeAccessPages.has(name)&&<Crown size={12} className="nav-crown" aria-label="Upgrade required"/>}{name==="Plans & Billing"&&<Crown size={14} className="nav-crown"/>}</button>)}</div>)}
       <div className="sidebar-bottom"><div className="upgrade"><div className="upgrade-icon"><Sparkles size={17}/></div><b>Unlock the full workspace</b><p>Go Premium for an ad-free experience and advanced tools.</p><button onClick={()=>setActive("Plans & Billing")}>Explore plans <ArrowUpRight size={14}/></button></div><div className="profile"><div className="avatar">QP</div><div><b>{session?.user?.email || "Guest visitor"}</b><small>{session ? legacyRole + " plan" : "Free visitor access"}</small></div><Settings size={16}/></div></div>
     </aside>
     {mobileNav&&<button className="scrim" onClick={()=>setMobileNav(false)} aria-label="Close navigation"/>}
     <aside className="pages-rail" aria-label="All QScans pages">
       <div className="pages-rail-heading"><b>All pages</b><small>{sections.reduce((n,group)=>n+group.items.length,0)} workspace pages</small></div>
       <div className="pages-rail-scroll">
-        {sections.filter(section=>section.name!=="Management"||isOwner).map(section=><div className="pages-rail-group" key={section.name}><small>{section.name}</small>{section.items.filter(([name])=>(name!=="Admin & Security"&&name!=="Content Management")||isOwner).map(([name,Icon])=><button key={name} className={active===name?"active":""} onClick={()=>setActive(name)}><Icon size={14}/><span>{name}</span>{!freeAccessPages.has(name)&&name!=="Admin & Security"&&<Crown size={11} aria-label="Paid access"/>}</button>)}</div>)}
+        {sections.filter(section=>section.name!=="Management"||isOwner).map(section=><div className="pages-rail-group" key={section.name}><small>{section.name}</small>{section.items.filter(([name])=>((name!=="Admin & Security"&&name!=="Content Management"&&name!=="Settings")||isOwner)&&canSeePage(name)).map(([name,Icon])=><button key={name} className={active===name?"active":""} onClick={()=>setActive(name)}><Icon size={14}/><span>{name}</span>{!freeAccessPages.has(name)&&name!=="Admin & Security"&&<Crown size={11} aria-label="Paid access"/>}</button>)}</div>)}
       </div>
     </aside>
     <main className="main">
