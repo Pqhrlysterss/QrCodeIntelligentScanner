@@ -8,7 +8,12 @@ export default function DomainStore({supabase,user}){
  const [error,setError]=useState("");
  const [renewDomain,setRenewDomain]=useState("");
  const [renewQuote,setRenewQuote]=useState(null);
- const [renewBusy,setRenewBusy]=useState(false);\n const [connectionBusy,setConnectionBusy]=useState(false);\n const [connectionStatus,setConnectionStatus]=useState("");\n const [emailStatus,setEmailStatus]=useState(null);\n const [emailBusy,setEmailBusy]=useState(false);\n const [emailMessage,setEmailMessage]=useState("");
+ const [renewBusy,setRenewBusy]=useState(false);
+ const [connectionBusy,setConnectionBusy]=useState(false);
+ const [connectionStatus,setConnectionStatus]=useState("");
+ const [emailStatus,setEmailStatus]=useState(null);
+ const [emailBusy,setEmailBusy]=useState(false);
+ const [emailMessage,setEmailMessage]=useState("");
  const token=async()=>{const {data}=await supabase?.auth?.getSession?.()||{};return data?.session?.access_token||"";};
  const call=async(payload)=>{
   const accessToken=await token();
