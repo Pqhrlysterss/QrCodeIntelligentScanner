@@ -10,7 +10,13 @@ async function domainApiRequest(path,method="GET",body){
   if(body)headers["Content-Type"]="application/json";
   const response=await fetch("https://api.domainresellerapi.com/api/v1"+path,{method,headers,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)}).catch(error=>{throw Object.assign(new Error("Could not reach Domain Name API within 12 seconds."),{status:504,correlationId,cause:error});});
   const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch{data={message:raw.slice(0,500)};}
-  if(!response.ok){const message=String(data?.message||data?.error?.message||data?.error||"Domain Name API request failed.").replace(/<[^>]*>/g," ").replace(/\s+/g," ").slice(0,240);throw Object.assign(new Error(message),{status:response.status>=500?502:response.status,providerStatus:response.status,correlationId,details:data});}
+  if(!response.ok){
+    const providerError=data?.error;
+    const providerCode=providerError?.code||data?.code||data?.errorCode||data?.error_code||null;
+    const providerMessage=providerError?.message||(typeof providerError==="string"?providerError:null)||data?.message||data?.title||data?.detail||data?.description||"Domain Name API request failed.";
+    const message=String(providerMessage).replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,320);
+    throw Object.assign(new Error(message),{status:response.status>=500?502:response.status,providerStatus:response.status,providerCode,correlationId,details:data});
+  }
   return {...data,__qscansCorrelationId:correlationId};
 }
 async function domainService(req,res){
@@ -51,7 +57,7 @@ async function domainService(req,res){
   }catch(error){
     const status=Number(error?.status)||500;
     const message=String(error?.message||"Domain Name API request failed.").replace(/<[^>]*>/g," ").replace(/\s+/g," ").slice(0,240);
-    return send(res,status,{error:message,provider_status:error?.providerStatus||null,correlation_id:error?.correlationId||null});
+    return send(res,status,{error:message,provider_status:error?.providerStatus||null,provider_code:error?.providerCode||error?.details?.error?.code||error?.details?.code||null,provider_details:error?.providerStatus?error?.details||null:undefined,correlation_id:error?.correlationId||null});
   }
 }
 
