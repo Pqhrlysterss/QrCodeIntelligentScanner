@@ -195,6 +195,17 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     if(!response.ok)throw new Error(result.error||"QScans recognition request failed.");
     return result;
   };
+  const processSoundBlob=async(blob)=>{
+    setSoundBusy(true);setRecognizedSong(null);setSoundProgress("Creating QScans audio fingerprints…");setMessage("");
+    try{
+      const {fingerprints}=await createQScansFingerprints(blob);
+      const offsets=Object.fromEntries(fingerprints.map(x=>[x.hash,x.offset_ms]));
+      const result=await callRecognition({action:"match",fingerprints:fingerprints.map(x=>x.hash),offsets});
+      if(result.match){setRecognizedSong(result.match);setSoundProgress("Match found in QScans catalogue.");}
+      else setSoundProgress(result.reason||"No catalogue match was found.");
+    }catch(error){setSoundProgress(error.message||"Audio recognition failed.");}
+    finally{setSoundBusy(false);}
+  };
   const loadSoundCatalogue=async()=>{
     try{const result=await callRecognition({action:"catalogue"});setCatalogueTracks(result.tracks||[]);}catch(error){setSoundProgress(error.message);}
   };
