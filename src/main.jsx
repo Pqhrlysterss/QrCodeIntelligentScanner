@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
-import { LayoutDashboard, QrCode, ScanLine, FileText, Sparkles, ShieldCheck, Settings, Download, Link2, Type, Image as ImageIcon, Barcode, Menu, Search, Crown, ArrowUpRight, LogIn, LogOut, Mail, LockKeyhole, Building2, CreditCard, PhoneCall, Share2 } from "lucide-react";
+import { LayoutDashboard, QrCode, ScanLine, FileText, Sparkles, ShieldCheck, Settings, Download, Link2, Type, Image as ImageIcon, Barcode, Menu, Search, Crown, ArrowUpRight, LogIn, LogOut, Mail, LockKeyhole, Building2, CreditCard, PhoneCall, Share2, PenTool, Film, Volume2 } from "lucide-react";
 import "./style.css";
 import "./HomeImageFix.css";
 import SmartScanner from "./SmartScanner.jsx";
