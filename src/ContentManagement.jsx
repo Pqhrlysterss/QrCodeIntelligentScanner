@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useState} from "react";
 import VisualSiteBuilder from "./VisualSiteBuilder.jsx";
-import {Save,RefreshCw,Eye,EyeOff,FileText,ShieldCheck,Search,LayoutDashboard,AppWindow,Globe,Settings,Download,Code2,Plus,Trash2,Copy,ExternalLink,Database,Palette,Layers,Smartphone,Monitor,Store,GraduationCap,Users,Briefcase,CalendarDays,Gamepad2,Server,CheckCircle2} from "lucide-react";
+import {Save,RefreshCw,Eye,EyeOff,FileText,ShieldCheck,Search,LayoutDashboard,AppWindow,Globe,Settings,Download,Code2,Plus,Trash2,Copy,ExternalLink,Database,Palette,Layers,Smartphone,Monitor,Store,GraduationCap,Users,Briefcase,CalendarDays,Gamepad2,Server,CheckCircle2,Play} from "lucide-react";
 
 const slugify=value=>String(value||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120);
 const toSections=value=>Array.isArray(value)?value:[];
