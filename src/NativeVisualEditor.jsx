@@ -63,12 +63,9 @@ export default function NativeVisualEditor({supabase,user,page,isOwner}){
     imageSrc:node.tagName==="IMG"?(found.imageSrc||node.src||""):"",
     alt:node.tagName==="IMG"?(found.alt||node.alt||""):"",
     href:node.tagName==="A"?(found.href||node.getAttribute("href")||""):"",
-    styles:{}
+    styles:found.styles||{},
+    currentStyles:{background:computed.backgroundColor,color:computed.color,fontSize:computed.fontSize,fontWeight:computed.fontWeight,textAlign:computed.textAlign,padding:computed.padding,borderRadius:computed.borderRadius,width:computed.width,margin:computed.margin}
    };
-   for(const key of Object.keys(cssProps)){
-    const prop=cssProps[key],saved=found.styles?.[key];
-    next.styles[key]=saved||({background:computed.backgroundColor,color:computed.color,fontSize:computed.fontSize,fontWeight:computed.fontWeight,textAlign:computed.textAlign,padding:computed.padding,borderRadius:computed.borderRadius,width:computed.width,margin:computed.margin}[key]||"");
-   }
    setSelected(next);setValues(next);setNotice("Selected "+next.tag+" element. Changes are saved only when you choose Save.");
   };
   document.addEventListener("click",onClick,true);
@@ -96,6 +93,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner}){
    return next;
   });
  };
+ const updateStyle=(key,value)=>{const clean=safeStyle(value);setValues(old=>({...old,styles:{...old.styles,[key]:clean}}));const node=selectedNode.current;if(node&&cssProps[key])node.style[cssProps[key]]=clean;};
  const save=async()=>{
   if(!selected||!supabase||!user?.id)return;
   setBusy(true);setNotice("");
@@ -128,7 +126,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner}){
     {selected.tag==="img"&&<><label><span><ImageIcon size={14}/> Image URL</span><input value={values.imageSrc||""} onChange={e=>update("imageSrc",e.target.value)}/></label><label><span>Image alt text</span><input value={values.alt||""} onChange={e=>update("alt",e.target.value)}/></label></>}
     {selected.tag==="a"&&<label><span>Link destination</span><input value={values.href||""} onChange={e=>update("href",e.target.value)}/></label>}
     <div className="qscans-native-editor-section"><b><Palette size={14}/> Design</b>
-     {Object.keys(cssProps).map(key=><label key={key}><span>{key==="radius"?"Corner radius":key==="fontSize"?"Font size":key==="fontWeight"?"Font weight":key==="textAlign"?"Text alignment":key[0].toUpperCase()+key.slice(1)}</span><input value={values.styles?.[key]||""} onChange={e=>setValues(old=>({...old,styles:{...old.styles,[key]:safeStyle(e.target.value)}}))} onBlur={()=>{const node=selectedNode.current;if(node&&cssProps[key])node.style[cssProps[key]]=values.styles?.[key]||"";}} placeholder="e.g. 16px, #ffffff, 100%"/></label>)}
+     {Object.keys(cssProps).map(key=><label key={key}><span>{key==="radius"?"Corner radius":key==="fontSize"?"Font size":key==="fontWeight"?"Font weight":key==="textAlign"?"Text alignment":key[0].toUpperCase()+key.slice(1)}</span><input value={values.styles?.[key]||""} onChange={e=>updateStyle(key,e.target.value)} placeholder={selected.currentStyles?.[key]||"e.g. 16px, #ffffff, 100%"}/></label>)}
     </div>
     <div className="qscans-native-editor-actions"><button type="button" className="qscans-native-save" onClick={save} disabled={busy}><Save size={15}/>{busy?"Saving…":"Save changes"}</button><button type="button" onClick={reset}><Undo2 size={15}/>Clear selection</button></div>
    </>}
