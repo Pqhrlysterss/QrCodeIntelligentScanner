@@ -874,7 +874,7 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 }
 
 /* Adsterra display placements and full-width content corrections */
-.qscans-ad-render{display:flex;align-items:center;justify-content:center;max-width:100%;min-width:0;overflow:hidden}
+.qscans-ad-render{display:flex;align-items:center;justify-content:center;width:100%;max-width:100%;min-width:0;overflow:hidden}.qscans-ad-render iframe{display:block;width:100%;max-width:100%;border:0;margin:0 auto;background:transparent}
 .qscans-ad-render iframe{display:block;border:0;max-width:100%;margin:0 auto}
 .qscans-ad-leaderboard .qscans-ad-render{min-height:90px}
 .qscans-ad-banner .qscans-ad-render{min-height:60px}
