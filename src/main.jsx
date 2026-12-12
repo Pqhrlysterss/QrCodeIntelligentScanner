@@ -52,7 +52,7 @@ const friendlyGoogleAuthError = (error) => {
   }
   return message;
 };
-const publicInfoPages = new Set(["About Us", "FAQ", "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark", "Data Subject Rights", "Contact Us", "Compliance", "Public Compliance Centre"]);
+const publicInfoPages = new Set(["About Us", "FAQ", "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark", "Data Subject Rights", "Contact Us", "Compliance", "Public Compliance Centre", "Qizmoney"]);
 const routePageNames = ["Overview","Business Workspaces","Template Library","Account History","QR & Barcode Studio","Smart Scanner","Document Scanner","Scan History","Documents","Office Suite","Word Studio","PDF Studio","Document Studio","Spreadsheet Studio","Excel Studio","Slide Studio","PowerPoint Studio","Creative Studio","Vecta Studio","Passport Photo Creator","Document Converter","Document Resizer","File Extractor","Electronic Signature","Document Combiner","Document Sharing","Document Unlocker","Document Reader","Sound Detector","Video Downloader","Social Media Downloader","Sound & Media","Business Services","Service Requests","Domains & Email","Communications","Virtual Numbers","Global Virtual Office","Virtual Office Plan","Virtual Office Marketplace","Submit Office Documents","Plans & Billing","Public Compliance Centre","Compliance","About Us","FAQ","Terms of Service","Refund Policy","Privacy Policy","Copyright & Trademark","Data Subject Rights","Contact Us","Install App","Qizmoney","Admin & Security","Content Management","Settings"];
 const pageSlug = (page) => page === "Overview" ? "home" : String(page).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const resolvePageFromLocation = () => {
