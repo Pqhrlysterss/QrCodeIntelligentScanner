@@ -905,3 +905,8 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
  .home-history-link{align-items:flex-start;flex-direction:column}
  .qscans-ad-skyscraper .qscans-ad-render{min-height:300px}
 }
+
+/* Share action appears after every workspace page's content. */
+.content-share-row{display:flex;justify-content:flex-end;align-items:center;margin:22px 0 10px;padding-top:14px;border-top:1px solid #e9edf4}
+.content-share-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:9px 15px;border:1px solid #dbe3ef;border-radius:9px;background:#fff;color:#24436b;font:700 12px 'DM Sans',sans-serif;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.content-share-btn:hover{background:#f3f7ff;border-color:#aebfda;transform:translateY(-1px)}
