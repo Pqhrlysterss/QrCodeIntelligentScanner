@@ -19,7 +19,7 @@ async function domainService(req,res){
     const action=String(body.action||"search");
     if(action==="search"){
       const domainName=String(body.domainName||"").trim().toLowerCase();
-      if(domainName.length>253||!/^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i.test(domainName))return send(res,400,{error:"Enter a valid full domain name, such as yourbrand.com."});
+      if(domainName.length>253||!/^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domainName))return send(res,400,{error:"Enter a valid full domain name, such as yourbrand.com."});
       const data=await domainApiRequest("/domains/search","POST",{domainName});
       res.setHeader("Cache-Control","private, no-store");
       return send(res,200,{success:true,domainName,info:data.info||data.data?.info||data.data||data});
