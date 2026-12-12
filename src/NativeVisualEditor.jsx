@@ -19,7 +19,8 @@ const safeStyle=value=>String(value||"").slice(0,80);
 
 export default function NativeVisualEditor({supabase,user,page,isOwner,onManagePages}){
  const [enabled,setEnabled]=useState(false),[selected,setSelected]=useState(null),[values,setValues]=useState({}),[overrides,setOverrides]=useState({}),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[notice,setNotice]=useState("");
- const selectedNode=useRef(null),initialStyle=useRef(null);\n const rootSelector=page==="home"?".qscans-site":ROOT;
+ const selectedNode=useRef(null),initialStyle=useRef(null);
+ const rootSelector=page==="home"?".qscans-site":ROOT;
  const slug=String(page||"home").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120)||"home";
  const pageOverrides=useMemo(()=>overrides?.pages?.[slug]||[],[overrides,slug]);
 
