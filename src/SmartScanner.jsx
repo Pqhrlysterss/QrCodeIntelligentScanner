@@ -30,7 +30,7 @@ export default function SmartScanner({ supabase, user, isFreePlan = true }) {
         try {
           const codes = await detector.detect(video);
           if (codes.length && codes[0].rawValue) {
-            const quota = consumeFreeAction(isFreePlan);
+            const quota = consumeFreeAction(isFreePlan,user?.id||"visitor");
             if (!quota.allowed) { setError(freeLimitMessage()); stop(); return; }
             const value = codes[0].rawValue;
             setResult(value);
@@ -99,7 +99,7 @@ export default function SmartScanner({ supabase, user, isFreePlan = true }) {
         if (!codes.length || !codes[0].rawValue) {
           setError("No supported QR code or barcode was found in this image.");
         } else {
-          const quota = consumeFreeAction(isFreePlan);
+          const quota = consumeFreeAction(isFreePlan,user?.id||"visitor");
           if (!quota.allowed) { setError(freeLimitMessage()); return; }
           const value = codes[0].rawValue;
           setResult(value);
@@ -119,7 +119,7 @@ export default function SmartScanner({ supabase, user, isFreePlan = true }) {
   const saveManual = async () => {
     const value = manual.trim();
     if (!value) return;
-    const quota = consumeFreeAction(isFreePlan);
+    const quota = consumeFreeAction(isFreePlan,user?.id||"visitor");
     if (!quota.allowed) { setError(freeLimitMessage()); return; }
     setResult(value);
     setError("");
