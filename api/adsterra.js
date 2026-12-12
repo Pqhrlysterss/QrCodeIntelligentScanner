@@ -57,6 +57,62 @@ async function domainService(req,res){
 
 
 
+
+async function codeService(req,res){
+  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
+  let box=null;
+  try{
+    const user=await authenticate(req);
+    if(String(user?.email||"").trim().toLowerCase()!=="pqhrlysterss766@gmail.com")return send(res,403,{error:"Owner access required."});
+    const body=typeof req.body==="string"?JSON.parse(req.body||"{}"):(req.body||{});
+    const language=String(body.language||"").trim().toLowerCase();
+    const code=String(body.code||"");
+    const supported=["javascript","typescript","python","php","sql"];
+    if(!supported.includes(language))return send(res,400,{error:"Choose JavaScript, TypeScript, Python, PHP or SQL."});
+    if(!code.trim())return send(res,400,{error:"Enter code before running it."});
+    if(Buffer.byteLength(code,"utf8")>18000)return send(res,413,{error:"Code is limited to 18 KB per run."});
+    const snapshotId=String(process.env.QSCANS_CODE_SANDBOX_SNAPSHOT_ID||"").trim();
+    if(!snapshotId)return send(res,503,{error:"The isolated code runtime is not configured for this deployment."});
+    const {Sandbox}=await import("@vercel/sandbox");
+    box=await Sandbox.create({source:{type:"snapshot",snapshotId},timeout:25000,persistent:false,networkPolicy:"deny-all",resources:{vcpus:1}});
+    const files=[];
+    let executable="node",args=["/vercel/sandbox/main.mjs"];
+    if(language==="javascript"){
+      files.push({path:"/vercel/sandbox/main.mjs",content:Buffer.from(code,"utf8")});
+      executable="node";args=["/vercel/sandbox/main.mjs"];
+    }else if(language==="typescript"){
+      files.push({path:"/vercel/sandbox/main.ts",content:Buffer.from(code,"utf8")});
+      executable="node";args=["--experimental-strip-types","/vercel/sandbox/main.ts"];
+    }else if(language==="python"){
+      files.push({path:"/vercel/sandbox/main.py",content:Buffer.from(code,"utf8")});
+      executable="python3";args=["/vercel/sandbox/main.py"];
+    }else if(language==="php"){
+      files.push({path:"/vercel/sandbox/main.php",content:Buffer.from(code,"utf8")});
+      executable="php";args=["/vercel/sandbox/main.php"];
+    }else{
+      files.push({path:"/vercel/sandbox/main.sql",content:Buffer.from(code,"utf8")});
+      const sqlRunner='import sqlite3,json\nconn=sqlite3.connect(":memory:")\nconn.row_factory=sqlite3.Row\nsql=open("/vercel/sandbox/main.sql",encoding="utf-8").read()\nbuf=""\ndef run(stmt):\n cur=conn.execute(stmt)\n if cur.description: print(json.dumps([dict(row) for row in cur.fetchall()],default=str))\nfor ch in sql:\n buf+=ch\n if ch==";" and sqlite3.complete_statement(buf):\n  stmt=buf.strip()\n  if stmt: run(stmt)\n  buf=""\nif buf.strip(): run(buf)\n';
+      files.push({path:"/vercel/sandbox/run_sql.py",content:Buffer.from(sqlRunner,"utf8")});
+      executable="python3";args=["/vercel/sandbox/run_sql.py"];
+    }
+    await box.writeFiles(files);
+    const quoted=[executable,...args].map(x=>"'"+String(x).replace(/'/g,"'\\''")+"'").join(" ");
+    const shell="ulimit -f 256; timeout 8s "+quoted+" > /tmp/qscans.stdout 2> /tmp/qscans.stderr; status=$?; printf '__EXIT__=%s\\n' \"$status\"; printf '__STDOUT__\\n'; head -c 12000 /tmp/qscans.stdout; printf '\\n__STDERR__\\n'; head -c 12000 /tmp/qscans.stderr";
+    const result=await box.runCommand({cmd:"bash",args:["-lc",shell],timeoutMs:10000});
+    const raw=await result.stdout();
+    const exitMatch=raw.match(/__EXIT__=(\\d+)/);
+    const stdout=raw.split("__STDOUT__\\n")[1]?.split("\\n__STDERR__\\n")[0]||"";
+    const stderr=raw.split("__STDERR__\\n")[1]||"";
+    res.setHeader("Cache-Control","no-store");
+    return send(res,200,{language,exit_code:exitMatch?Number(exitMatch[1]):result.exitCode,stdout:stdout.slice(0,12000),stderr:stderr.slice(0,12000),runtime:"Vercel isolated microVM",network_access:"blocked",database:language==="sql"?"ephemeral in-memory SQLite":"none"});
+  }catch(error){
+    const message=String(error?.message||"Code execution failed.").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,300);
+    return send(res,error?.status||500,{error:message});
+  }finally{
+    if(box){try{await box.stop();}catch{}}
+  }
+}
+
 async function emailService(req,res){
   if(!["GET","POST"].includes(req.method))return send(res,405,{error:"Method not allowed."});
   try{
@@ -85,6 +141,7 @@ async function requireAdmin(user){
 }
 
 export default async function handler(req,res){
+  if(String(req.query?.service||"")==="code") return codeService(req,res);
   if(String(req.query?.service||"")==="email") return emailService(req,res);
   if(String(req.query?.service||"")==="domains") {
     if(req.method!=="POST") return send(res,405,{error:"Method not allowed."});
