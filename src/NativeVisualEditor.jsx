@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import {Edit3,MousePointer2,Save,Undo2,X,Image as ImageIcon,Palette,Type,Move,Check} from "lucide-react";
 
-const ROOT=".content";
+const ROOT=".app-shell";
 const KEY="visual_native_overrides";
 const cssProps={background:"backgroundColor",color:"color",fontSize:"fontSize",fontWeight:"fontWeight",textAlign:"textAlign",padding:"padding",radius:"borderRadius",width:"width",margin:"margin"};
 const getSelector=(node,root)=>{
@@ -17,7 +17,7 @@ const getSelector=(node,root)=>{
 };
 const safeStyle=value=>String(value||"").slice(0,80);
 
-export default function NativeVisualEditor({supabase,user,page,isOwner}){
+export default function NativeVisualEditor({supabase,user,page,isOwner,onManagePages}){
  const [enabled,setEnabled]=useState(false),[selected,setSelected]=useState(null),[values,setValues]=useState({}),[overrides,setOverrides]=useState({}),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const selectedNode=useRef(null),initialStyle=useRef(null);
  const slug=String(page||"home").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120)||"home";
@@ -51,7 +51,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner}){
   if(!enabled)return;
   const onClick=event=>{
    if(event.target.closest(".qscans-native-editor-panel, .qscans-native-edit-launch"))return;
-   const root=document.querySelector(ROOT),node=event.target.closest("*");
+   const root=document.querySelector(ROOT),node=event.target.closest("h1,h2,h3,h4,h5,p,a,button,img,article,section,li,label,div,span,b,strong");
    if(!root||!node||!root.contains(node))return;
    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
    const selector=getSelector(node,root),computed=getComputedStyle(node);
@@ -119,7 +119,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner}){
   <button type="button" className="qscans-native-edit-launch" onClick={()=>{setEnabled(v=>!v);setSelected(null);setNotice("");}}><Edit3 size={16}/>{enabled?"Exit visual edit":"Edit this page"}</button>
   {enabled&&<aside className="qscans-native-editor-panel" aria-label="Native page visual editor">
    <header><div><b><MousePointer2 size={16}/> Visual editor</b><small>Click any item on this page to select it.</small></div><button type="button" onClick={()=>{setEnabled(false);setSelected(null);}} aria-label="Close editor"><X size={17}/></button></header>
-   <div className="qscans-native-editor-page"><span>PAGE</span><b>{page||"Homepage"}</b><small>Edits apply to this page only.</small></div>
+   <div className="qscans-native-editor-page"><span>PAGE</span><b>{page||"Homepage"}</b><small>Edits apply to this page only.</small><button type="button" className="qscans-native-manage-pages" onClick={onManagePages}>Manage pages, content & publishing ↗</button></div>
    {notice&&<p className="qscans-native-editor-notice">{notice}</p>}
    {!selected?<div className="qscans-native-editor-empty"><MousePointer2 size={24}/><b>Select an element</b><p>Choose a heading, paragraph, image, card, link or other visible component in the page.</p></div>:<>
     <div className="qscans-native-editor-selected"><b>{selected.tag.toUpperCase()}</b><small>{selected.selector}</small></div>
@@ -145,7 +145,7 @@ export default function NativeVisualEditor({supabase,user,page,isOwner}){
    .qscans-native-editor-panel label{display:grid;gap:5px;margin:10px 0}.qscans-native-editor-panel label span{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650}.qscans-native-editor-panel input,.qscans-native-editor-panel textarea{width:100%;min-width:0;border:1px solid #dce2ed;border-radius:8px;padding:9px;font:13px Inter,Arial,sans-serif;color:#1d2940;background:#fff}
    .qscans-native-editor-section{border-top:1px solid #e8ebf2;margin-top:14px;padding-top:12px}.qscans-native-editor-section>b{display:flex;align-items:center;gap:7px}
    .qscans-native-editor-actions{display:flex;gap:8px;margin-top:14px}.qscans-native-editor-actions button{border:0;border-radius:8px;padding:10px;display:flex;align-items:center;gap:6px}.qscans-native-save{background:#29224f;color:#fff}.qscans-native-editor-foot{font-size:11px;color:#6f7c92;border-top:1px solid #e8ebf2;padding-top:12px;margin-top:16px}
-   body:has(.qscans-native-editor-panel) .content{outline:2px dashed #7c6df0;outline-offset:-4px}
+   body:has(.qscans-native-editor-panel) .app-shell{outline:2px dashed #7c6df0;outline-offset:-4px}.qscans-native-manage-pages{grid-column:1/-1;border:1px solid #d9dff0;background:#fff;color:#40368c;border-radius:7px;padding:8px;font-weight:650;text-align:left}
   `}</style>
  </>;
 }
