@@ -15,7 +15,7 @@ export default function ContentManagement({supabase,user,pages=[]}) {
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const [loadError,setLoadError]=useState("");
-  const pageOptions=useMemo(()=>[{name:"Public Homepage",slug:"home"},...pages.filter(x=>x!=="Content Management").map(name=>({name,slug:slugify(name)}))],[pages]);
+  const pageOptions=useMemo(()=>[{name:"Public Homepage",slug:"home"},...pages.filter(x=>x!=="Content Management"&&x!=="Overview").map(name=>({name,slug:slugify(name)}))],[pages]);
   const load=async()=>{
     if(!supabase)return;
     setBusy(true);setLoadError("");setNotice("");
