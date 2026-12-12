@@ -872,3 +872,36 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
   .home-welcome>div:first-child{min-width:0}
   .qs-brand-copy b{font-size:12px}
 }
+
+/* Adsterra display placements and full-width content corrections */
+.qscans-ad-render{display:flex;align-items:center;justify-content:center;max-width:100%;min-width:0;overflow:hidden}
+.qscans-ad-render iframe{display:block;border:0;max-width:100%;margin:0 auto}
+.qscans-ad-leaderboard .qscans-ad-render{min-height:90px}
+.qscans-ad-banner .qscans-ad-render{min-height:60px}
+.qscans-ad-mobile .qscans-ad-render{min-height:50px}
+.qscans-ad-rectangle .qscans-ad-render{min-height:250px}
+.qscans-ad-medium .qscans-ad-render{min-height:300px}
+.qscans-ad-skyscraper .qscans-ad-render{min-height:600px}
+.qscans-ad-zone .qscans-ad-render{min-height:90px}
+.qs-free-plan{min-width:0}
+.qs-free-plan h3{margin:10px 0 4px}
+.qs-free-price{font-size:32px;font-weight:850;letter-spacing:-1px;color:#16243a}
+.qs-free-price span{font-size:12px;font-weight:600;letter-spacing:0;color:#7b8799}
+.qs-free-plan ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin:16px 0;padding-left:18px;color:#59677b;font-size:12px;line-height:1.45}
+.qs-free-plan li{padding-left:2px}
+.qs-plans{align-items:stretch}
+.qs-plans>article{min-width:0;max-width:100%;height:auto}
+.home-dashboard,.home-welcome,.home-tool-grid,.home-service-grid,.home-suite-grid,.home-history-link{width:100%;box-sizing:border-box}
+.home-tool-card,.home-service-link,.home-suite-grid article{min-width:0;overflow-wrap:anywhere}
+.home-tool-card p,.home-suite-grid p,.home-welcome p{overflow-wrap:anywhere;word-break:normal}
+.content,.main,.home-dashboard{overflow-x:clip}
+@media(max-width:760px){
+ .qs-free-plan ul{grid-template-columns:1fr}
+ .qs-plans{display:grid;grid-template-columns:minmax(0,1fr)}
+ .qs-plans>article{width:100%;box-sizing:border-box}
+ .home-tool-grid,.home-service-grid,.home-suite-grid{grid-template-columns:minmax(0,1fr)!important}
+ .home-welcome{flex-wrap:wrap;padding:18px}
+ .home-welcome-icon{width:56px;height:56px}
+ .home-history-link{align-items:flex-start;flex-direction:column}
+ .qscans-ad-skyscraper .qscans-ad-render{min-height:300px}
+}
