@@ -936,3 +936,11 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
  .qscans-site .qs-top nav{gap:8px 11px;}
  .qscans-site .qs-top nav a{font-size:11px;}
 }
+
+
+/* White Qr docx brand text on the blue public homepage header. */
+.qscans-site .qs-brand,
+.qscans-site .qs-brand-copy b,
+.qscans-site .qs-brand-copy small{color:#fff!important;opacity:1!important;}
+.qscans-site .qs-brand-copy b{text-shadow:0 1px 2px rgba(0,0,0,.16);}
+.qscans-site .qs-brand-copy small{text-shadow:0 1px 2px rgba(0,0,0,.14);}
