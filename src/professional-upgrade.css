@@ -189,3 +189,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .team-activity article b{font-size:12px;text-transform:capitalize}
 .team-activity article span,.team-activity article small{font-size:11px;color:#64748b}
 @media(max-width:700px){.office-comment-compose{flex-direction:column;align-items:stretch}.team-activity article{grid-template-columns:1fr}.team-member select{max-width:115px}}
+
+.team-share-link{display:flex;gap:8px;align-items:center;grid-column:1/-1;margin-top:8px}
+.team-share-link input{min-width:0;flex:1;padding:8px 10px;border:1px solid #d5deea;border-radius:8px;background:#f8fafc;color:#475569;font-size:11px}
+.team-activity article button{justify-self:start}
+.team-activity article{flex-wrap:wrap}
