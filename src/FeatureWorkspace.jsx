@@ -493,7 +493,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     <Panel title="Sign, share and collaborate" description="Prepare documents for review and business use. Availability depends on your account access and configured services.">
       <div className="feature-info-grid">
         <button className="home-service-link" onClick={()=>setActive("Electronic Signature")}><PenTool size={18}/>Electronic Signature <ArrowUpRight size={14}/></button>
-        <button className="home-service-link" onClick={()=>setActive("Document Sharing")}><Globe size={18}/>Document Sharing <ArrowUpRight size={14}/></button>
+        
         <button className="home-service-link" onClick={()=>setActive("Business Workspaces")}><Building2 size={18}/>Business Workspaces <ArrowUpRight size={14}/></button>
         <button className="home-service-link" onClick={()=>setActive("Plans & Billing")}><CreditCard size={18}/>Plans & Billing <ArrowUpRight size={14}/></button>
       </div>
