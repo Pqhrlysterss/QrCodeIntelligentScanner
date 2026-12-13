@@ -284,3 +284,55 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .commercial-bottom-band>button{display:flex;align-items:center;gap:8px;white-space:nowrap;border:0;border-radius:10px;background:#555cc9;color:#fff;padding:12px 15px;font-size:10px;font-weight:800}
 @media(max-width:1100px){.commercial-hero{grid-template-columns:1fr;min-height:0;padding:34px}.commercial-hero-art{min-height:220px}.commercial-art-window{max-width:430px}.commercial-suite-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.commercial-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.commercial-home{gap:19px}.commercial-hero{padding:25px 20px;border-radius:19px}.commercial-hero h2{font-size:35px;letter-spacing:-1.5px}.commercial-hero-copy>p{font-size:12px}.commercial-trust-row{gap:9px;display:grid}.commercial-hero-art{min-height:180px}.commercial-art-window{height:180px}.commercial-art-grid{grid-template-columns:28px 1fr 70px;padding:9px;gap:6px}.commercial-art-page{padding:10px;gap:7px}.commercial-art-page div:first-child{height:24px}.commercial-float-card{right:0;bottom:-2px;padding:9px}.commercial-metrics{grid-template-columns:1fr 1fr;gap:8px}.commercial-metrics>div{padding:12px;min-height:94px}.commercial-metrics b{font-size:13px}.commercial-metrics small{font-size:9px}.commercial-section-head{align-items:flex-start;flex-direction:column}.commercial-section-head h3{font-size:21px}.commercial-suite-grid,.commercial-quick-grid{grid-template-columns:1fr}.commercial-suite-card{min-height:0;padding:19px}.commercial-quick-grid>button{min-height:105px}.commercial-bottom-band{align-items:flex-start;flex-direction:column;padding:21px}.commercial-bottom-band h3{font-size:18px}}
+
+
+/* Larger commercial product scale across every QScans workspace */
+@media(min-width:1500px){.content{max-width:1960px;padding-left:48px;padding-right:48px}.sidebar{width:292px}.main{margin-left:292px;width:calc(100% - 292px)}}
+.sidebar{width:282px;padding:27px 17px 18px}
+.main{margin-left:282px;width:calc(100% - 282px)}
+.brand b{font-size:18px}
+.workspace{height:70px}
+.nav-label{font-size:10px;letter-spacing:1.4px}
+.nav-item{min-height:44px;height:auto;padding:10px 12px;font-size:13px;border-radius:10px;gap:12px}
+.nav-item svg{width:18px;height:18px}
+.upgrade{padding:17px;border-radius:15px}
+.upgrade b{font-size:13px}.upgrade p{font-size:11px;line-height:1.65}
+.topbar{height:76px;padding-left:40px;padding-right:40px}
+.crumb{font-size:12px}
+.search-live{width:250px;height:39px}.search-live input{font-size:13px}
+.content{max-width:1900px;padding:36px 42px 48px}
+.welcome-row h1{font-size:32px}.welcome-row .subtitle{font-size:14px}
+.feature-hero,.team-hero{padding:38px 42px;border-radius:24px}
+.feature-hero h1,.team-hero h1{font-size:36px;line-height:1.12}
+.feature-hero p,.team-hero p{font-size:15px;line-height:1.8}
+.feature-panel{padding:28px;margin:20px 0;border-radius:19px}
+.feature-panel-head h2,.panel-heading h2{font-size:19px}
+.feature-panel-head p,.panel-heading p{font-size:13px;line-height:1.7}
+.feature-field>span,.feature-field label{font-size:12px}
+.feature-field input,.feature-field textarea,.feature-field select{font-size:14px;min-height:44px}
+.primary-btn,.secondary-btn{min-height:42px;padding:0 17px;font-size:12px}
+.feature-message,.history-footnote{font-size:12px;line-height:1.75}
+.feature-info-grid{gap:17px}
+.feature-info-grid>div{padding:21px;border-radius:16px}
+.feature-info-grid>div b{font-size:14px}
+.feature-info-grid>div p{font-size:12px;line-height:1.7}
+.team-hero{padding:38px 42px}
+.team-tabs button{font-size:12px;padding:12px 16px}
+.team-template-toolbar{padding:16px;gap:14px}
+.team-template-toolbar input{font-size:13px;min-height:44px}
+.team-template-toolbar select{font-size:12px;min-height:42px}
+.team-template-grid{grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:19px}
+.team-template-info{padding:17px 18px 19px}
+.team-template-info>b{font-size:15px}
+.team-template-info p{font-size:12px;line-height:1.65}
+.template-use-button{font-size:11px;padding:10px 13px}
+.office-tabs button{font-size:12px;padding:12px 16px}
+.office-toolbar button,.office-tool-button{padding:9px 12px;font-size:12px}
+.office-editor{min-height:740px;padding:54px 68px;font-size:15px;line-height:1.7}
+.office-cloud-panel{padding:20px}
+.creative-toolbar,.creative-brand-panel,.creative-side-panel{padding:19px}
+.history-stat b{font-size:27px}
+.history-stat span{font-size:10px}.history-stat small{font-size:11px}
+.workspace-footer{font-size:11px}
+@media(max-width:900px){.sidebar{width:270px}.main{margin-left:0;width:100%}.content{padding:24px 18px 34px}.topbar{height:68px;padding:0 18px}.feature-hero,.team-hero{padding:27px 23px}.feature-hero h1,.team-hero h1{font-size:27px}.office-editor{min-height:520px;padding:28px 22px}}
+@media(max-width:620px){.content{padding:14px 12px 26px}.welcome-row h1{font-size:23px}.feature-hero h1,.team-hero h1{font-size:23px}.feature-panel{padding:17px}.office-editor{min-height:430px;padding:18px 13px}.team-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
