@@ -144,7 +144,32 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
  const acceptWordRevisions=()=>{const current=editor.current?.innerHTML??docHtml;lastWordHtml.current=current;setDocHtml(current);setWordRevisions([]);setNotice("All recorded Word revision snapshots accepted.");};
  const wordStats=useMemo(()=>{const plain=String(docHtml).replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ");return {words:(plain.match(/\\S+/g)||[]).length,characters:plain.length};},[docHtml]);
  const inlineRuns=(node,style={})=>{if(node.nodeType===3)return node.nodeValue?[new TextRun({text:node.nodeValue,...style})]:[];if(node.nodeType!==1)return [];const tag=node.tagName.toLowerCase(),next={...style};if(["b","strong"].includes(tag))next.bold=true;if(["i","em"].includes(tag))next.italics=true;if(tag==="u")next.underline={};if(tag==="s"||tag==="del")next.strike=true;return Array.from(node.childNodes).flatMap(child=>inlineRuns(child,next));};
- const htmlToDocxBlocks=html=>{const parsed=new DOMParser().parseFromString(html||"","text/html"),blocks=[];const walk=node=>{if(node.nodeType===3){if(node.nodeValue.trim())blocks.push(new Paragraph({children:[new TextRun(node.nodeValue)],spacing:{after:140}}));return;}if(node.nodeType!==1)return;const tag=node.tagName.toLowerCase();if(["h1","h2","h3","p","li","blockquote","div"].includes(tag)){const heading=tag==="h1"?HeadingLevel.HEADING_1:tag==="h2"?HeadingLevel.HEADING_2:tag==="h3"?HeadingLevel.HEADING_3:undefined;const children=inlineRuns(node);if(tag==="li")children.unshift(new TextRun({text:"• "}));blocks.push(new Paragraph({heading,children:children.length?children:[new TextRun("")],spacing:{after:tag.startsWith("h")?220:140},indent:tag==="blockquote"?{left:360}:undefined}));return;}Array.from(node.childNodes).forEach(walk);};Array.from(parsed.body.childNodes).forEach(walk);return blocks.length?blocks:[new Paragraph("")];};
+ const htmlToDocxBlocks=html=>{
+  const parsed=new DOMParser().parseFromString(html||"","text/html"),blocks=[];
+  const walk=(node,listState=null)=>{
+   if(node.nodeType===3){if(node.nodeValue.trim())blocks.push(new Paragraph({children:[new TextRun(node.nodeValue)],spacing:{after:140}}));return;}
+   if(node.nodeType!==1)return;
+   const tag=node.tagName.toLowerCase();
+   if(tag==="ol"||tag==="ul"){
+    let number=Number(node.getAttribute("start")||1);
+    Array.from(node.children).filter(child=>child.tagName.toLowerCase()==="li").forEach(li=>{
+     const prefix=tag==="ol"?(number++ +". "):"• ";
+     const children=inlineRuns(li);
+     blocks.push(new Paragraph({children:[new TextRun({text:prefix,bold:false}),...children],spacing:{after:100},indent:{left:360,hanging:180}}));
+    });
+    return;
+   }
+   if(["h1","h2","h3","p","li","blockquote","div"].includes(tag)){
+    const heading=tag==="h1"?HeadingLevel.HEADING_1:tag==="h2"?HeadingLevel.HEADING_2:tag==="h3"?HeadingLevel.HEADING_3:undefined;
+    const children=inlineRuns(node);
+    blocks.push(new Paragraph({heading,children:children.length?children:[new TextRun("")],spacing:{after:tag.startsWith("h")?220:140},indent:tag==="blockquote"?{left:360}:undefined}));
+    return;
+   }
+   Array.from(node.childNodes).forEach(child=>walk(child,listState));
+  };
+  Array.from(parsed.body.childNodes).forEach(node=>walk(node));
+  return blocks.length?blocks:[new Paragraph("")];
+ };
  const insertWordTable=()=>exec("insertHTML",'<table border="1" style="border-collapse:collapse;width:100%"><tbody><tr><td>Heading 1</td><td>Heading 2</td><td>Heading 3</td></tr><tr><td>Enter text</td><td>Enter text</td><td>Enter text</td></tr><tr><td>Enter text</td><td>Enter text</td><td>Enter text</td></tr></tbody></table><p></p>');
  const insertWordLink=()=>{const url=window.prompt("Enter a link URL");if(url&&(url.startsWith("https://")||url.startsWith("http://")))exec("createLink",url);};
 
@@ -276,14 +301,37 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
   if(action==="view"){setRibbonTab("View");return;}
   if(action==="tools"){setRibbonTab("Tools");return;}
  };
+ const runUniversalCommand=command=>{
+  if(command==="numbered-list"||command==="bullet-list"){
+   if(tab!=="Word Studio"){setNotice("Numbered and bulleted paragraphs are available in Word Studio. Switch to Word Studio to format document lists.");return;}
+   exec(command==="numbered-list"?"insertOrderedList":"insertUnorderedList");return;
+  }
+  if(command==="new-row"){setCells(prev=>[...prev,Array((prev[0]||[]).length).fill("")]);setNotice("A new worksheet row was added.");return;}
+  if(command==="new-column"){setCells(prev=>prev.map(row=>[...row,""]));setNotice("A new worksheet column was added.");return;}
+  if(command==="add-slide"){setSlides(prev=>[...prev,{title:"New slide",body:"Add your key message, evidence and next steps.",notes:"",background:"FFFFFF"}]);setSlide(slides.length);setNotice("A new presentation slide was added.");return;}
+  if(command==="duplicate-slide"){duplicateSlide();return;}
+  if(command==="ocr"){runPdfOcr();return;}
+  if(command==="merge"){runRibbonAction("merge-pdf");return;}
+  if(command==="split"){runRibbonAction("split-pdf");return;}
+  if(command==="export"){runRibbonAction("export-pdf");return;}
+  if(command==="save"){runRibbonAction("save");return;}
+  if(command==="backup"){runRibbonAction("backup");return;}
+  if(command==="print"){window.print();return;}
+  if(command==="insert-table"){if(tab==="Word Studio")insertWordTable();else if(tab==="Spreadsheet Studio")runUniversalCommand("new-row");else setNotice("Tables are inserted from the active editor's content controls.");return;}
+  if(command==="sort"){if(tab==="Spreadsheet Studio"){setSortColumn(0);setSortDirection(v=>v==="asc"?"desc":"asc");setNotice("Worksheet sorted by its first column.");}else setNotice("Sorting is available in Spreadsheet Studio.");return;}
+  if(command==="filter"){if(tab==="Spreadsheet Studio")setNotice("Use the worksheet filter field above the grid to filter rows.");else setNotice("Filtering is available in Spreadsheet Studio.");return;}
+  if(command==="chart"){if(tab==="Spreadsheet Studio")setShowSheetChart(v=>!v);else setNotice("Charts are available in Spreadsheet Studio and Slide Studio.");return;}
+  if(command==="ai"){document.querySelector(".document-command-center")?.scrollIntoView({behavior:"smooth",block:"center"});setNotice("Use the QScans AI command centre above the editor to draft, rewrite, summarise or structure content.");return;}
+  if(command==="templates"){document.querySelector(".office-template-gallery")?.scrollIntoView({behavior:"smooth",block:"center"});setNotice("Choose an editable template from the template gallery.");return;}
+ };
  const ribbonGroups={
-  "Home":[["Open / Import",()=>document.querySelector(".import-office input")?.click()],["Save to Cloud",()=>runRibbonAction("save")],["Print",()=>window.print()],["Export PDF",()=>runRibbonAction("export-pdf")]],
-  "Insert":[["Insert Table",()=>tab==="Word Studio"?insertWordTable():setNotice("Use the active editor's insert controls.")],["Insert Link",()=>tab==="Word Studio"?insertWordLink():setNotice("Links can be inserted in Word Studio.")],["Design Library",()=>runRibbonAction("design-library")],["Picture to PDF",()=>runRibbonAction("picture-to-pdf")]],
-  "Page Layout":[["Portrait",()=>setPageOrientation("portrait")],["Landscape",()=>setPageOrientation("landscape")],["Page Setup",()=>setNotice("Use page orientation and header/footer settings in Word Studio.")]],
-  "References":[["Word Count",()=>setNotice("Word count: "+wordStats.words+" · Characters: "+wordStats.characters)],["Document Outline",()=>setNotice("Use headings in the document to structure the document outline.")]],
-  "Review":[["Track Changes",()=>setTrackWordChanges(v=>!v)],["Comments",()=>{if(activeCloudDocId){setCommentsOpen(true);loadOfficeComments();}else setNotice("Save this document to cloud first to attach review comments.");}],["Compare PDF",()=>document.querySelector('input[aria-label="Compare PDF"]')?.click()]],
-  "View":[["Focus / Fullscreen",()=>document.querySelector(".office-word-page")?.requestFullscreen?.().catch(()=>{})],["Document History",()=>loadCloudDocs()],["Preview",()=>window.print()]],
-  "Tools":[["Extract Text",()=>runRibbonAction("extract-text")],["PDF to Word",()=>runRibbonAction("pdf-to-word")],["Split PDF",()=>runRibbonAction("split-pdf")],["Merge PDF",()=>runRibbonAction("merge-pdf")],["Export to Picture",()=>runRibbonAction("export-picture")],["Auto Backup",()=>runRibbonAction("backup")],["Save to Cloud Docs",()=>runRibbonAction("save")],["File Collect",()=>runRibbonAction("file-collect")],["Scan to Mobile",()=>runRibbonAction("scan-mobile")],["Batch Rename Files",()=>runRibbonAction("batch-rename")]]
+  "Home":[["Open / Import",()=>document.querySelector(".import-office input")?.click()],["Save to Cloud",()=>runUniversalCommand("save")],["Offline Backup",()=>runUniversalCommand("backup")],["Print",()=>runUniversalCommand("print")],["Export PDF",()=>runUniversalCommand("export")],["Numbered List",()=>runUniversalCommand("numbered-list")],["Bulleted List",()=>runUniversalCommand("bullet-list")],["AI Assistant",()=>runUniversalCommand("ai")]],
+  "Insert":[["Insert Table",()=>runUniversalCommand("insert-table")],["Insert Link",()=>tab==="Word Studio"?insertWordLink():setNotice("Select Word Studio to insert a document hyperlink.")],["Add Worksheet Row",()=>runUniversalCommand("new-row")],["Add Worksheet Column",()=>runUniversalCommand("new-column")],["New Slide",()=>runUniversalCommand("add-slide")],["Duplicate Slide",()=>runUniversalCommand("duplicate-slide")],["Picture to PDF",()=>runRibbonAction("picture-to-pdf")],["Design Library",()=>runUniversalCommand("templates")]],
+  "Page Layout":[["Portrait",()=>setPageOrientation("portrait")],["Landscape",()=>setPageOrientation("landscape")],["Page Setup",()=>setNotice("Page orientation, margins and repeating headers/footers are available in Word Studio. PDF page size and rotation are controlled in PDF Studio.")],["Page Break",()=>tab==="Word Studio"?exec("insertHTML","<div style='page-break-before:always'></div>"):setNotice("Page breaks are available in Word Studio.")]],
+  "References":[["Word Count",()=>setNotice("Word count: "+wordStats.words+" · Characters: "+wordStats.characters)],["Document Outline",()=>setNotice("Use Heading 1, Heading 2 and Heading 3 styles to build a structured document outline.")],["Spreadsheet Pivot",()=>{if(tab==="Spreadsheet Studio")setShowPivot(v=>!v);else setNotice("Pivot summaries are available in Spreadsheet Studio.");}],["Charts",()=>runUniversalCommand("chart")]],
+  "Review":[["Track Changes",()=>setTrackWordChanges(v=>!v)],["Comments",()=>{if(activeCloudDocId){setCommentsOpen(true);loadOfficeComments();}else setNotice("Save this document to cloud first to attach review comments.");}],["Compare PDF",()=>document.querySelector('input[aria-label="Compare PDF"]')?.click()],["Accept Revisions",()=>acceptWordRevisions()],["Reject Latest Revision",()=>rejectLatestWordRevision()]],
+  "View":[["Focus / Fullscreen",()=>document.querySelector(".office-word-page, .office-paper, .office-sheet-grid, .office-slide-canvas")?.requestFullscreen?.().catch(()=>{})],["Document History",()=>loadCloudDocs()],["Preview / Print",()=>window.print()]],
+  "Tools":[["Extract Text",()=>runRibbonAction("extract-text")],["OCR All PDF Pages",()=>runUniversalCommand("ocr")],["PDF to Word",()=>runRibbonAction("pdf-to-word")],["Split PDF",()=>runUniversalCommand("split")],["Merge PDF",()=>runUniversalCommand("merge")],["Export to Picture",()=>runRibbonAction("export-picture")],["Auto Backup",()=>runUniversalCommand("backup")],["Save to Cloud Docs",()=>runUniversalCommand("save")],["File Collect",()=>runRibbonAction("file-collect")],["Scan to Mobile",()=>runRibbonAction("scan-mobile")],["Batch Rename Files",()=>runRibbonAction("batch-rename")]]
  };
 
  const aiSource=tab==="Word Studio"?(editor.current?.innerText||docHtml.replace(/<[^>]*>/g," ")):tab==="PDF Studio"?pdfText:tab==="Spreadsheet Studio"?cells.map(row=>row.join("\t")).join("\n"):slides.map((item,i)=>"Slide "+(i+1)+"\n"+item.title+"\n"+item.body+"\n"+(item.notes||"")).join("\n\n");
