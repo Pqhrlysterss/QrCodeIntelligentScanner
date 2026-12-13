@@ -194,3 +194,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .team-share-link input{min-width:0;flex:1;padding:8px 10px;border:1px solid #d5deea;border-radius:8px;background:#f8fafc;color:#475569;font-size:11px}
 .team-activity article button{justify-self:start}
 .team-activity article{flex-wrap:wrap}
+
+.creative-artboard-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 16px;padding:10px 12px;border:1px solid #dbe4ef;border-radius:12px;background:#f8fafc}
+.creative-artboard-tabs>div{display:flex;flex-direction:column;gap:2px;margin-right:8px}
+.creative-artboard-tabs>div b{font-size:12px;color:#20385d}
+.creative-artboard-tabs>div span{font-size:10px;color:#64748b}
+.creative-artboard-tabs>button:not(.secondary-btn){padding:7px 11px;border:1px solid #d6e0ec;border-radius:8px;background:#fff;color:#41536f;font-size:11px}
+.creative-artboard-tabs>button.active{background:#e9f0fb;border-color:#7e9bc4;color:#1e477c;font-weight:700}
