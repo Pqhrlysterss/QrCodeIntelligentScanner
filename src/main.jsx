@@ -6,6 +6,7 @@ import JsBarcode from "jsbarcode";
 import { LayoutDashboard, QrCode, ScanLine, FileText, Sparkles, ShieldCheck, Settings, Download, Link2, Type, Image as ImageIcon, Barcode, Menu, Search, Crown, ArrowUpRight, LogIn, LogOut, Mail, LockKeyhole, Building2, CreditCard, PhoneCall, Share2, PenTool, Film, Volume2 } from "lucide-react";
 import "./style.css";
 import "./HomeImageFix.css";
+import "./professional-upgrade.css";
 import SmartScanner from "./SmartScanner.jsx";
 import DocumentManager from "./DocumentManager.jsx";
 import FeatureWorkspace from "./FeatureWorkspace.jsx";
