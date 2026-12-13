@@ -54,7 +54,7 @@ const friendlyGoogleAuthError = (error) => {
   return message;
 };
 const publicInfoPages = new Set(["About Us", "FAQ", "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark", "Data Subject Rights", "Contact Us", "Compliance", "Public Compliance Centre", "Qizmoney"]);
-const routePageNames = ["Overview","Business Workspaces","Template Library","Account History","QR & Barcode Studio","Smart Scanner","Document Scanner","Scan History","Documents","Office Suite","Word Studio","PDF Studio","Document Studio","Spreadsheet Studio","Excel Studio","Slide Studio","PowerPoint Studio","Creative Studio","Vecta Studio","Passport Photo Creator","Document Converter","Document Resizer","File Extractor","Electronic Signature","Document Combiner","Document Sharing","Document Unlocker","Document Reader","Sound Detector","Video Downloader","Social Media Downloader","Sound & Media","Business Services","Service Requests","Domains & Email","Communications","Virtual Numbers","Global Virtual Office","Virtual Office Plan","Virtual Office Marketplace","Submit Office Documents","Plans & Billing","Public Compliance Centre","Compliance","About Us","FAQ","Terms of Service","Refund Policy","Privacy Policy","Copyright & Trademark","Data Subject Rights","Contact Us","Install App","Qizmoney","Admin & Security","Content Management","Settings"];
+const routePageNames = ["Overview","Business Workspaces","Template Library","Account History","QR & Barcode Studio","Smart Scanner","Document Scanner","Scan History","Documents","QR Docs Suite","Office Suite","Word Studio","PDF Studio","Document Studio","Spreadsheet Studio","Excel Studio","Slide Studio","PowerPoint Studio","Creative Studio","Vecta Studio","Passport Photo Creator","Document Converter","Document Resizer","File Extractor","Electronic Signature","Document Combiner","Document Sharing","Document Unlocker","Document Reader","Sound Detector","Video Downloader","Social Media Downloader","Sound & Media","Business Services","Service Requests","Domains & Email","Communications","Virtual Numbers","Global Virtual Office","Virtual Office Plan","Virtual Office Marketplace","Submit Office Documents","Plans & Billing","Public Compliance Centre","Compliance","About Us","FAQ","Terms of Service","Refund Policy","Privacy Policy","Copyright & Trademark","Data Subject Rights","Contact Us","Install App","Qizmoney","Admin & Security","Content Management","Settings"];
 const pageSlug = (page) => page === "Overview" ? "home" : String(page).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const resolvePageFromLocation = () => {
   const params = new URLSearchParams(window.location.search);
@@ -67,7 +67,7 @@ const resolvePageFromLocation = () => {
 const allToolsRestrictedPages = new Set(["Office Suite", "Spreadsheet Studio", "Excel Studio", "PowerPoint Studio", "Document Studio"]);
 const premiumRestrictedPages = new Set(["PDF Studio"]);
 const freeAccessPages = new Set([
-  "Overview", "Document Scanner",
+  "Overview", "Document Scanner", "QR Docs Suite",
   "Scan History", "Documents", "Word Studio", "Document Reader", "Account History",
   "Document Converter", "Electronic Signature", "Document Combiner", "Document Resizer",
   "Video Downloader", "Sound Detector", "Social Media Downloader",
@@ -76,7 +76,7 @@ const freeAccessPages = new Set([
   "Data Subject Rights", "Contact Us", "Compliance", "Public Compliance Centre"
 ]);
 const visitorFreePages = new Set([
-  "Overview", "Document Scanner",
+  "Overview", "Document Scanner", "QR Docs Suite",
   "Document Reader", "Document Converter", "Electronic Signature",
   "Document Combiner", "Document Resizer", "Video Downloader", "Sound Detector",
   "Social Media Downloader", "Plans & Billing"
@@ -457,9 +457,9 @@ function App() {
     else setNotice("Code created and saved securely to your QScans account.");
   };
   const sections = [
-    {name:"Workspace",items:[["Overview",LayoutDashboard],["Business Workspaces",Building2],["Template Library",Sparkles],["Account History",FileText],["QR & Barcode Studio",QrCode],["Smart Scanner",ScanLine],["Document Scanner",ScanLine],["Scan History",FileText],["Documents",FileText],["Office Suite",FileText],["Word Studio",FileText],["PDF Studio",FileText],["Document Studio",FileText],["Spreadsheet Studio",FileText],["Excel Studio",FileText],["Slide Studio",FileText],["PowerPoint Studio",FileText],["Creative Studio",Sparkles],["Vecta Studio",Sparkles],["Passport Photo Creator",ImageIcon],["Document Converter",FileText],["Document Resizer",FileText],["File Extractor",FileText],["Electronic Signature",FileText],["Document Combiner",FileText],["Document Sharing",FileText],["Document Unlocker",FileText],["Document Reader",FileText],["Sound Detector",ScanLine],["Video Downloader",Download],["Social Media Downloader",ImageIcon],["Sound & Media",Volume2]]},
+    {name:"Workspace",items:[["Overview",LayoutDashboard],["Business Workspaces",Building2],["Template Library",Sparkles],["Account History",FileText],["QR & Barcode Studio",QrCode],["Smart Scanner",ScanLine],["Document Scanner",ScanLine],["Scan History",FileText],["Documents",FileText],["QR Docs Suite",FileText],["Office Suite",FileText],["Word Studio",FileText],["PDF Studio",FileText],["Document Studio",FileText],["Spreadsheet Studio",FileText],["Excel Studio",FileText],["Slide Studio",FileText],["PowerPoint Studio",FileText],["Creative Studio",Sparkles],["Vecta Studio",Sparkles],["Passport Photo Creator",ImageIcon],["Document Converter",FileText],["Document Resizer",FileText],["File Extractor",FileText],["Electronic Signature",FileText],["Document Combiner",FileText],["Document Sharing",FileText],["Document Unlocker",FileText],["Document Reader",FileText],["Sound Detector",ScanLine],["Video Downloader",Download],["Social Media Downloader",ImageIcon],["Sound & Media",Volume2]]},
     {name:"Business",items:[["Business Services",LayoutDashboard],["Service Requests",FileText],["Domains & Email",Link2],["Communications",PhoneCall],["Virtual Numbers",Mail],["Global Virtual Office",LayoutDashboard],["Virtual Office Plan",Crown],["Virtual Office Marketplace",LayoutDashboard],["Submit Office Documents",FileText],["Plans & Billing",Crown],["Public Compliance Centre",ShieldCheck]]},
-    {name:"Information",items:[["Compliance",ShieldCheck],["About Us",FileText],["FAQ",FileText],["Terms of Service",FileText],["Refund Policy",FileText],["Privacy Policy",ShieldCheck],["Copyright & Trademark",ShieldCheck],["Data Subject Rights",ShieldCheck],["Contact Us",Mail],["Install App",Download],["Qizmoney",Crown]]},
+    {name:"Information",items:[["Compliance",ShieldCheck],["About Us",FileText],["FAQ",FileText],["Terms of Service",FileText],["Refund Policy",FileText],["Privacy Policy",ShieldCheck],["Copyright & Trademark",ShieldCheck],["Data Subject Rights",ShieldCheck],["Contact Us",Mail],["QR Docs Suite",FileText],["Install App",Download],["Qizmoney",Crown]]},
     {name:"Management",items:[["Admin & Security",ShieldCheck],["Content Management",FileText],["Settings",Settings]]}
   ];
   const visibleCmsPages = cmsPages.filter(row=>row.page_slug!=="home"&&(isOwner||row.published));
