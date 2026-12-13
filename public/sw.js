@@ -1,4 +1,4 @@
-const CACHE_NAME="qscans-shell-v2";
+const CACHE_NAME="qscans-shell-v3";
 const APP_SHELL=["/","/manifest.webmanifest","/offline.html","/icons/qscans.svg"];
 self.addEventListener("install",event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE_NAME);try{await cache.addAll(APP_SHELL);const response=await fetch("/");if(response.ok){const html=await response.clone().text();await cache.put("/",response);const assets=[...html.matchAll(/(?:src|href)=["']([^"']+\.(?:js|css)(?:\?[^"']*)?)["']/g)].map(match=>match[1]);if(assets.length)await cache.addAll(assets);}}catch(error){console.warn("QScans shell precache incomplete",error);}await self.skipWaiting();})());});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
