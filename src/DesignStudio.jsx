@@ -107,12 +107,12 @@ export default function DesignStudio({initialTemplate=null}){
  const removeLayer=id=>{setLayers(p=>p.filter(x=>x.id!==id));if(selected===id)setSelected("");};
  const onPointerDown=(event,layer)=>{
   if(event.button!==0)return;event.preventDefault();event.stopPropagation();setSelected(layer.id);
-  const rect=svgRef.current.getBoundingClientRect();dragRef.current={id:layer.id,startX:event.clientX,startY:event.clientY,originX:layer.x||0,originY:layer.y||0,scaleX:width/rect.width,scaleY:height/rect.height,origins:(layer.groupName?layers.filter(item=>item.groupName===layer.groupName):[layer]).map(item=>({id:item.id,x:item.x||0,y:item.y||0}))};
+  const rect=svgRef.current.getBoundingClientRect();dragRef.current={id:layer.id,startX:event.clientX,startY:event.clientY,originX:layer.x||0,originY:layer.y||0,scaleX:width/rect.width,scaleY:height/rect.height,origins:(layer.groupName?layers.filter(item=>item.groupName===layer.groupName):[layer]).map(item=>({id:item.id,x:item.x||0,y:item.y||0,x2:item.x2,y2:item.y2}))};
   event.currentTarget.setPointerCapture?.(event.pointerId);
  };
  const onPointerMove=event=>{
   if(!dragRef.current)return;const d=dragRef.current,dx=(event.clientX-d.startX)*d.scaleX,dy=(event.clientY-d.startY)*d.scaleY;
-  setLayers(previous=>previous.map(layer=>{const origin=d.origins.find(item=>item.id===layer.id);return origin?{...layer,x:Math.round(origin.x+dx),y:Math.round(origin.y+dy)}:layer;}));
+  setLayers(previous=>previous.map(layer=>{const origin=d.origins.find(item=>item.id===layer.id);return origin?{...layer,x:Math.round(origin.x+dx),y:Math.round(origin.y+dy),...(origin.x2!==undefined?{x2:Math.round(origin.x2+dx)}:{}),...(origin.y2!==undefined?{y2:Math.round(origin.y2+dy)}:{})}:layer;}));
  };
  const onPointerUp=()=>{dragRef.current=null;};
  const svgMarkup=()=>{
