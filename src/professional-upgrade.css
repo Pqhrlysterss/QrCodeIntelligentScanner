@@ -356,3 +356,51 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .qscans-mobile-qr img{width:220px;max-width:100%;height:auto;display:block;margin:0 auto}
 .qscans-mobile-qr p{font-size:11px;color:#718096}
 @media(max-width:700px){.qscans-office-ribbon{margin:12px 0 16px}.qscans-office-ribbon-tabs{padding:0 6px}.qscans-office-ribbon-tabs button{height:42px;padding:0 11px;font-size:10px}.qscans-office-ribbon-tools{min-height:72px;padding:8px;gap:6px}.qscans-office-ribbon-tools button{min-width:82px;min-height:52px;font-size:10px}.qscans-office-ribbon-premium{align-items:flex-start;flex-direction:column}.qscans-office-ribbon-premium button{align-self:flex-start}}
+
+
+/* Unified Office and document command centre */
+.qdoc-command-center{margin:22px 0 28px;border:1px solid #dfe5f0;border-radius:20px;background:#fff;overflow:hidden;box-shadow:0 12px 36px rgba(25,42,75,.055)}
+.qdoc-command-head{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 25px;background:linear-gradient(110deg,#f8f9ff,#f4f8ff);border-bottom:1px solid #e8edf5}
+.qdoc-command-head>div:first-child>span{font-size:9px;font-weight:900;letter-spacing:1.5px;color:#696dc6}
+.qdoc-command-head h2{font:800 21px Manrope,sans-serif;color:#203452;margin:6px 0}
+.qdoc-command-head p{font-size:11px;color:#7d899d;margin:0;line-height:1.6}
+.qdoc-command-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.qdoc-command-tabs button{display:flex;align-items:center;gap:7px;padding:11px 13px;border:1px solid #dfe5ef;border-radius:10px;background:#fff;color:#59677f;font-size:10px;font-weight:800}
+.qdoc-command-tabs button.active{background:#555bc5;border-color:#555bc5;color:#fff}
+.qdoc-command-tabs button b{padding:3px 6px;border-radius:6px;background:#ececff;color:#555bc5;font-size:9px}
+.qdoc-command-tabs button.active b{background:#ffffff26;color:white}
+.qdoc-ai-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:22px}
+.qdoc-ai-input,.qdoc-ai-output{min-width:0;display:flex;flex-direction:column;gap:12px}
+.qdoc-label-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qdoc-label-row b{font-size:12px;color:#263752}.qdoc-label-row span{font-size:9px;color:#8792a5}
+.qdoc-ai-input textarea{width:100%;min-height:190px;resize:vertical;border:1px solid #dce3ed;border-radius:11px;padding:14px;font:12px/1.7 Inter,system-ui;color:#293b58;background:#fcfdff}
+.qdoc-ai-input>label{display:grid;gap:7px;font-size:10px;font-weight:800;color:#586780}
+.qdoc-ai-input>label input{width:100%;height:41px;border:1px solid #dce3ed;border-radius:9px;padding:0 12px;font-size:11px}
+.qdoc-ai-actions{display:flex;flex-wrap:wrap;gap:7px}
+.qdoc-ai-actions button{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #e0e6f0;border-radius:8px;background:#fff;color:#52617b;font-size:9px;font-weight:750}
+.qdoc-ai-actions button:disabled{opacity:.4;cursor:not-allowed}
+.qdoc-primary{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;background:#565bc6;color:#fff;padding:0 15px;font-size:11px;font-weight:850}
+.qdoc-ai-output{padding:15px;border:1px solid #e7ebf3;border-radius:13px;background:#fbfcff}
+.qdoc-empty{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#7a87a0;gap:9px}
+.qdoc-empty svg{color:#7375d0}.qdoc-empty b{font-size:12px;color:#445570}.qdoc-empty p{max-width:300px;font-size:10px;line-height:1.6;margin:0}
+.qdoc-result-text{max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.75;color:#34445e;background:#fff;border:1px solid #e8edf4;border-radius:9px;padding:13px}
+.qdoc-error{margin:0;padding:10px;border-radius:8px;background:#fff0f0;color:#a22e3d;font-size:10px;line-height:1.5}
+.qdoc-library{padding:20px 22px}
+.qdoc-library-controls{display:grid;grid-template-columns:minmax(200px,1fr) 200px 200px;gap:10px}
+.qdoc-library-controls>label{display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid #dfe5ef;border-radius:9px;color:#8994a7}
+.qdoc-library-controls input,.qdoc-library-controls select{width:100%;height:42px;border:0;outline:0;background:transparent;color:#3e4d67;font-size:11px}
+.qdoc-library-controls select{border:1px solid #dfe5ef;border-radius:9px;padding:0 10px}
+.qdoc-library-summary{padding:13px 0;font-size:10px;color:#7d899e}
+.qdoc-template-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.qdoc-template-grid article{min-width:0;padding:11px;border:1px solid #e2e7f0;border-radius:12px;background:#fff;cursor:pointer;transition:.18s}
+.qdoc-template-grid article:hover,.qdoc-template-grid article.selected{border-color:#aeb5ef;box-shadow:0 8px 22px #4b55a215}
+.qdoc-template-preview{height:135px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:13px;background:linear-gradient(145deg,#f3f5ff,#f9fbff);border:1px solid #edf0f8;border-radius:8px}
+.qdoc-template-preview span{font-size:7px;font-weight:850;letter-spacing:.8px;text-transform:uppercase;color:#7078b9}
+.qdoc-template-preview b{font:800 13px Manrope;color:#263a5c}.qdoc-template-preview small{font-size:8px;color:#8290a5}
+.qdoc-template-preview div{height:5px;width:90%;border-radius:3px;background:#dce3f2}.qdoc-template-preview div:nth-of-type(2){width:72%}.qdoc-template-preview div:nth-of-type(3){width:48%}
+.qdoc-template-grid h3{font-size:11px;color:#263752;margin:10px 0 4px}.qdoc-template-grid p{font-size:9px;color:#8490a4;margin:0 0 8px}
+.qdoc-template-grid article>button{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#555bc5;font-size:9px;font-weight:850;padding:5px 0}
+.qdoc-selected-note{display:flex;align-items:center;gap:7px;color:#65728a;font-size:10px}
+.qdoc-spin{animation:qdoc-spin 1s linear infinite}@keyframes qdoc-spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.qdoc-ai-layout{grid-template-columns:1fr}.qdoc-template-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.qdoc-library-controls{grid-template-columns:1fr 1fr}.qdoc-library-controls>label{grid-column:1/-1}}
+@media(max-width:620px){.qdoc-command-head{align-items:flex-start;flex-direction:column;padding:17px}.qdoc-ai-layout,.qdoc-library{padding:14px}.qdoc-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qdoc-library-controls{grid-template-columns:1fr}.qdoc-library-controls>label{grid-column:auto}.qdoc-command-tabs{width:100%}.qdoc-command-tabs button{flex:1;justify-content:center}}
