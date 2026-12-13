@@ -234,17 +234,30 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
   try{const QRCode=await import("qrcode"),url=window.location.href;setMobileQr(await QRCode.toDataURL(url,{width:280,margin:2}));setMobileQrOpen(true);setNotice("Scan this QR code on your phone to open the current QScans workspace.");}
   catch(error){setNotice("Could not create mobile QR code: "+error.message);}
  };
- const exportWordPicture=async()=>{
-  const text=(editor.current?.innerText||docHtml.replace(/<[^>]*>/g," ")).trim();if(!text){setNotice("Add document content before exporting.");return;}
-  const escaped=text.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1600"><rect width="100%" height="100%" fill="#fff"/><text x="80" y="100" font-family="Arial" font-size="36" font-weight="bold" fill="#20324f">'+String(docTitle).replace(/[&<>]/g,"")+'</text><foreignObject x="80" y="150" width="1080" height="1380"><div xmlns="http://www.w3.org/1999/xhtml" style="font:24px/1.55 Arial;color:#26354c;white-space:pre-wrap">'+escaped+'</div></foreignObject></svg>';
-  saveOfficeBlob(new Blob([svg],{type:"image/svg+xml"}),(docTitle||"document")+".svg");setNotice("Exported a scalable SVG picture of the document text.");
+ const exportActivePicture=async()=>{
+  if(tab==="PDF Studio"){exportPdfPictures();return;}
+  let svg="",name="QScans-document";
+  const esc=value=>String(value??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  if(tab==="Word Studio"){
+   const text=(editor.current?.innerText||docHtml.replace(/<[^>]*>/g," ")).trim();if(!text){setNotice("Add document content before exporting.");return;}
+   const lines=text.split("\n").slice(0,45).map((line,i)=>'<text x="80" y="'+(155+i*29)+'" font-family="Arial" font-size="20" fill="#26354c">'+esc(line).slice(0,95)+'</text>').join("");
+   svg='<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1600"><rect width="100%" height="100%" fill="#fff"/><text x="80" y="100" font-family="Arial" font-size="36" font-weight="bold" fill="#20324f">'+esc(docTitle)+'</text>'+lines+'</svg>';name=docTitle||name;
+  }else if(tab==="Spreadsheet Studio"){
+   const rows=cells.slice(0,28),cols=Math.min(10,Math.max(1,...rows.map(r=>r.length))),cellW=112,rowH=34;
+   const grid=rows.map((row,ri)=>row.slice(0,cols).map((v,ci)=>'<rect x="'+(30+ci*cellW)+'" y="'+(30+ri*rowH)+'" width="'+cellW+'" height="'+rowH+'" fill="'+(ri===0?"#e9edff":"#fff")+'" stroke="#cbd5e1"/><text x="'+(36+ci*cellW)+'" y="'+(52+ri*rowH)+'" font-family="Arial" font-size="12" fill="#253653">'+esc(calc(v,ri,ci)).slice(0,16)+'</text>').join("")).join("");
+   svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(60+cols*cellW)+'" height="'+(60+rows.length*rowH)+'"><rect width="100%" height="100%" fill="#fff"/>'+grid+'</svg>';name=sheetName||"spreadsheet";
+  }else{
+   const item=slides[slide]||{title:"Presentation",body:""},body=esc(item.body).split("\n").map((line,i)=>'<text x="90" y="'+(270+i*38)+'" font-family="Arial" font-size="24" fill="#334155">'+line.slice(0,65)+'</text>').join("");
+   svg='<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#'+(item.background||"FFFFFF")+'"/><text x="90" y="170" font-family="Arial" font-size="48" font-weight="bold" fill="#20324f">'+esc(item.title)+'</text>'+body+'</svg>';name="slide-"+(slide+1);
+  }
+  saveOfficeBlob(new Blob([svg],{type:"image/svg+xml"}),name+".svg");setNotice("Exported the current "+tab+" view as a scalable SVG image.");
  };
+
  const runRibbonAction=action=>{
   if(action==="save"){saveCloud();return;}
   if(action==="backup"){try{localStorage.setItem("qscans:office:manual-backup",JSON.stringify({docTitle,docHtml,pdfTitle,pdfText,cells,slides,createdAt:new Date().toISOString()}));setNotice("A local offline backup snapshot was saved in this browser.");}catch(error){setNotice("Local backup failed: "+error.message);}return;}
   if(action==="export-pdf"){if(tab==="PDF Studio")exportPdf();else window.print();return;}
-  if(action==="export-picture"){if(tab==="PDF Studio")exportPdfPictures();else if(tab==="Word Studio")exportWordPicture();else setNotice("Use the export controls in this editor to export its current format.");return;}
+  if(action==="export-picture"){exportActivePicture();return;}
   if(action==="extract-text"){extractPdfText();return;}
   if(action==="pdf-to-word"){pdfToWord();return;}
   if(action==="split-pdf"){splitPdf();return;}
