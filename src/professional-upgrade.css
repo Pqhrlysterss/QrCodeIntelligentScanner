@@ -108,6 +108,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .team-template-toolbar input{width:100%;border:0;background:transparent;min-height:40px;font-size:12px;outline:0}
 .team-template-toolbar select{min-width:180px;border:1px solid #e1e7f0;border-radius:10px;padding:10px 12px;background:white;font-size:11px;color:#40506a}
 .team-template-toolbar>b{font-size:11px;color:#53627b;white-space:nowrap}
+.team-template-categories{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.team-template-categories button{border:1px solid #e1e7f0;background:#fff;color:#64738c;border-radius:999px;padding:8px 12px;font-size:10px;font-weight:700}
+.team-template-categories button:hover,.team-template-categories button.active{background:#efefff;border-color:#d8d9ff;color:#4c50c7}
+.team-library-badge{align-self:center;border:1px solid #dedfff;background:#f0f0ff;color:#5054c8;border-radius:999px;padding:7px 10px;font-size:9px;letter-spacing:.8px;font-weight:800;white-space:nowrap}
 .team-template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:17px}
 .team-template-card{border:1px solid #e1e7f0;border-radius:17px;background:white;overflow:hidden;box-shadow:0 7px 20px rgba(25,42,76,.045);transition:transform .2s,box-shadow .2s,border-color .2s}
 .team-template-card:hover{transform:translateY(-4px);box-shadow:var(--q-shadow-hover);border-color:#c3c9f6}
