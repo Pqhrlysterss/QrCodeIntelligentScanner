@@ -460,45 +460,11 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   if(active==="Admin & Security"&&legacyRole.toLowerCase()!=="admin") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">ACCESS RESTRICTED</span><h1>Administrator access required</h1><p>This area is only available to authorised QScans administrators.</p></div><ShieldCheck size={42}/></div><Panel title="Permission required"><p className="feature-message">Your account does not currently have administrator privileges. Contact the account owner if you believe this is incorrect.</p></Panel></div>;
   if(active==="QR Docs Suite") return <div className="feature-workspace qrdocs-suite">
     <div className="feature-hero">
-      <div><span className="eyebrow">QR DOCS · PROFESSIONAL PRODUCTIVITY SUITE</span><h1>QR Docs Suite</h1>
-        <p>A connected workspace for creating, editing, converting, signing and organising business documents. Open the tools inside QScans without leaving this app.</p>
-        <div className="feature-actions"><button className={btn} onClick={()=>setActive("Office Suite")}><FileText size={16}/> Open Office Suite <ArrowUpRight size={15}/></button><button className={secondary} onClick={()=>setActive("Documents")}><Save size={15}/> My Documents</button></div>
+      <div><span className="eyebrow">QR DOCS · ONLINE SUITE</span><h1>QR Docs Suite</h1>
+        <p>Open the dedicated QR Docs online productivity suite.</p>
+        <div className="feature-actions"><a className={btn} href="https://qr.mysoftr.app" target="_blank" rel="noopener noreferrer">Open QR Docs Suite <ArrowUpRight size={16}/></a></div>
       </div><FileText size={48}/>
     </div>
-    <div className="feature-info-grid">
-      <div><b>Document creation</b><p>Write and format documents, build spreadsheets and prepare presentations in the Office workspaces.</p></div>
-      <div><b>PDF & file operations</b><p>Scan, extract text, convert, combine, resize, read and prepare supported files for sharing.</p></div>
-      <div><b>Business workflows</b><p>Organise templates, signatures, shared documents and team work from one account.</p></div>
-    </div>
-    <Panel title="Create and edit" description="Choose a workspace to start a new document or continue your productivity work.">
-      <div className="feature-info-grid">
-        <button className="home-tool-card" onClick={()=>setActive("Word Studio")}><FileText/><b>Word Studio</b><p>Create and edit Word-compatible documents, then export supported formats.</p><span className="home-tool-action">Open Word Studio <ArrowUpRight size={14}/></span></button>
-        <button className="home-tool-card" onClick={()=>setActive("Excel Studio")}><Sheet/><b>Excel Studio</b><p>Work with worksheets, formulas, tables, charts and spreadsheet imports.</p><span className="home-tool-action">Open Excel Studio <ArrowUpRight size={14}/></span></button>
-        <button className="home-tool-card" onClick={()=>setActive("PowerPoint Studio")}><Presentation/><b>PowerPoint Studio</b><p>Build slide decks, arrange slide content and export PowerPoint files.</p><span className="home-tool-action">Open PowerPoint Studio <ArrowUpRight size={14}/></span></button>
-        <button className="home-tool-card" onClick={()=>setActive("PDF Studio")}><FileText/><b>PDF Studio</b><p>Review PDFs, manage pages, add form fields and prepare document exports.</p><span className="home-tool-action">Open PDF Studio <ArrowUpRight size={14}/></span></button>
-        <button className="home-tool-card" onClick={()=>setActive("Creative Studio")}><Sparkles/><b>Creative Studio</b><p>Create visual assets and branded artwork in the design workspace.</p><span className="home-tool-action">Open Creative Studio <ArrowUpRight size={14}/></span></button>
-        <button className="home-tool-card" onClick={()=>setActive("Template Library")}><Image/><b>Template Library</b><p>Browse available business and document templates.</p><span className="home-tool-action">Browse templates <ArrowUpRight size={14}/></span></button>
-      </div>
-    </Panel>
-    <Panel title="Scan, convert and organise" description="Move files through common document workflows using the tools available in this workspace.">
-      <div className="feature-info-grid">
-        <button className="home-service-link" onClick={()=>setActive("Document Scanner")}><Camera size={18}/>Document Scanner <ArrowUpRight size={14}/></button>
-        <button className="home-service-link" onClick={()=>setActive("Document Converter")}><FileText size={18}/>Document Converter <ArrowUpRight size={14}/></button>
-        <button className="home-service-link" onClick={()=>setActive("Document Resizer")}><Image size={18}/>Document Resizer <ArrowUpRight size={14}/></button>
-        <button className="home-service-link" onClick={()=>setActive("Document Combiner")}><FileText size={18}/>Document Combiner <ArrowUpRight size={14}/></button>
-        <button className="home-service-link" onClick={()=>setActive("Document Reader")}><Search size={18}/>Document Reader <ArrowUpRight size={14}/></button>
-        <button className="home-service-link" onClick={()=>setActive("Documents")}><Save size={18}/>My Documents <ArrowUpRight size={14}/></button>
-      </div>
-    </Panel>
-    <Panel title="Sign, share and collaborate" description="Prepare documents for review and business use. Availability depends on your account access and configured services.">
-      <div className="feature-info-grid">
-        <button className="home-service-link" onClick={()=>setActive("Electronic Signature")}><PenTool size={18}/>Electronic Signature <ArrowUpRight size={14}/></button>
-        
-        <button className="home-service-link" onClick={()=>setActive("Business Workspaces")}><Building2 size={18}/>Business Workspaces <ArrowUpRight size={14}/></button>
-        <button className="home-service-link" onClick={()=>setActive("Plans & Billing")}><CreditCard size={18}/>Plans & Billing <ArrowUpRight size={14}/></button>
-      </div>
-    </Panel>
-    <p className="feature-message">Your files remain in the selected tool until you save or export them. Cloud storage, collaboration, signing delivery and other connected features depend on the relevant service being configured and available.</p>
   </div>;
   if(active==="Install App") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">OFFICIAL QR INTELLIGENT SCANNER</span><h1>Access QR Intelligent Scanner</h1><p>Open the official QR Intelligent Scanner workspace at qr.mysoftr.app. Use it directly in your browser or add it to your device home screen for app-like access.</p><div className="feature-actions"><a className="primary-btn" href="https://qr.mysoftr.app/" target="_blank" rel="noopener noreferrer">Open QR Intelligent Scanner <Globe size={16}/></a><a className="secondary-btn" href="https://qr.mysoftr.app/install#" target="_blank" rel="noopener noreferrer">View official install guide <Globe size={16}/></a></div></div><QrCode size={48}/></div><div className="feature-info-grid"><div><b>Android phones & tablets</b><p>Open the install guide in Chrome. Tap ⋮, choose Install app or Add to Home screen, then confirm. Launch it from your home screen or app list.</p></div><div><b>iPhone & iPad</b><p>Open the install guide in Safari. Tap Share, choose Add to Home Screen, then tap Add. Open the new icon from your home screen.</p></div><div><b>Windows & Mac</b><p>Open the official app in Chrome or Edge. Use the address-bar install icon or browser menu → Install page as app. Confirm and launch from your desktop, Start menu or Dock.</p></div></div><Panel title="How to access the official workspace" description="Follow these steps to open and use the separate QR Intelligent Scanner service."><div className="feature-detail-list"><div className="feature-list-row"><b>1. Open the official address</b><p>Visit <a href="https://qr.mysoftr.app/" target="_blank" rel="noopener noreferrer">https://qr.mysoftr.app/</a>. Check the domain spelling before entering account details.</p></div><div className="feature-list-row"><b>2. Sign in or create an account</b><p>Use your existing QR Intelligent Scanner login, or select the sign-up option on the official app if you are a new user. Complete any verification requested by that service.</p></div><div className="feature-list-row"><b>3. Grant feature permissions</b><p>Allow camera access when scanning, microphone access when using sound features, and file access when uploading or saving documents. You can manage these permissions in your browser or device settings.</p></div><div className="feature-list-row"><b>4. Add an app icon (optional)</b><p>Use the device-specific steps above or open the <a href="https://qr.mysoftr.app/install#" target="_blank" rel="noopener noreferrer">official installation guide</a>. This installs a web-app shortcut; it is not an APK or a native App Store download.</p></div></div><p className="feature-message">Security: use only qr.mysoftr.app, keep your sign-in details private, and sign out when using a shared device. Internet access is required for sign-in and online features.</p></Panel><Panel title="What is this connection?" description="QScans provides a direct access page to the official QR Intelligent Scanner service."><p>This page links to the separately hosted official workspace. It does not copy, embed, or change the service hosted at qr.mysoftr.app. The Open button takes you directly to that service in a new browser tab.</p></Panel></div>;
   return <div className="feature-workspace">
