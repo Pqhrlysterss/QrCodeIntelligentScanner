@@ -193,9 +193,100 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
  const removeSlideElement=id=>{setSlides(p=>p.map((s,i)=>i===slide?{...s,elements:(s.elements||[]).filter(item=>item.id!==id)}:s));if(selectedSlideElement===id)setSelectedSlideElement("");};
  const importSlideImage=async e=>{const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>setSlides(p=>p.map((item,i)=>i===slide?{...item,imageData:reader.result}:item));reader.readAsDataURL(file);setNotice("Slide image added. It will be embedded in the exported PowerPoint.");};
  const exportPptx=async()=>{try{const pptx=new pptxgen();pptx.layout="LAYOUT_WIDE";pptx.author="QScans";slides.forEach((s,i)=>{const page=pptx.addSlide();page.background={color:(s.background||"FFFFFF").replace("#","")};page.addText(s.title,{x:.7,y:.55,w:11.2,h:.9,fontSize:30,bold:true,color:"263B70"});page.addText(s.body,{x:.8,y:1.7,w:s.imageData?6.4:10.8,h:4.7,fontSize:19,color:"39465C",breakLine:false,fit:"shrink"});if(s.imageData)page.addImage({data:s.imageData,x:7.6,y:1.9,w:4.6,h:3.5,sizingCrop:true});(s.elements||[]).forEach(el=>{if(el.type==="text")page.addText(el.text||"",{x:el.x,y:el.y,w:el.w,h:el.h,fontSize:el.fontSize||18,color:(el.color||"263B70").replace("#",""),fit:"shrink"});else if(el.type==="chart")page.addChart(pptx.ChartType.bar,[{name:"Series",labels:el.labels||[],values:(el.values||[]).map(Number)}],{x:el.x,y:el.y,w:el.w,h:el.h,showLegend:false,showTitle:false,chartColors:[(el.color||"4773AC").replace("#","")]});else page.addShape(el.type==="circle"?pptx.ShapeType.ellipse:el.type==="line"?pptx.ShapeType.line:pptx.ShapeType.rect,{x:el.x,y:el.y,w:el.w,h:el.h,fill:{color:(el.color||"4773AC").replace("#","")},line:{color:(el.lineColor||el.color||"4773AC").replace("#",""),width:1}});});page.addText(String(i+1),{x:12.2,y:7,w:.4,h:.2,fontSize:9,color:"8792A5"});if(s.notes)page.addNotes(s.notes);});const raw=await pptx.write({outputType:"arraybuffer"}),zip=await JSZip.loadAsync(raw);for(let i=0;i<slides.length;i++){const type=slides[i].transition||"fade";if(type==="none")continue;const xmlFile=zip.file("ppt/slides/slide"+(i+1)+".xml");if(!xmlFile)continue;const xml=await xmlFile.async("string"),safeType=["blinds","checker","circle","comb","cover","cut","diamond","dissolve","fade","newsflash","plus","pull","push","random","randomBar","split","strips","wedge","wheel","wipe","zoom"].includes(type)?type:"fade",speed=["slow","med","fast"].includes(slides[i].transitionSpeed)?slides[i].transitionSpeed:"med";zip.file("ppt/slides/slide"+(i+1)+".xml",xml.replace("</p:sld>",'<p:transition spd="'+speed+'"><p:'+safeType+'/></p:transition></p:sld>'));}const output=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.presentationml.presentation"});saveOfficeBlob(output,"qscans-presentation.pptx");setNotice("PowerPoint exported with editable slide content, speaker notes and "+slides.filter(s=>s.transition&&s.transition!=="none").length+" slide transition effects.");}catch(error){setNotice("PowerPoint export failed: "+(error.message||"Please review slide content and try again."));}};
+
+ const [ribbonTab,setRibbonTab]=useState("Home");
+ const fileCollectRef=useRef(null),batchRenameRef=useRef(null),picturePdfRef=useRef(null);
+ const [mobileQr,setMobileQr]=useState("");
+ const [mobileQrOpen,setMobileQrOpen]=useState(false);
+ const extractPdfText=async()=>{
+  if(!pdfSourceBytes){setNotice("Open a PDF first.");return;}
+  try{const pdfjs=await loadPdfEngine(),doc=await pdfjs.getDocument({data:new Uint8Array(pdfSourceBytes)}).promise,parts=[];
+   for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n),content=await page.getTextContent();parts.push("## Page "+n+"\n"+content.items.map(item=>item.str||"").join(" "));}
+   const text=parts.join("\n\n");if(!text.trim()){setNotice("No embedded text was found. Use OCR all pages for a scanned PDF.");return;}
+   setPdfText(text);setNotice("Extracted text from "+doc.numPages+" PDF page(s).");return text;
+  }catch(error){setNotice("Text extraction failed: "+(error.message||"Could not read this PDF."));return "";}
+ };
+ const pdfToWord=async()=>{
+  const text=await extractPdfText();if(!text)return;
+  setDocTitle((pdfTitle||"PDF document")+" - Word");setDocHtml("<h1>"+(pdfTitle||"PDF document")+"</h1>"+text.split("\n").map(line=>line.trim()?("<p>"+line.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p>"):"").join(""));
+  setTab("Word Studio");setNotice("PDF text transferred into Word Studio. Original page layout and embedded images are not preserved by text extraction.");
+ };
+ const exportPdfPictures=async()=>{
+  if(!pdfSourceBytes){setNotice("Open a PDF first.");return;}
+  try{const pdfjs=await loadPdfEngine(),doc=await pdfjs.getDocument({data:new Uint8Array(pdfSourceBytes)}).promise,zip=new JSZip();
+   for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n),viewport=page.getViewport({scale:1.7}),canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw new Error("Could not render page "+n);zip.file("page-"+String(n).padStart(3,"0")+".png",blob);canvas.width=canvas.height=0;}
+   saveOfficeBlob(await zip.generateAsync({type:"blob"}),(pdfTitle||"document")+"-pages.zip");setNotice("Exported "+doc.numPages+" PDF page images in a ZIP archive.");
+  }catch(error){setNotice("PDF image export failed: "+(error.message||"Please retry."));}
+ };
+ const splitPdf=async()=>{
+  if(!pdfSourceBytes){setNotice("Open a PDF before splitting it.");return;}
+  const answer=window.prompt("Enter page numbers to export, separated by commas (example: 1,3,5):", "1");if(!answer)return;
+  try{const source=await PDFDocument.load(new Uint8Array(pdfSourceBytes)),indices=answer.split(",").map(x=>Number(x.trim())-1);if(!indices.length||indices.some(x=>!Number.isInteger(x)||x<0||x>=source.getPageCount()))throw new Error("Enter valid page numbers between 1 and "+source.getPageCount()+".");const output=await PDFDocument.create(),pages=await output.copyPages(source,[...new Set(indices)]);pages.forEach(p=>output.addPage(p));saveOfficeBlob(new Blob([await output.save()],{type:"application/pdf"}),(pdfTitle||"document")+"-split.pdf");setNotice("Exported "+pages.length+" selected PDF page(s).");}catch(error){setNotice("Split PDF failed: "+error.message);}
+ };
+ const pictureToPdf=async e=>{
+  const files=Array.from(e.target.files||[]);if(!files.length)return;
+  try{const pdf=await PDFDocument.create();for(const file of files){const bytes=new Uint8Array(await file.arrayBuffer()),image=file.type==="image/png"?await pdf.embedPng(bytes):await pdf.embedJpg(bytes),scale=Math.min(560/image.width,760/image.height,1),page=pdf.addPage([image.width*scale+60,image.height*scale+60]);page.drawImage(image,{x:30,y:30,width:image.width*scale,height:image.height*scale});}
+   saveOfficeBlob(new Blob([await pdf.save()],{type:"application/pdf"}),"images-to-pdf.pdf");setNotice("Converted "+files.length+" image(s) into one PDF.");}catch(error){setNotice("Picture to PDF failed: "+(error.message||"Use PNG or JPEG images."));}finally{e.target.value="";}
+ };
+ const collectFiles=async e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;try{const zip=new JSZip();files.forEach((file,i)=>zip.file(file.name||("file-"+(i+1)),file));saveOfficeBlob(await zip.generateAsync({type:"blob"}),"qscans-file-collection.zip");setNotice("Collected "+files.length+" file(s) into a ZIP archive.");}catch(error){setNotice("File collection failed: "+error.message);}finally{e.target.value="";}};
+ const batchRenameFiles=async e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;const prefix=window.prompt("Enter a common filename prefix for the selected files:", "QScans-file");if(prefix===null){e.target.value="";return;}try{const zip=new JSZip();files.forEach((file,i)=>{const ext=file.name.includes(".")?"."+file.name.split(".").pop():"";zip.file(prefix+"-"+String(i+1).padStart(3,"0")+ext,file);});saveOfficeBlob(await zip.generateAsync({type:"blob"}),"batch-renamed-files.zip");setNotice("Packaged "+files.length+" files with the new names. Original files on your device are unchanged.");}catch(error){setNotice("Batch rename failed: "+error.message);}finally{e.target.value="";}};
+ const makeMobileQr=async()=>{
+  try{const QRCode=await import("qrcode"),url=window.location.href;setMobileQr(await QRCode.toDataURL(url,{width:280,margin:2}));setMobileQrOpen(true);setNotice("Scan this QR code on your phone to open the current QScans workspace.");}
+  catch(error){setNotice("Could not create mobile QR code: "+error.message);}
+ };
+ const exportWordPicture=async()=>{
+  const text=(editor.current?.innerText||docHtml.replace(/<[^>]*>/g," ")).trim();if(!text){setNotice("Add document content before exporting.");return;}
+  const escaped=text.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1600"><rect width="100%" height="100%" fill="#fff"/><text x="80" y="100" font-family="Arial" font-size="36" font-weight="bold" fill="#20324f">'+String(docTitle).replace(/[&<>]/g,"")+'</text><foreignObject x="80" y="150" width="1080" height="1380"><div xmlns="http://www.w3.org/1999/xhtml" style="font:24px/1.55 Arial;color:#26354c;white-space:pre-wrap">'+escaped+'</div></foreignObject></svg>';
+  saveOfficeBlob(new Blob([svg],{type:"image/svg+xml"}),(docTitle||"document")+".svg");setNotice("Exported a scalable SVG picture of the document text.");
+ };
+ const runRibbonAction=action=>{
+  if(action==="save"){saveCloud();return;}
+  if(action==="backup"){try{localStorage.setItem("qscans:office:manual-backup",JSON.stringify({docTitle,docHtml,pdfTitle,pdfText,cells,slides,createdAt:new Date().toISOString()}));setNotice("A local offline backup snapshot was saved in this browser.");}catch(error){setNotice("Local backup failed: "+error.message);}return;}
+  if(action==="export-pdf"){if(tab==="PDF Studio")exportPdf();else window.print();return;}
+  if(action==="export-picture"){if(tab==="PDF Studio")exportPdfPictures();else if(tab==="Word Studio")exportWordPicture();else setNotice("Use the export controls in this editor to export its current format.");return;}
+  if(action==="extract-text"){extractPdfText();return;}
+  if(action==="pdf-to-word"){pdfToWord();return;}
+  if(action==="split-pdf"){splitPdf();return;}
+  if(action==="merge-pdf"){document.getElementById("qscans-merge-pdfs")?.click();return;}
+  if(action==="picture-to-pdf"){picturePdfRef.current?.click();return;}
+  if(action==="file-collect"){fileCollectRef.current?.click();return;}
+  if(action==="batch-rename"){batchRenameRef.current?.click();return;}
+  if(action==="scan-mobile"){makeMobileQr();return;}
+  if(action==="design-library"){setRibbonTab("Insert");setNotice("Choose a professional document template from the template gallery below.");return;}
+  if(action==="home"){setRibbonTab("Home");return;}
+  if(action==="insert"){setRibbonTab("Insert");return;}
+  if(action==="layout"){setRibbonTab("Page Layout");return;}
+  if(action==="references"){setRibbonTab("References");return;}
+  if(action==="review"){setRibbonTab("Review");return;}
+  if(action==="view"){setRibbonTab("View");return;}
+  if(action==="tools"){setRibbonTab("Tools");return;}
+ };
+ const ribbonGroups={
+  "Home":[["Open / Import",()=>document.querySelector(".import-office input")?.click()],["Save to Cloud",()=>runRibbonAction("save")],["Print",()=>window.print()],["Export PDF",()=>runRibbonAction("export-pdf")]],
+  "Insert":[["Insert Table",()=>tab==="Word Studio"?insertWordTable():setNotice("Use the active editor's insert controls.")],["Insert Link",()=>tab==="Word Studio"?insertWordLink():setNotice("Links can be inserted in Word Studio.")],["Design Library",()=>runRibbonAction("design-library")],["Picture to PDF",()=>runRibbonAction("picture-to-pdf")]],
+  "Page Layout":[["Portrait",()=>setPageOrientation("portrait")],["Landscape",()=>setPageOrientation("landscape")],["Page Setup",()=>setNotice("Use page orientation and header/footer settings in Word Studio.")]],
+  "References":[["Word Count",()=>setNotice("Word count: "+wordStats.words+" · Characters: "+wordStats.characters)],["Document Outline",()=>setNotice("Use headings in the document to structure the document outline.")]],
+  "Review":[["Track Changes",()=>setTrackWordChanges(v=>!v)],["Comments",()=>{if(activeCloudDocId){setCommentsOpen(true);loadOfficeComments();}else setNotice("Save this document to cloud first to attach review comments.");}],["Compare PDF",()=>document.querySelector('input[aria-label="Compare PDF"]')?.click()]],
+  "View":[["Focus / Fullscreen",()=>document.querySelector(".office-word-page")?.requestFullscreen?.().catch(()=>{})],["Document History",()=>loadCloudDocs()],["Preview",()=>window.print()]],
+  "Tools":[["Extract Text",()=>runRibbonAction("extract-text")],["PDF to Word",()=>runRibbonAction("pdf-to-word")],["Split PDF",()=>runRibbonAction("split-pdf")],["Merge PDF",()=>runRibbonAction("merge-pdf")],["Export to Picture",()=>runRibbonAction("export-picture")],["Auto Backup",()=>runRibbonAction("backup")],["Save to Cloud Docs",()=>runRibbonAction("save")],["File Collect",()=>runRibbonAction("file-collect")],["Scan to Mobile",()=>runRibbonAction("scan-mobile")],["Batch Rename Files",()=>runRibbonAction("batch-rename")]]
+ };
+
  const title=useMemo(()=>tabs.find(x=>x[0]===tab)?.[0]||tab,[tab]);
  return <div className="office-suite">
   <div className="office-hero"><div><span className="eyebrow">QSCANS PRODUCTIVITY SUITE</span><h1>Office Suite</h1><p>Create and edit documents, spreadsheets, presentations and PDF files.</p></div><div className="office-hero-actions"><button className="secondary-btn" type="button" disabled={cloudBusy} onClick={loadCloudDocs}>{cloudBusy?"Loading…":"Open cloud versions"}</button><button className="primary-btn" type="button" disabled={cloudBusy} onClick={saveCloud}><Save size={15}/>{cloudBusy?"Saving…":"Save to cloud"}</button><div className="office-brand-mark">Q</div></div></div>
+
+  <section className="qscans-office-ribbon">
+   <div className="qscans-office-ribbon-tabs">{["Home","Insert","Page Layout","References","Review","View","Tools"].map(name=><button type="button" key={name} className={ribbonTab===name?"active":""} onClick={()=>setRibbonTab(name)}>{name}</button>)}</div>
+   <div className="qscans-office-ribbon-tools">{(ribbonGroups[ribbonTab]||[]).map(([label,fn])=><button type="button" key={label} onClick={fn}><span>{label}</span></button>)}</div>
+   <div className="qscans-office-ribbon-premium"><span>QScans Professional · Advanced PDF tools · AI-assisted workflows · Premium template library</span><button type="button" onClick={()=>setRibbonTab("Tools")}>Explore tools</button></div>
+   <input ref={fileCollectRef} type="file" multiple hidden onChange={collectFiles}/>
+   <input ref={batchRenameRef} type="file" multiple hidden onChange={batchRenameFiles}/>
+   <input ref={picturePdfRef} type="file" accept="image/png,image/jpeg" multiple hidden onChange={pictureToPdf}/>
+   <input id="qscans-merge-pdfs" type="file" accept="application/pdf,.pdf" multiple hidden onChange={mergePdfFiles}/>
+   {mobileQrOpen&&<div className="qscans-mobile-qr"><button type="button" onClick={()=>setMobileQrOpen(false)}>Close</button><h3>Scan to open QScans on mobile</h3>{mobileQr&&<img src={mobileQr} alt="QR code for current QScans page"/>}<p>Open your phone camera and scan this code.</p></div>}
+  </section>
+
   {cloudOpen&&<section className="office-cloud-panel"><div className="office-cloud-head"><div><h3>Private cloud document history</h3><p>Saved versions for {cloudEditorKey}. Each save creates a recoverable version.</p></div><button type="button" className="secondary-btn" onClick={()=>setCloudOpen(false)}>Close</button></div>{cloudDocs.length?cloudDocs.map(item=><div className="office-cloud-row" key={item.id}><div><b>{item.metadata?.document_title||item.file_name}</b><small>{new Date(item.created_at).toLocaleString()} · {(Number(item.file_size||0)/1024).toFixed(1)} KB</small></div><div><button type="button" className="secondary-btn" disabled={cloudBusy} onClick={()=>openCloudDoc(item)}>Open version</button><button type="button" className="secondary-btn" disabled={cloudBusy} onClick={()=>deleteCloudDoc(item)}>Delete</button></div></div>):<p className="office-hint">No cloud versions saved for this editor yet.</p>}</section>}
   {activeCloudDocId&&<section className="office-cloud-panel"><div className="office-cloud-head"><div><h3>Document comments</h3><p>Comments are attached to the currently open saved version and remain private to its owner.</p></div><button type="button" className="secondary-btn" onClick={()=>{setCommentsOpen(p=>!p);if(!commentsOpen)loadOfficeComments();}}>{commentsOpen?"Hide comments":"Open comments"}</button></div>{commentsOpen&&<><div className="office-comment-list">{comments.map(item=><article className="office-cloud-row" key={item.id}><div><b>{item.resolved?"Resolved":"Open comment"}</b><p>{item.body}</p><small>{new Date(item.created_at).toLocaleString()}</small></div><button type="button" className="secondary-btn" onClick={()=>toggleCommentResolved(item)}>{item.resolved?"Reopen":"Resolve"}</button></article>)}{!comments.length&&<p className="office-hint">No comments on this version yet.</p>}</div><div className="office-comment-compose"><textarea rows={2} maxLength={4000} value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a review comment or action note…"/><button type="button" className="primary-btn" disabled={commentsBusy||!commentDraft.trim()} onClick={addOfficeComment}>Add comment</button></div></>}</section>}
   <nav className="office-tabs">{tabs.map(([name,Icon])=><button key={name} className={tab===name?"active":""} onClick={()=>{setTab(name);setNotice("");}}><Icon size={16}/>{name}</button>)}</nav>
