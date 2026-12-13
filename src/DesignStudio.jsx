@@ -91,6 +91,7 @@ export default function DesignStudio({initialTemplate=null}){
   setTemplate(preset.name);setTitle(preset.title);setSubtitle(preset.subtitle);setSizeName(preset.size);setBackground(selectedColors[0]);setAccent(selectedColors[1]);setPalette((index+palette)%palettes.length);
   setLayers(defaultLayers(preset,selectedColors));setSelected("headline");setTransparent(false);setNotice(preset.name+" loaded as an editable design. Change every text and vector element.");
  };
+ useEffect(()=>{if(!initialTemplate?.name)return;const match=presets.find(item=>item.name===initialTemplate.name);if(match)applyPreset(match);},[initialTemplate?.id,initialTemplate?.name]);
  const importImage=e=>{
   const file=e.target.files?.[0];if(!file)return;
   if(!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)){setNotice("Use a PNG, JPEG, WebP or SVG image.");e.target.value="";return;}
