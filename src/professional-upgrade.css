@@ -201,3 +201,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .creative-artboard-tabs>div span{font-size:10px;color:#64748b}
 .creative-artboard-tabs>button:not(.secondary-btn){padding:7px 11px;border:1px solid #d6e0ec;border-radius:8px;background:#fff;color:#41536f;font-size:11px}
 .creative-artboard-tabs>button.active{background:#e9f0fb;border-color:#7e9bc4;color:#1e477c;font-weight:700}
+
+.team-presence{display:grid;gap:5px;margin:14px 0;padding:12px;border:1px solid #dbe6f2;border-radius:11px;background:#f7faff}
+.team-presence b{font-size:12px;color:#24446f}
+.team-presence span{font-size:12px;font-weight:700;color:#167a59}
+.team-presence small{font-size:11px;color:#61738e}
+.office-template-bar label input[type=number]{width:76px;min-width:0}
+.office-template-bar label select{min-width:90px}
