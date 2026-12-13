@@ -40,7 +40,7 @@ const defaultLayers=(preset,colors)=>[
 function readDraft(){try{return JSON.parse(localStorage.getItem("qscans:design:studio-v2")||"null");}catch{return null;}}
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500);}
 function StarPoints(cx,cy,outer,inner,count=5){const points=[];for(let i=0;i<count*2;i++){const r=i%2?inner:outer,a=-Math.PI/2+i*Math.PI/count;points.push((cx+Math.cos(a)*r)+","+(cy+Math.sin(a)*r));}return points.join(" ");}
-export default function DesignStudio({initialTemplate=null}){
+export default function DesignStudio({initialTemplate=null,supabase=null,user=null}){
  const saved=useMemo(()=>readDraft(),[]);
  const [template,setTemplate]=useState(saved?.template||initialTemplate?.name||"Brand Identity");
  const [title,setTitle]=useState(saved?.title||"Make your mark");
