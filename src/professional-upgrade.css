@@ -336,3 +336,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .workspace-footer{font-size:11px}
 @media(max-width:900px){.sidebar{width:270px}.main{margin-left:0;width:100%}.content{padding:24px 18px 34px}.topbar{height:68px;padding:0 18px}.feature-hero,.team-hero{padding:27px 23px}.feature-hero h1,.team-hero h1{font-size:27px}.office-editor{min-height:520px;padding:28px 22px}}
 @media(max-width:620px){.content{padding:14px 12px 26px}.welcome-row h1{font-size:23px}.feature-hero h1,.team-hero h1{font-size:23px}.feature-panel{padding:17px}.office-editor{min-height:430px;padding:18px 13px}.team-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* WPS-style commercial Office ribbon */
+.qscans-office-ribbon{position:relative;margin:18px 0 20px;border:1px solid #dce3ee;border-radius:15px;background:#fff;box-shadow:0 8px 24px rgba(22,38,68,.07);overflow:visible;z-index:3}
+.qscans-office-ribbon-tabs{display:flex;align-items:center;gap:4px;padding:0 15px;border-bottom:1px solid #e7ebf2;background:#fbfcfe;border-radius:15px 15px 0 0;overflow-x:auto}
+.qscans-office-ribbon-tabs button{height:47px;padding:0 15px;border:0;border-bottom:3px solid transparent;background:transparent;color:#53627a;font-size:12px;font-weight:700;white-space:nowrap}
+.qscans-office-ribbon-tabs button:hover{color:#4855bc;background:#f5f6ff}
+.qscans-office-ribbon-tabs button.active{color:#4e55c4;border-bottom-color:#595fd0}
+.qscans-office-ribbon-tools{min-height:84px;display:flex;align-items:stretch;gap:8px;padding:12px 15px;overflow-x:auto}
+.qscans-office-ribbon-tools button{min-width:90px;max-width:140px;min-height:57px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 12px;border:1px solid #e5eaf2;border-radius:9px;background:linear-gradient(180deg,#fff,#fafbfe);color:#33445f;font-size:11px;font-weight:700;line-height:1.4;white-space:normal}
+.qscans-office-ribbon-tools button:hover{border-color:#bfc6f2;background:#f6f7ff;color:#4b53bd;box-shadow:0 3px 10px rgba(62,74,160,.08)}
+.qscans-office-ribbon-premium{min-height:43px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 15px;border-top:1px solid #e6ebf4;border-radius:0 0 15px 15px;background:linear-gradient(90deg,#f1f5ff,#f5f3ff);color:#53627e;font-size:10px}
+.qscans-office-ribbon-premium span{line-height:1.5}
+.qscans-office-ribbon-premium button{border:0;border-radius:8px;background:#5b61c9;color:#fff;padding:8px 12px;font-size:10px;font-weight:800;white-space:nowrap}
+.qscans-mobile-qr{position:absolute;right:15px;top:60px;z-index:30;width:min(310px,calc(100vw - 50px));padding:18px;border:1px solid #dce3ef;border-radius:15px;background:#fff;box-shadow:0 18px 45px rgba(18,32,58,.2);text-align:center}
+.qscans-mobile-qr>button{float:right;border:0;background:#f1f3f8;border-radius:7px;padding:6px 9px;font-size:10px}
+.qscans-mobile-qr h3{font-size:15px;color:#243653;margin:25px 0 12px}
+.qscans-mobile-qr img{width:220px;max-width:100%;height:auto;display:block;margin:0 auto}
+.qscans-mobile-qr p{font-size:11px;color:#718096}
+@media(max-width:700px){.qscans-office-ribbon{margin:12px 0 16px}.qscans-office-ribbon-tabs{padding:0 6px}.qscans-office-ribbon-tabs button{height:42px;padding:0 11px;font-size:10px}.qscans-office-ribbon-tools{min-height:72px;padding:8px;gap:6px}.qscans-office-ribbon-tools button{min-width:82px;min-height:52px;font-size:10px}.qscans-office-ribbon-premium{align-items:flex-start;flex-direction:column}.qscans-office-ribbon-premium button{align-self:flex-start}}
