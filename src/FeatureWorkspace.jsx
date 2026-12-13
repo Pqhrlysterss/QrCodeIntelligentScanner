@@ -6,7 +6,7 @@ import VirtualOfficePortal from "./VirtualOfficePortal.jsx";
 import { consumeFreeAction, freeLimitMessage } from "./freeUsage.js";
 import QScansCommunications from "./QScansCommunications.jsx";
 import DomainStore from "./DomainStore.jsx";
-import { QrCode, Barcode, Download, Copy, Upload, FileText, Image, Camera, Plus, Trash2, Play, Square, Save, Search, ShieldCheck, Globe, Building2, Mail, CreditCard, Sparkles, Presentation, Sheet, PenTool, Volume2, Film } from "lucide-react";
+import { QrCode, Barcode, Download, Copy, Upload, FileText, Image, Camera, Plus, Trash2, Play, Square, Save, Search, ShieldCheck, Globe, Building2, Mail, CreditCard, Sparkles, Presentation, Sheet, PenTool, Volume2, Film, ArrowUpRight } from "lucide-react";
 
 const card = "feature-panel";
 const btn = "primary-btn";
