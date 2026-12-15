@@ -1,3 +1,7 @@
+import { PDFDocument } from "pdf-lib";
+import signpdf from "@signpdf/signpdf";
+import { P12Signer } from "@signpdf/signer-p12";
+import { pdflibAddPlaceholder } from "@signpdf/placeholder-pdf-lib";
 const firstEnv = (...names) => names.map((name) => String(process.env[name] || "").trim()).find(Boolean) || "";
 const parseKeys = (raw) => {
   const value = String(raw || "").trim();
@@ -94,6 +98,49 @@ async function callGeminiImage({ key, prompt, aspectRatio }) {
   if (!imagePart) { const detail = parts.map(part => part.text || "").filter(Boolean).join(" ").trim(); throw new Error(detail || "Gemini returned no image. Try a different prompt or aspect ratio."); }
   return { image: "data:" + imagePart.inlineData.mimeType + ";base64," + imagePart.inlineData.data, mimeType: imagePart.inlineData.mimeType, alt: parts.map(part => part.text || "").filter(Boolean).join(" ").slice(0, 500) || "AI-generated QScans design asset", model, provider: "Google Gemini" };
 }
+async function signCertificatePdf({ pdfBase64, certificateBase64, passphrase, signerName, reason, contactInfo }) {
+  if (!pdfBase64 || !certificateBase64 || !passphrase) {
+    const error = new Error("Choose a PDF, a P12/PFX certificate and its password.");
+    error.status = 400;
+    throw error;
+  }
+  if (!/^[A-Za-z0-9+/=]+$/.test(pdfBase64) || !/^[A-Za-z0-9+/=]+$/.test(certificateBase64)) {
+    const error = new Error("The PDF or certificate data is invalid.");
+    error.status = 400;
+    throw error;
+  }
+  const pdfBuffer = Buffer.from(pdfBase64, "base64");
+  const certificateBuffer = Buffer.from(certificateBase64, "base64");
+  if (pdfBuffer.length > 2 * 1024 * 1024 || certificateBuffer.length > 600 * 1024) {
+    const error = new Error("Maximum supported size is 2 MB for the PDF and 600 KB for the certificate.");
+    error.status = 413;
+    throw error;
+  }
+  if (pdfBuffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
+    const error = new Error("The selected file is not a valid PDF.");
+    error.status = 400;
+    throw error;
+  }
+  const pdfDoc = await PDFDocument.load(pdfBuffer, { ignoreEncryption: false });
+  if (!pdfDoc.getPageCount()) {
+    const error = new Error("The PDF has no pages to sign.");
+    error.status = 400;
+    throw error;
+  }
+  pdflibAddPlaceholder({
+    pdfDoc,
+    reason: String(reason || "Document approved and digitally signed").slice(0, 240),
+    contactInfo: String(contactInfo || "").slice(0, 160),
+    name: String(signerName || "QScans user").slice(0, 120),
+    location: "Zambia",
+    signatureLength: 16384,
+    appName: "QScans",
+  });
+  const preparedPdf = await pdfDoc.save({ useObjectStreams: false });
+  const signer = new P12Signer(certificateBuffer, { passphrase: String(passphrase) });
+  return signpdf.sign(Buffer.from(preparedPdf), signer);
+}
+
 async function callMuse({ keys, messages }) {
   // Use Muse Ember, the free Muse model, rather than paid Muse Spark.
   const model = "meta/muse-ember-1.1";
@@ -139,8 +186,8 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: "QScans authentication is not configured on the server." });
   }
 
-  const { action = "custom", content = "", prompt = "", context = "document", provider = "auto", aspectRatio = "16:9", outputFormat = "well-formatted document text" } = req.body || {};
-  const allowed = new Set(["draft", "rewrite", "proofread", "summarise", "expand", "outline", "translate", "actions", "simplify", "formalise", "custom", "image"]);
+  const { action = "custom", content = "", prompt = "", context = "document", provider = "auto", aspectRatio = "16:9", outputFormat = "well-formatted document text", pdfBase64, certificateBase64, passphrase, signerName, reason } = req.body || {};
+  const allowed = new Set(["draft", "rewrite", "proofread", "summarise", "expand", "outline", "translate", "actions", "simplify", "formalise", "custom", "image", "signPdf"]);
   if (!allowed.has(action)) return res.status(400).json({ error: "Unsupported AI operation." });
   if (!["auto", "gemini", "muse"].includes(provider)) return res.status(400).json({ error: "Choose Gemini, Muse AI or automatic provider selection." });
 
@@ -150,6 +197,27 @@ export default async function handler(req, res) {
       signal: AbortSignal.timeout(15000),
     });
     if (!auth.ok) return res.status(401).json({ error: "Your sign-in session is invalid or expired. Sign in again." });
+
+    if (action === "signPdf") {
+      try {
+        const signedPdf = await signCertificatePdf({
+          pdfBase64, certificateBase64, passphrase, signerName, reason,
+          contactInfo: String(req.body?.contactInfo || ""),
+        });
+        res.setHeader("Cache-Control", "no-store, max-age=0");
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", 'attachment; filename="qscans-certificate-signed.pdf"');
+        res.setHeader("Content-Length", String(signedPdf.length));
+        return res.status(200).end(signedPdf);
+      } catch (error) {
+        const status = Number(error?.status) || 400;
+        return res.status(status).json({
+          error: status === 400 || status === 413
+            ? error.message
+            : "Certificate signing failed. Check the P12/PFX password, certificate validity and PDF format.",
+        });
+      }
+    }
 
     const geminiKey = firstEnv("AI_GEMINI_API", "GEMINI_API_KEY", "GOOGLE_API_KEY");
     const museKeys = parseKeys(process.env.AI_GATEWAY_API_KEYS);
