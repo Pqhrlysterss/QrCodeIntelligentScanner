@@ -81,9 +81,9 @@ export default async function handler(req, res) {
         {
           role: "user",
           content: "Active workspace: " + String(context).slice(0, 100) +
-            "\\nTask: " + task +
-            "\\nAdditional instructions: " + String(prompt).slice(0, 4000) +
-            "\\n\\nActive content and context:\\n" + String(content).slice(0, 50000),
+            "\nTask: " + task +
+            "\nAdditional instructions: " + String(prompt).slice(0, 4000) +
+            "\n\nActive content and context:\n" + String(content).slice(0, 50000),
         },
       ],
       temperature: 0.35,
