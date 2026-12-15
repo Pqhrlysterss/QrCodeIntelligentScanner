@@ -55,7 +55,11 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
 
 
  const getLencoPayApi=()=>{
-  const api=window.LencoPay;
+  // Lenco's documented browser example calls the global identifier directly.
+  // Some SDK builds expose a global lexical binding instead of a window property.
+  let api=null;
+  try{if(typeof LencoPay!=="undefined")api=LencoPay;}catch{}
+  if(!api)api=window.LencoPay;
   return api&&typeof api.getPaid==="function"?api:null;
  };
  const loadLencoCheckoutSdk=()=>new Promise((resolve,reject)=>{
