@@ -494,3 +494,63 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .office-suite .office-suite-tool-card:hover{border-color:#8caaca;box-shadow:0 7px 20px rgba(20,45,80,.07)}
 .office-suite .office-reference-apps>button{height:100%}
 @media(max-width:720px){.office-embedded-tool .creative-workbench{min-height:0}.office-embedded-tool .creative-sidebar{max-height:none}.office-embedded-tool .creative-canvas-area{min-width:0}.office-suite .office-suite-tool-grid{grid-template-columns:1fr}}
+
+
+/* QScans Office Suite — cohesive productivity workspace refresh */
+.office-suite{gap:0;color:#172b45;background:#f4f7fb;border:1px solid #e1e7f0;border-radius:18px;padding:18px;box-shadow:0 12px 40px rgba(22,42,68,.055)}
+.office-suite .office-command-header{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:8px 4px 18px;border:0;border-bottom:1px solid #e3e9f1;border-radius:0;background:transparent}
+.office-command-brand{display:flex;align-items:center;gap:13px;min-width:0}
+.office-command-brand .office-brand-mark{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#153c69,#287ec0);color:#fff;font-size:25px;font-weight:900;box-shadow:0 6px 18px #1d4f842b}
+.office-command-brand .eyebrow{color:#56708f;font-size:10px;font-weight:800;letter-spacing:.14em}
+.office-command-brand h1{margin:3px 0 2px;color:#142a45;font:800 25px Manrope,sans-serif;letter-spacing:-.035em}
+.office-command-brand p{margin:0;color:#718097;font-size:12px}
+.office-suite .office-hero-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.office-suite .office-hero-actions .office-brand-mark{display:none}
+.office-suite .office-reference-launchers{background:#fff;border-color:#e1e8f0;border-radius:14px;box-shadow:0 4px 16px rgba(24,48,78,.035);padding:16px}
+.office-suite .office-reference-banner{height:76px;border-radius:10px;background:linear-gradient(105deg,#122c4d 0%,#1d5d91 52%,#68a9d0 100%)}
+.office-suite .office-reference-banner:before{background:linear-gradient(90deg,transparent 25%,rgba(255,255,255,.18) 50%,transparent 75%)}
+.office-suite .office-reference-shield{width:62px;height:62px;font-size:36px;border-width:2px}
+.office-suite .office-reference-intro h2{font-size:17px;font-weight:800}
+.office-suite .office-reference-intro p{font-size:12px}
+.office-suite .office-reference-apps>button{min-height:116px;border-radius:10px;padding:12px;background:#fbfcfe}
+.office-suite .office-reference-apps>button.active{background:#eff6ff;border-color:#3476ad}
+.office-suite .qscans-office-ribbon{border:1px solid #dfe6ef;border-radius:12px;background:#fff;padding:10px 12px;box-shadow:0 3px 12px rgba(23,43,69,.035)}
+.office-suite .qscans-office-ribbon-tabs{gap:5px;margin-bottom:9px;padding:0 0 8px}
+.office-suite .qscans-office-ribbon-tabs button{border:0;border-radius:7px;padding:8px 13px;color:#5c6f87;background:transparent;font-size:12px;font-weight:700}
+.office-suite .qscans-office-ribbon-tabs button.active{background:#eaf3fb;color:#175d91}
+.office-suite .qscans-office-ribbon-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.office-suite .qscans-office-ribbon-tools button{min-height:36px;padding:7px 11px;border:1px solid #e7ecf2;border-radius:7px;background:#fff;color:#314762;font-size:11px;font-weight:650}
+.office-suite .qscans-office-ribbon-tools button:hover{background:#f1f7fc;border-color:#b7cce0}
+.office-suite .qscans-office-ribbon-premium{margin-top:9px;padding:8px 10px;border-radius:8px;background:#f4f8fc;color:#6a7d93;font-size:10px}
+.office-suite .office-tabs{gap:5px;padding:12px 0}
+.office-suite .office-tabs button{border:1px solid transparent;border-radius:8px;padding:8px 11px;color:#65758b;font-size:11px;font-weight:700}
+.office-suite .office-tabs button.active{background:#e7f1fb;border-color:#c8dced;color:#155c91}
+.office-suite .office-suite-home{gap:17px;padding:2px 0 20px}
+.office-suite .office-suite-welcome{align-items:flex-start;padding:24px;border:1px solid #dce6f0;border-radius:14px;background:linear-gradient(115deg,#fff 0%,#f0f6fc 100%)}
+.office-suite .office-suite-welcome h2{font-size:26px;letter-spacing:-.03em}
+.office-suite .office-suite-home-actions{max-width:470px;justify-content:flex-end}
+.office-workspace-overview{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 17px;border:1px solid #dfe7ef;border-radius:12px;background:#fff}
+.office-workspace-overview>div:first-child{display:flex;flex-direction:column;gap:4px}
+.office-overview-kicker{font-size:9px;font-weight:800;letter-spacing:.13em;color:#66809a}
+.office-workspace-overview b{font-size:13px;color:#203b58}
+.office-workspace-overview small{font-size:10px;color:#7b899a}
+.office-overview-actions{display:flex;gap:7px;flex-wrap:wrap}
+.office-overview-actions button{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #e0e7ef;border-radius:7px;background:#fff;color:#355a7e;font-size:10px;font-weight:700;cursor:pointer}
+.office-suite .office-suite-section-head{align-items:center;margin:3px 0 0}
+.office-suite .office-suite-section-head h3{font-size:16px}
+.office-section-caption{font-size:9px;font-weight:800;letter-spacing:.1em;color:#8090a3}
+.office-suite .office-suite-app-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.office-suite .office-suite-app-card{position:relative;min-height:176px;padding:17px;border-radius:12px;box-shadow:0 2px 9px rgba(22,42,68,.025)}
+.office-suite .office-suite-app-card>b{font-size:14px}
+.office-suite .office-suite-app-card>small{font-size:11px;line-height:1.55}
+.office-suite .office-suite-app-icon{width:42px;height:42px;border-radius:11px;background:#eaf2fa;color:#24618f}
+.office-suite .office-suite-tool-card{background:#fff}
+.office-suite .office-suite-footnote{border-radius:10px;background:#eef4f9;border-color:#e0e8f0}
+.office-suite .office-paper{border:1px solid #e0e7ef;border-radius:13px;box-shadow:0 5px 18px rgba(22,42,68,.04);padding:18px}
+.office-suite .office-word-page{border:1px solid #dce3eb;box-shadow:0 5px 20px rgba(21,42,67,.08);min-height:850px}
+.office-suite .office-toolbar{position:sticky;top:0;z-index:4;background:#fff;border:1px solid #e3e9f0;border-radius:9px;padding:8px}
+.office-suite .office-doc-head{gap:12px}
+.office-suite .office-doc-head>input{font-size:16px;font-weight:750;color:#1e3550}
+.office-suite .office-hint{color:#75849a}
+@media(max-width:900px){.office-suite .office-command-header{align-items:flex-start;flex-direction:column}.office-suite .office-hero-actions{justify-content:flex-start}.office-suite .office-suite-app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.office-suite{padding:10px;border-radius:12px}.office-suite .office-command-brand h1{font-size:21px}.office-suite .office-suite-welcome{padding:17px}.office-workspace-overview{align-items:flex-start;flex-direction:column}.office-suite .office-suite-home-actions{justify-content:flex-start}.office-suite .office-suite-app-grid{grid-template-columns:1fr}.office-suite .qscans-office-ribbon-tools{overflow-x:auto;flex-wrap:nowrap}.office-suite .office-paper{padding:11px}}
