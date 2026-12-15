@@ -54,25 +54,29 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
  const verifyMobileMoney=async(provider=mobileMoneyProvider,reference=mobileMoneyReference,accessToken=null)=>{if(!provider||!reference)return;const token=accessToken||((await supabase.auth.getSession()).data.session?.access_token);if(!token)throw new Error("Please sign in again to check this payment.");const response=await fetch("/api/payments/verify",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({provider,reference})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Payment status check failed.");setMobileMoneyStatus(result.status);setMobileMoneyMessage(result.message||"Payment status updated.");if(result.status==="successful")await refreshMobilePlan();return result;};
 
 
+ const getLencoPayApi=()=>{
+  try{if(typeof LencoPay!=="undefined"&&typeof LencoPay.getPaid==="function")return LencoPay;}catch{}
+  const api=window.LencoPay;
+  return api&&typeof api.getPaid==="function"?api:null;
+ };
  const loadLencoCheckoutSdk=()=>new Promise((resolve,reject)=>{
-  if(window.LencoPay&&typeof window.LencoPay.getPaid==="function"){resolve(window.LencoPay);return;}
-  const oldScript=document.querySelector('script[src="https://pay.lenco.co/js/v1/inline.js"]');
-  if(oldScript)oldScript.remove();
-  const script=document.createElement("script");
-  script.src="https://pay.lenco.co/js/v1/inline.js";
-  script.async=true;
-  script.dataset.qscansLencoSdk="true";
-  let settled=false;
+  const existing=getLencoPayApi();if(existing){resolve(existing);return;}
+  let script=document.querySelector('script[src="https://pay.lenco.co/js/v1/inline.js"]');
+  let settled=false,checks=0;
   const finish=(error)=>{
-   if(settled)return;settled=true;window.clearTimeout(timeout);
-   if(error){script.remove();reject(error);return;}
-   if(!window.LencoPay||typeof window.LencoPay.getPaid!=="function"){script.remove();reject(new Error("Lenco loaded its checkout file but did not expose the payment widget. Check the Lenco account environment and browser script restrictions."));return;}
-   resolve(window.LencoPay);
+   if(settled)return;
+   const api=getLencoPayApi();
+   if(api){settled=true;window.clearInterval(poll);window.clearTimeout(timeout);resolve(api);return;}
+   if(error){settled=true;window.clearInterval(poll);window.clearTimeout(timeout);reject(error);}
   };
-  const timeout=window.setTimeout(()=>finish(new Error("Lenco's checkout service did not load within 15 seconds. Check the connection or browser content blocker, then retry.")),15000);
-  script.onload=()=>finish(null);
-  script.onerror=()=>finish(new Error("The browser could not download Lenco's secure checkout script from pay.lenco.co. Check network access, browser extensions, or content-security restrictions. No payment was submitted."));
-  document.head.appendChild(script);
+  const poll=window.setInterval(()=>{checks++;finish(checks>=30?new Error("Lenco's checkout file was reached, but the browser did not initialize LencoPay. Check whether this account uses Lenco live or sandbox checkout and whether the browser allows Lenco's popup scripts. No payment was submitted."):null);},100);
+  const timeout=window.setTimeout(()=>finish(new Error("Lenco checkout did not initialize within 15 seconds. Check network access and browser script restrictions. No payment was submitted.")),15000);
+  if(!script){
+   script=document.createElement("script");script.src="https://pay.lenco.co/js/v1/inline.js";script.async=true;script.dataset.qscansLencoSdk="true";
+   script.onerror=()=>finish(new Error("The browser could not download Lenco's secure checkout script. No payment was submitted."));
+   document.head.appendChild(script);
+  }
+  script.addEventListener("error",()=>finish(new Error("The browser could not download Lenco's secure checkout script. No payment was submitted.")),{once:true});
  });
  const startLencoCheckout=async()=>{
   if(!supabase){setNotice("Please sign in before making a payment.");return;}
