@@ -166,7 +166,7 @@ function NetworkStatusNotice() {
   return <div role="status" aria-live="polite" style={{position:"fixed",zIndex:99999,left:12,right:12,bottom:12,maxWidth:680,margin:"0 auto",padding:"13px 16px",borderRadius:12,background:"#182b49",color:"#fff",boxShadow:"0 8px 30px rgba(0,0,0,.22)",font:"600 14px/1.5 system-ui,sans-serif"}}><strong>Connect your network</strong><div style={{fontWeight:400}}>You are offline. Some online tools and cloud saves are paused. Reconnect to continue; your local drafts remain available.</div></div>;
 }
 function App() {
-  useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(error => console.warn("QScans offline installation is unavailable:", error)); }, []);
+  useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(registration => registration.update()).catch(error => console.warn("QScans offline installation is unavailable:", error)); }, []);
   const [session, setSession] = useState(null);
   const isOwner = String(session?.user?.email || "").trim().toLowerCase() === "pqhrlysterss766@gmail.com";
   const [publicHomeContent,setPublicHomeContent] = useState(null);
