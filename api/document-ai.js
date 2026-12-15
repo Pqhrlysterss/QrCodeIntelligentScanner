@@ -20,41 +20,55 @@ const extractOpenAIText = (data) => {
     : output;
 };
 
-const buildMessages = ({ action, content, prompt, context }) => {
+const buildMessages = ({ action, content, prompt, context, outputFormat }) => {
   const tasks = {
-    draft: "Create a complete professional first draft using the supplied instructions.",
-    rewrite: "Rewrite for clarity, flow, structure and professional quality while preserving facts.",
-    proofread: "Correct grammar, spelling, punctuation and consistency. Preserve factual details.",
-    summarise: "Create an accurate executive summary with key findings, decisions and next steps.",
-    expand: "Expand notes into a detailed, well-structured professional document.",
-    outline: "Create a detailed hierarchical outline with sections and practical prompts.",
-    translate: "Translate into the target language in the instructions. Preserve names, figures and meaning.",
-    actions: "Extract decisions, action items, owners, dates, dependencies and unresolved questions. Do not invent missing details.",
-    simplify: "Rewrite in clear, plain language while retaining important meaning and qualifications.",
-    formalise: "Rewrite in a polished formal business tone.",
+    draft: "Create the requested complete first draft.",
+    rewrite: "Rewrite the supplied content according to the user's instructions while preserving facts and intent.",
+    proofread: "Proofread the supplied content. Correct language errors without rewriting unrelated passages.",
+    summarise: "Summarise only the supplied material, respecting the requested length and structure.",
+    expand: "Expand the supplied notes into a complete, structured result without inventing missing facts.",
+    outline: "Create a useful hierarchical outline that follows the requested scope.",
+    translate: "Translate into the language explicitly requested. Preserve names, numbers, dates and meaning.",
+    actions: "Extract decisions and action items. Mark missing owners or dates as unspecified.",
+    simplify: "Simplify the supplied content without losing qualifications or material meaning.",
+    formalise: "Make the supplied content formal and professional without changing facts.",
+    custom: "Perform the exact task specified by the user.",
   };
-  const task = action === "custom" ? "Follow the user's instruction exactly. Do not invent facts." : tasks[action];
-  return [
-    {
-      role: "system",
-      content: "You are QScans Office Suite AI, the professional assistant for Word documents, PDFs, spreadsheets, presentations and business workflows. Adapt your response to the active workspace. Produce accurate, usable content and practical explanations for any requested document type, business content, template, presentation, spreadsheet, PDF text, web copy, marketing material, email, policy, report, proposal, or workflow. Never invent factual data, legal authority, signatures, financial figures, spreadsheet results, citations, or URLs. Preserve supplied figures and formulas unless asked to change them. When links are requested or materially useful, include relevant official or user-supplied URLs; do not fabricate URLs, and clearly mark any link that has not been verified. Clearly mark assumptions and placeholders. When asked to create or edit content, return a complete, well-structured, ready-to-apply result without claiming you changed the user's file. Respond with finished content only.",
-    },
-    {
-      role: "user",
-      content: "Active workspace: " + String(context).slice(0, 100) +
-        "\nTask: " + task +
-        "\nAdditional instructions: " + String(prompt).slice(0, 4000) +
-        "\n\nActive content and context:\n" + String(content).slice(0, 50000),
-    },
-  ];
+  const system = [
+    "You are QScans Office Suite AI, an instruction-following professional production assistant.",
+    "HIGHEST PRIORITY: follow the user's explicit instructions in full. The user's requested deliverable, format, scope, audience, language, tone, length, structure, exclusions and exact wording requirements take precedence over generic defaults and the selected quick action.",
+    "Do not replace a specific request with a generic template, generic advice, a short summary, a plan, or an explanation. Produce the actual requested deliverable.",
+    "Before drafting, internally identify every instruction and constraint. Satisfy all of them. If instructions conflict, follow the most recent and most specific user instruction. If essential information is missing, use clearly labelled placeholders rather than silently inventing it.",
+    "Respect requested length. If the user asks for a complete document, provide a complete document with substantive sections, not an outline or a few paragraphs. If a word count or number of items is specified, meet it as closely as possible.",
+    "Use headings, numbered sections, tables, checklists, examples, calculations or other structures when requested or appropriate to the deliverable. Do not omit requested sections.",
+    "For rewrite/proofread tasks, preserve the original meaning, names, figures, dates, legal references and other facts. For creation tasks, use supplied facts and mark unknown details as [PLACEHOLDER]. Never fabricate statistics, signatures, legal authority, citations, contact details or URLs.",
+    "If links are requested or required, include accurate official or supplied links only. If a link cannot be verified, label it clearly as unverified rather than inventing a URL.",
+    "Return the deliverable itself. Do not begin with filler such as 'Certainly', do not explain what you are about to do, and do not claim you edited or saved a file.",
+    "Selected quick action: " + String(tasks[action] || tasks.custom),
+    "Active editor: " + String(context || "document"),
+    "Output format: " + String(outputFormat || "well-formatted document text"),
+  ].join("\n");
+  const user = [
+    "USER'S EXACT INSTRUCTIONS (follow every requirement):",
+    String(prompt || "(No additional instructions supplied; complete the selected action using the content below.)").slice(0, 12000),
+    "",
+    "SOURCE CONTENT / REFERENCE MATERIAL:",
+    String(content || "(No source content supplied. Create the requested deliverable from the instructions.)").slice(0, 70000),
+    "",
+    "FINAL CHECK: ensure the output directly fulfils the user's request, includes every requested component, obeys constraints and contains no invented facts.",
+  ].join("\n");
+  return [{ role: "system", content: system }, { role: "user", content: user }];
 };
-
 async function callGemini({ key, messages }) {
   const model = process.env.QSCANS_GEMINI_MODEL || "gemini-2.5-flash";
-  const prompt = messages.map((message) => message.role.toUpperCase() + ":\n" + message.content).join("\n\n");
+  const system = messages.find(message => message.role === "system")?.content || "Follow the user's instructions precisely.";
+  const contents = messages.filter(message => message.role !== "system").map(message => ({
+    role: message.role === "assistant" ? "model" : "user",
+    parts: [{ text: message.content }],
+  }));
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
     method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.35, maxOutputTokens: 5000 } }),
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.2, maxOutputTokens: 12000 } }),
     signal: AbortSignal.timeout(60000),
   });
   const data = await response.json().catch(() => ({}));
@@ -125,7 +139,7 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: "QScans authentication is not configured on the server." });
   }
 
-  const { action = "custom", content = "", prompt = "", context = "document", provider = "auto", aspectRatio = "16:9" } = req.body || {};
+  const { action = "custom", content = "", prompt = "", context = "document", provider = "auto", aspectRatio = "16:9", outputFormat = "well-formatted document text" } = req.body || {};
   const allowed = new Set(["draft", "rewrite", "proofread", "summarise", "expand", "outline", "translate", "actions", "simplify", "formalise", "custom", "image"]);
   if (!allowed.has(action)) return res.status(400).json({ error: "Unsupported AI operation." });
   if (!["auto", "gemini", "muse"].includes(provider)) return res.status(400).json({ error: "Choose Gemini, Muse AI or automatic provider selection." });
@@ -144,7 +158,7 @@ export default async function handler(req, res) {
       const result = await callGeminiImage({ key: geminiKey, prompt, aspectRatio });
       return res.status(200).json(result);
     }
-    const messages = buildMessages({ action, content, prompt, context });
+    const messages = buildMessages({ action, content, prompt, context, outputFormat });
     const providers = provider === "auto"
       ? ["gemini"]
       : [provider];
