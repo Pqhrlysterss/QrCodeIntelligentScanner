@@ -1,4 +1,13 @@
 const firstEnv = (...names) => names.map((name) => String(process.env[name] || "").trim()).find(Boolean) || "";
+const parseKeys = (raw) => {
+  const value = String(raw || "").trim();
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.map((key) => String(key).trim()).filter(Boolean);
+  } catch {}
+  return value.split(/[\\r\\n,;]+/).map((key) => key.trim()).filter(Boolean);
+};
 
 const extractGeminiText = (data) => (data?.candidates?.[0]?.content?.parts || [])
   .map((part) => typeof part.text === "string" ? part.text : "")
@@ -67,24 +76,34 @@ async function callGemini({ key, messages }) {
   return { text, model, provider: "Gemini" };
 }
 
-async function callMuse({ key, messages }) {
-  const model = process.env.QSCANS_MUSE_MODEL || "muse-spark-1.3";
-  const response = await fetch("https://api.meta.ai/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages, temperature: 0.35, max_tokens: 5000 }),
-    signal: AbortSignal.timeout(60000),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message = data.error?.message || data.message || "Muse AI could not complete this request.";
-    const error = new Error(message);
-    error.status = response.status;
-    throw error;
+async function callMuse({ keys, messages }) {
+  // Use Muse Ember, the free Muse model, rather than paid Muse Spark.
+  const model = "meta/muse-ember-1.1";
+  const failures = [];
+  for (const key of keys) {
+    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + key,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://www.qscans.top",
+        "X-Title": "QScans Office Suite",
+      },
+      body: JSON.stringify({ model, messages, temperature: 0.35, max_tokens: 5000 }),
+      signal: AbortSignal.timeout(60000),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) {
+      const text = extractOpenAIText(data);
+      if (typeof text === "string" && text.trim()) return { text, model, provider: "Muse AI" };
+      failures.push("Muse returned no usable content.");
+    } else {
+      failures.push(data.error?.message || data.message || ("Muse gateway request failed (" + response.status + ")."));
+    }
   }
-  const text = extractOpenAIText(data);
-  if (typeof text !== "string" || !text.trim()) throw new Error("Muse AI returned no usable content.");
-  return { text, model, provider: "Muse AI" };
+  const error = new Error(failures.join(" | ") || "No AI Gateway keys are configured for Muse.");
+  error.status = 502;
+  throw error;
 }
 
 export default async function handler(req, res) {
@@ -115,7 +134,7 @@ export default async function handler(req, res) {
     if (!auth.ok) return res.status(401).json({ error: "Your sign-in session is invalid or expired. Sign in again." });
 
     const geminiKey = firstEnv("AI_GEMINI_API", "GEMINI_API_KEY", "GOOGLE_API_KEY");
-    const museKey = firstEnv("MODEL_API_KEY", "META_API_KEY", "MUSE_API_KEY");
+    const museKeys = parseKeys(process.env.AI_GATEWAY_API_KEYS);
     const messages = buildMessages({ action, content, prompt, context });
     const providers = provider === "auto"
       ? ["gemini", "muse"]
@@ -134,7 +153,7 @@ export default async function handler(req, res) {
       try {
         const result = selected === "gemini"
           ? await callGemini({ key: geminiKey, messages })
-          : await callMuse({ key: museKey, messages });
+          : await callMuse({ keys: museKeys, messages });
         return res.status(200).json(result);
       } catch (error) {
         failures.push((selected === "gemini" ? "Gemini: " : "Muse AI: ") + error.message);
