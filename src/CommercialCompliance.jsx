@@ -55,28 +55,37 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
 
 
  const getLencoPayApi=()=>{
-  try{if(typeof LencoPay!=="undefined"&&typeof LencoPay.getPaid==="function")return LencoPay;}catch{}
   const api=window.LencoPay;
   return api&&typeof api.getPaid==="function"?api:null;
  };
  const loadLencoCheckoutSdk=()=>new Promise((resolve,reject)=>{
-  const existing=getLencoPayApi();if(existing){resolve(existing);return;}
-  let script=document.querySelector('script[src="https://pay.lenco.co/js/v1/inline.js"]');
-  let settled=false,checks=0;
-  const finish=(error)=>{
-   if(settled)return;
-   const api=getLencoPayApi();
-   if(api){settled=true;window.clearInterval(poll);window.clearTimeout(timeout);resolve(api);return;}
-   if(error){settled=true;window.clearInterval(poll);window.clearTimeout(timeout);reject(error);}
+  const ready=getLencoPayApi();if(ready){resolve(ready);return;}
+  const preferred=String(import.meta.env.VITE_LENCO_ENV||"production").toLowerCase()==="sandbox"?"sandbox":"production";
+  const urls=preferred==="sandbox"
+   ?["https://pay.sandbox.lenco.co/js/v1/inline.js","https://pay.lenco.co/js/v1/inline.js"]
+   :["https://pay.lenco.co/js/v1/inline.js","https://pay.sandbox.lenco.co/js/v1/inline.js"];
+  let index=0,finished=false,current=null,poll=null,timeout=null,attempt=0;
+  const stop=()=>{if(poll)window.clearInterval(poll);if(timeout)window.clearTimeout(timeout);poll=null;timeout=null;};
+  const finish=(api)=>{if(finished)return;finished=true;stop();resolve(api);};
+  const tryNext=()=>{
+   stop();
+   if(current){current.onload=null;current.onerror=null;current.remove();}
+   if(index>=urls.length){if(finished)return;finished=true;reject(new Error("Lenco's production and sandbox checkout scripts did not initialise. No payment was submitted. Check the Lenco public-key environment and allow pay.lenco.co and pay.sandbox.lenco.co in the browser."));return;}
+   const src=urls[index++];attempt=0;
+   current=document.createElement("script");current.src=src;current.async=true;current.dataset.qscansLencoSdk="true";
+   current.onerror=()=>tryNext();
+   current.onload=()=>{
+    poll=window.setInterval(()=>{
+     const api=getLencoPayApi();
+     if(api){finish(api);return;}
+     attempt++;
+     if(attempt>=100)tryNext();
+    },100);
+    timeout=window.setTimeout(tryNext,10000);
+   };
+   document.head.appendChild(current);
   };
-  const poll=window.setInterval(()=>{checks++;finish(checks>=30?new Error("Lenco's checkout file was reached, but the browser did not initialize LencoPay. Check whether this account uses Lenco live or sandbox checkout and whether the browser allows Lenco's popup scripts. No payment was submitted."):null);},100);
-  const timeout=window.setTimeout(()=>finish(new Error("Lenco checkout did not initialize within 15 seconds. Check network access and browser script restrictions. No payment was submitted.")),15000);
-  if(!script){
-   script=document.createElement("script");script.src="https://pay.lenco.co/js/v1/inline.js";script.async=true;script.dataset.qscansLencoSdk="true";
-   script.onerror=()=>finish(new Error("The browser could not download Lenco's secure checkout script. No payment was submitted."));
-   document.head.appendChild(script);
-  }
-  script.addEventListener("error",()=>finish(new Error("The browser could not download Lenco's secure checkout script. No payment was submitted.")),{once:true});
+  tryNext();
  });
  const startLencoCheckout=async()=>{
   if(!supabase){setNotice("Please sign in before making a payment.");return;}
