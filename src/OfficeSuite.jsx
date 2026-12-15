@@ -133,7 +133,8 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
  const [sheetName,setSheetName]=useState(()=>readDraft("sheetName","Sheet1"));
  const [cells,setCells]=useState(()=>readDraft("cells",[["Item","Quantity","Unit price","Total"],["Product A","2","10","=B2*C2"],["Product B","3","15","=B3*C3"],["Total","","","=SUM(D2:D3)"]]));
  const [sheetNames,setSheetNames]=useState(()=>readDraft("sheetNames",["Sheet1"]));
- const [sheetData,setSheetData]=useState(()=>readDraft("sheetData",{}));\n const [vbaProject,setVbaProject]=useState(null);
+ const [sheetData,setSheetData]=useState(()=>readDraft("sheetData",{}));
+ const [vbaProject,setVbaProject]=useState(null);
  const [sheetFilter,setSheetFilter]=useState("");
  const [sortColumn,setSortColumn]=useState(-1);
  const [sortDirection,setSortDirection]=useState("asc");
