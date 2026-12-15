@@ -10,7 +10,7 @@ const gatewayCredentials = () => {
         // Treat malformed JSON as a single credential rather than exposing its value.
       }
     }
-    return raw.split(/[,\\r\\n]+/).map((item) => item.trim()).filter(Boolean);
+    return raw.split(/[,\r\n]+/).map((item) => item.trim()).filter(Boolean);
   };
 
   // Prefer the plural variable the QScans owner has already configured.
@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed." });
   }
 
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token) return res.status(401).json({ error: "Sign in to use QScans AI." });
 
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -49,7 +49,7 @@ export default async function handler(req, res) {
   if (!allowed.has(action)) return res.status(400).json({ error: "Unsupported AI operation." });
 
   try {
-    const auth = await fetch(supabaseUrl.replace(/\\/$/, "") + "/auth/v1/user", {
+    const auth = await fetch(supabaseUrl.replace(/\/$/, "") + "/auth/v1/user", {
       headers: { apikey: supabaseKey, Authorization: "Bearer " + token },
       signal: AbortSignal.timeout(15000),
     });
