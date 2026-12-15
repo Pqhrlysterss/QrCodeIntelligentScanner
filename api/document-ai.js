@@ -52,30 +52,34 @@ const buildMessages = ({ action, content, prompt, context }) => {
 async function callGemini({ key, messages }) {
   const model = process.env.QSCANS_GEMINI_MODEL || "gemini-2.5-flash";
   const prompt = messages.map((message) => message.role.toUpperCase() + ":\n" + message.content).join("\n\n");
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.35, maxOutputTokens: 5000 },
-      }),
-      signal: AbortSignal.timeout(60000),
-    },
-  );
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.35, maxOutputTokens: 5000 } }),
+    signal: AbortSignal.timeout(60000),
+  });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message = data.error?.message || "Gemini could not complete this request.";
-    const error = new Error(message);
-    error.status = response.status;
-    throw error;
-  }
+  if (!response.ok) { const error = new Error(data.error?.message || "Gemini could not complete this request."); error.status = response.status; throw error; }
   const text = extractGeminiText(data);
   if (!text.trim()) throw new Error("Gemini returned no usable content.");
-  return { text, model, provider: "Gemini" };
+  return { text, model, provider: "Google Gemini" };
 }
 
+async function callGeminiImage({ key, prompt, aspectRatio }) {
+  const model = process.env.QSCANS_GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image";
+  const instruction = "Create a polished, professional, commercially usable visual asset for QScans. Follow the user's design brief closely. Make composition, hierarchy, typography and visual style intentional. If text is requested, spell it exactly and keep it legible. Do not add watermarks, fake logos, or fabricated contact details. Design brief: " + String(prompt || "").slice(0, 5000);
+  const ratios = ["1:1","3:2","2:3","3:4","4:3","4:5","5:4","9:16","16:9","21:9"];
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: instruction }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: ratios.includes(aspectRatio) ? aspectRatio : "16:9" } } }),
+    signal: AbortSignal.timeout(120000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) { const error = new Error(data.error?.message || "Gemini image generation failed."); error.status = response.status; throw error; }
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const imagePart = parts.find(part => part.inlineData?.data && String(part.inlineData.mimeType || "").startsWith("image/"));
+  if (!imagePart) { const detail = parts.map(part => part.text || "").filter(Boolean).join(" ").trim(); throw new Error(detail || "Gemini returned no image. Try a different prompt or aspect ratio."); }
+  return { image: "data:" + imagePart.inlineData.mimeType + ";base64," + imagePart.inlineData.data, mimeType: imagePart.inlineData.mimeType, alt: parts.map(part => part.text || "").filter(Boolean).join(" ").slice(0, 500) || "AI-generated QScans design asset", model, provider: "Google Gemini" };
+}
 async function callMuse({ keys, messages }) {
   // Use Muse Ember, the free Muse model, rather than paid Muse Spark.
   const model = "meta/muse-ember-1.1";
@@ -121,8 +125,8 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: "QScans authentication is not configured on the server." });
   }
 
-  const { action = "custom", content = "", prompt = "", context = "document", provider = "auto" } = req.body || {};
-  const allowed = new Set(["draft", "rewrite", "proofread", "summarise", "expand", "outline", "translate", "actions", "simplify", "formalise", "custom"]);
+  const { action = "custom", content = "", prompt = "", context = "document", provider = "auto", aspectRatio = "16:9" } = req.body || {};
+  const allowed = new Set(["draft", "rewrite", "proofread", "summarise", "expand", "outline", "translate", "actions", "simplify", "formalise", "custom", "image"]);
   if (!allowed.has(action)) return res.status(400).json({ error: "Unsupported AI operation." });
   if (!["auto", "gemini", "muse"].includes(provider)) return res.status(400).json({ error: "Choose Gemini, Muse AI or automatic provider selection." });
 
@@ -135,6 +139,11 @@ export default async function handler(req, res) {
 
     const geminiKey = firstEnv("AI_GEMINI_API", "GEMINI_API_KEY", "GOOGLE_API_KEY");
     const museKeys = parseKeys(process.env.AI_GATEWAY_API_KEYS);
+    if (action === "image") {
+      if (!geminiKey) return res.status(503).json({ error: "Gemini image generation is not configured. Add AI_GEMINI_API to the QScans production environment." });
+      const result = await callGeminiImage({ key: geminiKey, prompt, aspectRatio });
+      return res.status(200).json(result);
+    }
     const messages = buildMessages({ action, content, prompt, context });
     const providers = provider === "auto"
       ? ["gemini", "muse"]
