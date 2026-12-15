@@ -569,3 +569,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .qdoc-ai-input>label textarea{width:100%;min-height:112px;resize:vertical;padding:11px 12px;border:1px solid #dce3ed;border-radius:9px;background:#fff;color:#24364f;font:12px/1.6 Inter,system-ui,sans-serif;outline:none}
 .qdoc-ai-input>label textarea:focus{border-color:#6c9cc7;box-shadow:0 0 0 3px #e7f1fb}
 .qdoc-ai-input>label input:focus{border-color:#6c9cc7;box-shadow:0 0 0 3px #e7f1fb}
+
+.pdf-certificate-panel{display:grid;gap:14px;margin:18px 0;padding:18px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc}
+.pdf-certificate-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pdf-certificate-fields label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#334155}
+.pdf-certificate-fields input{width:100%;min-width:0;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#172554}
+.pdf-certificate-panel .office-hint{margin:0}
+@media(max-width:700px){.pdf-certificate-fields{grid-template-columns:1fr}}
