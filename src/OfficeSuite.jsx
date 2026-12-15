@@ -139,7 +139,9 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
  const [sortDirection,setSortDirection]=useState("asc");
  const [showSheetChart,setShowSheetChart]=useState(false);
  const [showPivot,setShowPivot]=useState(false);
- const [pivotGroup,setPivotGroup]=useState(0);\n const [pivotGroup2,setPivotGroup2]=useState(-1);\n const [chartType,setChartType]=useState("bar");
+ const [pivotGroup,setPivotGroup]=useState(0);
+ const [pivotGroup2,setPivotGroup2]=useState(-1);
+ const [chartType,setChartType]=useState("bar");
  const [pivotValue,setPivotValue]=useState(1);
  const [comments,setComments]=useState([]);
  const [commentDraft,setCommentDraft]=useState("");
