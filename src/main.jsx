@@ -168,7 +168,9 @@ function NetworkStatusNotice() {
 function App() {
   useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(registration => registration.update()).catch(error => console.warn("QScans offline installation is unavailable:", error)); }, []);
   const [session, setSession] = useState(null);
-  const isOwner = String(session?.user?.email || "").trim().toLowerCase() === "pqhrlysterss766@gmail.com";
+  const trustedAppRole = String(session?.user?.app_metadata?.role || "").toLowerCase();
+  const trustedAppRoles = Array.isArray(session?.user?.app_metadata?.roles) ? session.user.app_metadata.roles.map(role => String(role).toLowerCase()) : [];
+  const isOwner = String(session?.user?.email || "").trim().toLowerCase() === "pqhrlysterss766@gmail.com" || trustedAppRole === "admin" || trustedAppRole === "owner" || trustedAppRoles.includes("admin") || trustedAppRoles.includes("owner");
   const [publicHomeContent,setPublicHomeContent] = useState(null);
   const [publicBranding,setPublicBranding] = useState(null);
   const [cmsPages,setCmsPages] = useState([]);
