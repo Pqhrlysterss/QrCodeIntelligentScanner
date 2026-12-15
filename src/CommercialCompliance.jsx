@@ -54,6 +54,26 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
  const verifyMobileMoney=async(provider=mobileMoneyProvider,reference=mobileMoneyReference,accessToken=null)=>{if(!provider||!reference)return;const token=accessToken||((await supabase.auth.getSession()).data.session?.access_token);if(!token)throw new Error("Please sign in again to check this payment.");const response=await fetch("/api/payments/verify",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({provider,reference})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Payment status check failed.");setMobileMoneyStatus(result.status);setMobileMoneyMessage(result.message||"Payment status updated.");if(result.status==="successful")await refreshMobilePlan();return result;};
 
 
+ const loadLencoCheckoutSdk=()=>new Promise((resolve,reject)=>{
+  if(window.LencoPay&&typeof window.LencoPay.getPaid==="function"){resolve(window.LencoPay);return;}
+  const oldScript=document.querySelector('script[src="https://pay.lenco.co/js/v1/inline.js"]');
+  if(oldScript)oldScript.remove();
+  const script=document.createElement("script");
+  script.src="https://pay.lenco.co/js/v1/inline.js";
+  script.async=true;
+  script.dataset.qscansLencoSdk="true";
+  let settled=false;
+  const finish=(error)=>{
+   if(settled)return;settled=true;window.clearTimeout(timeout);
+   if(error){script.remove();reject(error);return;}
+   if(!window.LencoPay||typeof window.LencoPay.getPaid!=="function"){script.remove();reject(new Error("Lenco loaded its checkout file but did not expose the payment widget. Check the Lenco account environment and browser script restrictions."));return;}
+   resolve(window.LencoPay);
+  };
+  const timeout=window.setTimeout(()=>finish(new Error("Lenco's checkout service did not load within 15 seconds. Check the connection or browser content blocker, then retry.")),15000);
+  script.onload=()=>finish(null);
+  script.onerror=()=>finish(new Error("The browser could not download Lenco's secure checkout script from pay.lenco.co. Check network access, browser extensions, or content-security restrictions. No payment was submitted."));
+  document.head.appendChild(script);
+ });
  const startLencoCheckout=async()=>{
   if(!supabase){setNotice("Please sign in before making a payment.");return;}
   setMobileMoneyProvider("lenco");setMobileMoneyBusy(true);setMobileMoneyStatus("starting");setMobileMoneyMessage("");
@@ -63,10 +83,9 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
    const response=await fetch("/api/payments/lenco",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({price_id:mobileMoneyPlan,checkout_mode:"widget"})});
    const checkout=await response.json();if(!response.ok)throw new Error(checkout.error||"Lenco checkout could not be prepared.");
    if(!checkout.reference||!checkout.email||!Number.isFinite(Number(checkout.amount)))throw new Error("Lenco checkout details were incomplete. No payment was submitted.");
-   const sdk=window.LencoPay;
-   if(!sdk||typeof sdk.getPaid!=="function")throw new Error("Lenco's secure checkout script is unavailable. No payment was submitted; please retry after refreshing.");
    const publicKey=import.meta.env.VITE_LENCO_PUBLIC_KEY;
    if(!publicKey)throw new Error("Lenco's public checkout key is missing from the production build. No payment was submitted.");
+   const sdk=await loadLencoCheckoutSdk();
    setMobileMoneyReference(checkout.reference);setMobileMoneyAmount("K"+Number(checkout.amount).toFixed(2));setMobileMoneyStatus("pending");setMobileMoneyMessage("Secure Lenco checkout is opening. Choose card or mobile money in the Lenco window.");
    let callbackHandled=false;
    sdk.getPaid({
