@@ -119,7 +119,12 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
  const [pdfReplacementText,setPdfReplacementText]=useState("");
  const [pdfPageOrder,setPdfPageOrder]=useState([]);
  const [pdfOverlayText,setPdfOverlayText]=useState("Reviewed with QScans");
- const [pdfSignatureName,setPdfSignatureName]=useState("");\n const [certificateFile,setCertificateFile]=useState(null);\n const [certificatePassphrase,setCertificatePassphrase]=useState("");\n const [certificateSignerName,setCertificateSignerName]=useState("");\n const [certificateReason,setCertificateReason]=useState("Approved and digitally signed");\n const [pdfSigningBusy,setPdfSigningBusy]=useState(false);
+ const [pdfSignatureName,setPdfSignatureName]=useState("");
+ const [certificateFile,setCertificateFile]=useState(null);
+ const [certificatePassphrase,setCertificatePassphrase]=useState("");
+ const [certificateSignerName,setCertificateSignerName]=useState("");
+ const [certificateReason,setCertificateReason]=useState("Approved and digitally signed");
+ const [pdfSigningBusy,setPdfSigningBusy]=useState(false);
  const [signatureImageData,setSignatureImageData]=useState(()=>readDraft("signatureImageData",""));
  const [pdfFormFields,setPdfFormFields]=useState(()=>readDraft("pdfFormFields",[]));
  const [pdfCompareSummary,setPdfCompareSummary]=useState("");
