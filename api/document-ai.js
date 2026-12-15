@@ -146,8 +146,8 @@ export default async function handler(req, res) {
         failures.push("Gemini API key is not configured.");
         continue;
       }
-      if (selected === "muse" && !museKey) {
-        failures.push("Muse AI API key is not configured. Add MODEL_API_KEY (Meta Muse Model API) to the Vercel production environment.");
+      if (selected === "muse" && !museKeys.length) {
+        failures.push("Muse AI is not configured. Add AI_GATEWAY_API_KEYS to the Vercel production environment.");
         continue;
       }
       try {
