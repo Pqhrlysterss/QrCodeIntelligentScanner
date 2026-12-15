@@ -38,6 +38,7 @@ export default function ContentManagement({supabase,user,pages=[],onPageSaved,on
  }catch(error){console.error("QScans management data load failed:",error);setLoadError(error?.message||"The management data could not be loaded. Check the connection and retry.");}finally{setBusy(false);}
  };
  useEffect(()=>{load();},[supabase]);
+ useEffect(()=>{if(tab==="media")loadMedia();},[tab,mediaFolder]);
  useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(""),5000);return()=>window.clearTimeout(timer);},[notice]);
  useEffect(()=>{const row=records.find(x=>x.page_slug===selected),page=pageOptions.find(x=>x.slug===selected);setTitle(row?.title||page?.name||"New page");setEyebrow(row?.eyebrow||"");setIntro(row?.intro||"");setSeoTitle(row?.seo_title||"");setSeoDescription(row?.seo_description||"");setSeoKeywords(row?.seo_keywords||"");setSeoImageUrl(row?.og_image_url||"");setSectionsText(JSON.stringify(toSections(row?.sections),null,2));setPublished(row?.published??true);setContentAudience(row?.audience||"everyone");setNotice("");},[selected,records,pageOptions]);
  const filtered=pageOptions.filter(x=>(x.name+" "+x.slug).toLowerCase().includes(search.toLowerCase()));
