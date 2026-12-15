@@ -472,3 +472,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .office-suite>.office-suite-home{order:6}
 .office-suite>.office-cloud-panel{order:7}
 .office-suite>.office-notice{order:8}
+
+
+/* Unified commercial Suite: all specialist tools run within the same application shell. */
+.office-suite{width:100%;max-width:100%;min-width:0}
+.office-tabs{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;white-space:nowrap;padding:8px 2px 12px;scrollbar-width:thin}
+.office-tabs button{flex:0 0 auto}
+.office-embedded-tool{min-width:0;width:100%;margin:16px 0 24px;padding:0}
+.office-embedded-tool>.feature-workspace{width:100%;max-width:none;margin:0;padding:0;background:transparent;box-shadow:none;border:0}
+.office-embedded-tool>.feature-workspace>.feature-hero{margin:0 0 16px}
+.office-embedded-tool .qscans-document-tools{display:block}
+.office-embedded-tool .qscans-creative-suite{display:block}
+.office-embedded-tool .creative-workbench{min-height:680px}
+.office-suite .office-reference-apps>button{cursor:pointer}
+.office-suite .office-reference-apps>button:focus-visible,.office-tabs button:focus-visible,.office-suite-tool-card:focus-visible{outline:3px solid #4388d1;outline-offset:2px}
+.office-suite .office-suite-tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.office-suite .office-suite-tool-card{display:flex;align-items:center;gap:12px;min-height:86px;text-align:left;padding:14px;border:1px solid #e4eaf2;border-radius:12px;background:#fff;color:#203047}
+.office-suite .office-suite-tool-card>span{display:flex;flex-direction:column;gap:4px;flex:1}
+.office-suite .office-suite-tool-card small{color:#6b7789;line-height:1.45}
+.office-suite .office-suite-tool-card em{font-size:11px;font-style:normal;color:#245e98;white-space:nowrap}
+.office-suite .office-suite-tool-card:hover{border-color:#8caaca;box-shadow:0 7px 20px rgba(20,45,80,.07)}
+.office-suite .office-reference-apps>button{height:100%}
+@media(max-width:720px){.office-embedded-tool .creative-workbench{min-height:0}.office-embedded-tool .creative-sidebar{max-height:none}.office-embedded-tool .creative-canvas-area{min-width:0}.office-suite .office-suite-tool-grid{grid-template-columns:1fr}}
