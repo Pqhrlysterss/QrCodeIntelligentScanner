@@ -9,8 +9,8 @@ export const config = {
 };
 
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
-const MAX_PDF_BYTES = 2.6 * 1024 * 1024;
-const MAX_CERTIFICATE_BYTES = 900 * 1024;
+const MAX_PDF_BYTES = 2 * 1024 * 1024;
+const MAX_CERTIFICATE_BYTES = 600 * 1024;
 
 async function readJson(req) {
   const chunks = [];
@@ -69,7 +69,7 @@ export default async function handler(req, res) {
     const pdfBuffer = Buffer.from(pdfBase64, "base64");
     const certificateBuffer = Buffer.from(certificateBase64, "base64");
     if (pdfBuffer.length > MAX_PDF_BYTES || certificateBuffer.length > MAX_CERTIFICATE_BYTES) {
-      return res.status(413).json({ error: "Maximum supported size is 2.6 MB for the PDF and 900 KB for the certificate." });
+      return res.status(413).json({ error: "Maximum supported size is 2 MB for the PDF and 600 KB for the certificate." });
     }
     if (pdfBuffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
       return res.status(400).json({ error: "The selected file is not a valid PDF." });
