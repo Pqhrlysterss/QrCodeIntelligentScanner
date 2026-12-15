@@ -60,24 +60,33 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
   if(!api)api=window.LencoPay;
   return api&&typeof api.getPaid==="function"?api:null;
  };
- // Lenco recommends loading the production widget as a normal page script.
- // Wait for that one SDK instance; do not mix a production key with sandbox code.
- const loadLencoCheckoutSdk=()=>new Promise((resolve,reject)=>{
-  const ready=getLencoPayApi();if(ready){resolve(ready);return;}
-  const script=document.querySelector('script[src="https://pay.lenco.co/js/v1/inline.js"]');
-  let elapsed=0;
-  const poll=window.setInterval(()=>{
-   const api=getLencoPayApi();
-   if(api){window.clearInterval(poll);window.clearTimeout(timeout);resolve(api);return;}
-   elapsed+=100;
-   if(elapsed>=12000){window.clearInterval(poll);window.clearTimeout(timeout);reject(new Error("Lenco's production checkout widget did not become available. Confirm the production public key is paired with the production Lenco account and that your browser/network permits https://pay.lenco.co/js/v1/inline.js. No payment was submitted."));}
-  },100);
-  const timeout=window.setTimeout(()=>{
-   window.clearInterval(poll);
-   reject(new Error("Lenco's production checkout widget did not become available. Confirm the production public key is paired with the production Lenco account and that your browser/network permits https://pay.lenco.co/js/v1/inline.js. No payment was submitted."));
-  },12000);
-  if(script){script.addEventListener("error",()=>{window.clearInterval(poll);window.clearTimeout(timeout);reject(new Error("The Lenco production checkout script was blocked by the browser or network. Allow https://pay.lenco.co/js/v1/inline.js and retry. No payment was submitted."));},{once:true});}
- });
+ // Load the official production widget only when checkout is requested.
+ // Register load/error handlers before appending the script so early failures cannot be missed.
+ let lencoSdkPromise=null;
+ const loadLencoCheckoutSdk=()=>{
+  const ready=getLencoPayApi();if(ready)return Promise.resolve(ready);
+  if(lencoSdkPromise)return lencoSdkPromise;
+  lencoSdkPromise=new Promise((resolve,reject)=>{
+   const script=document.createElement("script");
+   let settled=false;
+   const finish=(error,api=null)=>{
+    if(settled)return;settled=true;window.clearTimeout(timeout);
+    if(error){script.remove();reject(error);}else resolve(api);
+   };
+   const timeout=window.setTimeout(()=>finish(new Error("Lenco's production checkout script did not finish loading within 15 seconds. Check whether your browser, network or content blocker permits https://pay.lenco.co/js/v1/inline.js. No payment was submitted.")),15000);
+   script.src="https://pay.lenco.co/js/v1/inline.js";
+   script.async=true;
+   script.dataset.qscansLencoSdk="production";
+   script.addEventListener("load",()=>{
+    const api=getLencoPayApi();
+    if(api)finish(null,api);
+    else finish(new Error("Lenco's production script loaded but did not expose LencoPay.getPaid. The provider's widget response is unavailable; no payment was submitted."));
+   },{once:true});
+   script.addEventListener("error",()=>finish(new Error("The browser or network blocked Lenco's production checkout script at https://pay.lenco.co/js/v1/inline.js. Check browser extensions, firewall and network filtering. No payment was submitted.")),{once:true});
+   document.head.appendChild(script);
+  }).catch(error=>{lencoSdkPromise=null;throw error;});
+  return lencoSdkPromise;
+ };
  const startLencoCheckout=async()=>{
   if(!supabase){setNotice("Please sign in before making a payment.");return;}
   setMobileMoneyProvider("lenco");setMobileMoneyBusy(true);setMobileMoneyStatus("starting");setMobileMoneyMessage("");
