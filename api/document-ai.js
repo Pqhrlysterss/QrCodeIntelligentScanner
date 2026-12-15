@@ -146,7 +146,7 @@ export default async function handler(req, res) {
     }
     const messages = buildMessages({ action, content, prompt, context });
     const providers = provider === "auto"
-      ? ["gemini", "muse"]
+      ? ["gemini"]
       : [provider];
     const failures = [];
 
