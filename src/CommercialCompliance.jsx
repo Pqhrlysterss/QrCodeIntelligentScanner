@@ -25,6 +25,25 @@ const legalSections=[
  ["Service availability & professional advice","Availability depends on hosting, networks and third-party providers. QScans is a productivity platform, not a law firm, accounting firm, tax adviser, medical provider or government authority. Templates are starting points and must be reviewed for the user's industry and jurisdiction."],
  ["Zambia and other jurisdictions","For Zambia-related processing, the operator should assess registration and obligations under the Data Protection Act, 2021 and applicable regulations, including controller/processor duties and data-subject rights. Other countries may impose additional privacy, consumer, tax, e-signature, records, accessibility and sector-specific rules. This general notice is not a determination that QScans or each customer is compliant in every country."]
 ];
+let lencoWidgetLoadPromise=null;
+async function ensureLencoWidget(){
+ if(window.LencoPay&&typeof window.LencoPay.getPaid==="function")return window.LencoPay;
+ if(!lencoWidgetLoadPromise){
+  lencoWidgetLoadPromise=new Promise((resolve,reject)=>{
+   const script=document.createElement("script");
+   script.src="https://pay.lenco.co/js/v1/inline.js";
+   script.async=true;
+   script.onload=()=>{
+    const widget=window.LencoPay;
+    if(widget&&typeof widget.getPaid==="function")resolve(widget);
+    else reject(new Error("Lenco's checkout library loaded but did not initialize. Refresh the page and try again; your payment has not been submitted."));
+   };
+   script.onerror=()=>reject(new Error("Lenco checkout could not be loaded. Check your connection and try again."));
+   document.head.appendChild(script);
+  }).catch(error=>{lencoWidgetLoadPromise=null;throw error;});
+ }
+ return lencoWidgetLoadPromise;
+}
 export default function CommercialCompliance({supabase,active="Plans & Billing",onNavigate=()=>{},isSignedIn=false,onStartFree=()=>{}}){
  const initialTab=active==="Plans & Billing"?"Plans":active==="Data Subject Rights"?"Data rights":"Public compliance";
  const [tab,setTab]=useState(initialTab),[expanded,setExpanded]=useState(({ "Privacy Policy":0,"Data Subject Rights":1,"Terms of Service":2,"Copyright & Trademark":3,"FAQ":5,"Contact Us":6,"Refund Policy":10 })[active] ?? 0);
@@ -61,11 +80,9 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
    if(!session?.access_token)throw new Error("Please sign in before paying.");
    const response=await fetch("/api/payments/lenco",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({price_id:mobileMoneyPlan,checkout_mode:"widget"})});
    const result=await response.json();if(!response.ok)throw new Error(result.error||"Lenco checkout could not start.");
-   if(!window.LencoPay){
-    await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://pay.lenco.co/js/v1/inline.js";script.onload=resolve;script.onerror=()=>reject(new Error("Lenco checkout could not be loaded. Please try again."));document.head.appendChild(script);});
-   }
+   const lencoWidget=await ensureLencoWidget();
    setMobileMoneyReference(result.reference);setMobileMoneyAmount("K"+Number(result.amount).toFixed(2));setMobileMoneyStatus("pending");
-   window.LencoPay.getPaid({key:import.meta.env.VITE_LENCO_PUBLIC_KEY,reference:result.reference,email:session.user.email||"",amount:Number(result.amount),currency:"ZMW",channels:["card","mobile-money"],onSuccess:async(payment)=>{try{const checked=await verifyMobileMoney("lenco",payment.reference||result.reference,session.access_token);setMobileMoneyStatus(checked.status);setMobileMoneyMessage(checked.message||"Lenco payment verification completed.");}catch(error){setMobileMoneyStatus("pending");setMobileMoneyMessage("Payment submitted. Verification is still pending: "+(error.message||"Please check payment status."));}},onClose:()=>{setMobileMoneyStatus("pending");setMobileMoneyMessage("Checkout closed. If you completed payment, use Check payment status to confirm it.")},onConfirmationPending:()=>{setMobileMoneyStatus("pending");setMobileMoneyMessage("Lenco is confirming your payment. Check the status shortly.")}});
+   lencoWidget.getPaid({key:import.meta.env.VITE_LENCO_PUBLIC_KEY,reference:result.reference,email:session.user.email||"",amount:Number(result.amount),currency:"ZMW",channels:["card","mobile-money"],onSuccess:async(payment)=>{try{const checked=await verifyMobileMoney("lenco",payment.reference||result.reference,session.access_token);setMobileMoneyStatus(checked.status);setMobileMoneyMessage(checked.message||"Lenco payment verification completed.");}catch(error){setMobileMoneyStatus("pending");setMobileMoneyMessage("Payment submitted. Verification is still pending: "+(error.message||"Please check payment status."));}},onClose:()=>{setMobileMoneyStatus("pending");setMobileMoneyMessage("Checkout closed. If you completed payment, use Check payment status to confirm it.")},onConfirmationPending:()=>{setMobileMoneyStatus("pending");setMobileMoneyMessage("Lenco is confirming your payment. Check the status shortly.")}});
   }catch(error){setMobileMoneyStatus("error");setMobileMoneyMessage(error.message||"Lenco checkout could not start.");}
   finally{setMobileMoneyBusy(false);}
  };
