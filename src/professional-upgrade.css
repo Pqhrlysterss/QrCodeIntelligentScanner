@@ -460,3 +460,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .office-suite .qscans-office-ribbon{margin:12px 0}
 @media(max-width:1050px){.office-reference-apps{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:620px){.office-reference-launchers{padding:11px}.office-reference-banner{height:72px}.office-reference-apps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.office-reference-apps>button{min-height:112px;padding:10px}.office-reference-apps>button>b{font-size:10px}.office-reference-apps>button>small{font-size:9px}.office-zoom-control{margin-left:0}.office-zoom-control input{width:90px}}
+
+
+/* Keep the editor directly beneath the screenshot-style launcher; retain the existing home library below it. */
+.office-suite{display:flex;flex-direction:column}
+.office-suite>.office-hero{order:0}
+.office-suite>.office-reference-launchers{order:1}
+.office-suite>.qscans-office-ribbon{order:2}
+.office-suite>.office-tabs{order:4}
+.office-suite>.office-paper{order:5}
+.office-suite>.office-suite-home{order:6}
+.office-suite>.office-cloud-panel{order:7}
+.office-suite>.office-notice{order:8}
