@@ -26,20 +26,53 @@ const legalSections=[
  ["Zambia and other jurisdictions","For Zambia-related processing, the operator should assess registration and obligations under the Data Protection Act, 2021 and applicable regulations, including controller/processor duties and data-subject rights. Other countries may impose additional privacy, consumer, tax, e-signature, records, accessibility and sector-specific rules. This general notice is not a determination that QScans or each customer is compliant in every country."]
 ];
 let lencoWidgetLoadPromise=null;
+function resolveLencoWidget(){
+ // Lenco's official example calls the SDK as the bare global identifier.
+ // Some builds expose it as a global lexical binding rather than window.LencoPay.
+ try{
+  if(typeof LencoPay!=="undefined"&&typeof LencoPay.getPaid==="function")return LencoPay;
+ }catch(_){}
+ const widget=window.LencoPay||globalThis.LencoPay;
+ return widget&&typeof widget.getPaid==="function"?widget:null;
+}
 async function ensureLencoWidget(){
- if(window.LencoPay&&typeof window.LencoPay.getPaid==="function")return window.LencoPay;
+ const existing=resolveLencoWidget();
+ if(existing)return existing;
  if(!lencoWidgetLoadPromise){
   lencoWidgetLoadPromise=new Promise((resolve,reject)=>{
-   const script=document.createElement("script");
-   script.src="https://pay.lenco.co/js/v1/inline.js";
-   script.async=true;
-   script.onload=()=>{
-    const widget=window.LencoPay;
-    if(widget&&typeof widget.getPaid==="function")resolve(widget);
-    else reject(new Error("Lenco's checkout library loaded but did not initialize. Refresh the page and try again; your payment has not been submitted."));
+   let script=document.getElementById("qscans-lenco-inline-sdk");
+   const check=()=>{
+    const widget=resolveLencoWidget();
+    if(widget){resolve(widget);return true;}
+    return false;
    };
-   script.onerror=()=>reject(new Error("Lenco checkout could not be loaded. Check your connection and try again."));
-   document.head.appendChild(script);
+   let settled=false;
+   const finish=()=>{
+    if(settled)return;
+    const widget=resolveLencoWidget();
+    if(widget){settled=true;resolve(widget);return;}
+    if(Date.now()>=deadline){
+     settled=true;
+     reject(new Error("Lenco's official checkout script loaded, but its LencoPay API was not exposed. Confirm the production public key and that pay.lenco.co is not blocked by your browser or content-security policy. No payment was submitted."));
+    }else window.setTimeout(finish,100);
+   };
+   const deadline=Date.now()+5000;
+   if(!script){
+    script=document.createElement("script");
+    script.id="qscans-lenco-inline-sdk";
+    script.src="https://pay.lenco.co/js/v1/inline.js";
+    script.async=true;
+    script.onload=finish;
+    script.onerror=()=>{
+     if(!settled){settled=true;reject(new Error("Lenco checkout could not be loaded from pay.lenco.co. Check network access and try again."));}
+    };
+    document.head.appendChild(script);
+   }else{
+    // Re-check an existing script; onload may already have fired on a prior attempt.
+    finish();
+    if(!settled&&script.readyState==="loading")script.addEventListener("load",finish,{once:true});
+    if(!settled&&script.readyState!=="loading")window.setTimeout(finish,100);
+   }
   }).catch(error=>{lencoWidgetLoadPromise=null;throw error;});
  }
  return lencoWidgetLoadPromise;
