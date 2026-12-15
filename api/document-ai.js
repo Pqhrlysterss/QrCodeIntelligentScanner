@@ -33,16 +33,16 @@ const buildMessages = ({ action, content, prompt, context }) => {
     {
       role: "user",
       content: "Active workspace: " + String(context).slice(0, 100) +
-        "\\nTask: " + task +
-        "\\nAdditional instructions: " + String(prompt).slice(0, 4000) +
-        "\\n\\nActive content and context:\\n" + String(content).slice(0, 50000),
+        "\nTask: " + task +
+        "\nAdditional instructions: " + String(prompt).slice(0, 4000) +
+        "\n\nActive content and context:\n" + String(content).slice(0, 50000),
     },
   ];
 };
 
 async function callGemini({ key, messages }) {
   const model = process.env.QSCANS_GEMINI_MODEL || "gemini-2.5-flash";
-  const prompt = messages.map((message) => message.role.toUpperCase() + ":\\n" + message.content).join("\\n\\n");
+  const prompt = messages.map((message) => message.role.toUpperCase() + ":\n" + message.content).join("\n\n");
   const response = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
     {
@@ -93,7 +93,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed." });
   }
 
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token) return res.status(401).json({ error: "Sign in to use QScans AI." });
 
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -108,7 +108,7 @@ export default async function handler(req, res) {
   if (!["auto", "gemini", "muse"].includes(provider)) return res.status(400).json({ error: "Choose Gemini, Muse AI or automatic provider selection." });
 
   try {
-    const auth = await fetch(supabaseUrl.replace(/\\/$/, "") + "/auth/v1/user", {
+    const auth = await fetch(supabaseUrl.replace(/\/$/, "") + "/auth/v1/user", {
       headers: { apikey: supabaseKey, Authorization: "Bearer " + token },
       signal: AbortSignal.timeout(15000),
     });
