@@ -14,8 +14,8 @@ export default async function handler(req,res){
    const result=await response.json().catch(()=>({}));
    if(!response.ok||result.status===false){
     const detail=String(result.message||result.error||"");
-    if(response.status===401||response.status===403||/ip address|whitelist|allow.?list|forbidden/i.test(detail)){
-     return send(res,200,{status:"pending",message:"Lenco has not allowed server-side status verification yet. Keep this payment reference; QScans will still accept the signed Lenco webhook and activate access after confirmation. Do not pay again."});
+    if(response.status===401||response.status===403){
+     return send(res,502,{error:detail||"Lenco rejected API authentication. Check the configured Lenco API credential and merchant environment."});
     }
     return send(res,502,{error:detail||"Lenco payment status could not be retrieved."});
    }
