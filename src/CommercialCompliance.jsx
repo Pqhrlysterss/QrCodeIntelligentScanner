@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState} from "react";
 import {ShieldCheck,Globe2,Lock,FileText,Accessibility,Scale,Receipt,CheckCircle2,ArrowUpRight,Download} from "lucide-react";
+let lencoSdkPromise=null;
 const plans=[
  {name:"Free",price:"$0",period:"forever",audience:"Individuals and evaluation",features:["Core QR and barcode tools","5 scans or downloads per day","Ad-supported access","Basic document tools","Personal workspace","Video Downloader","Document Converter","Electronic Signature","Document Reader","Sound Detector","Social Media Downloader","Combine documents","Document Resizer","Word Studio"],note:"Daily limits apply; advertisements may appear on the home page and eligible free or visitor pages. Paid plans are ad-free."},
  {name:"Starter",price:"",period:"per month",stripeProduct:"prod_VfB9dJb0NkxUV2",stripePrice:"price_1UdrzqGrbR3TORVSTxJ2RwbU",audience:"Independent professionals and small teams",features:["Free plan features","Slide creation tools","PDF split and merge tools","Passport photo and logo/card tools","Starter workspace features"],note:"The current price and tax treatment are loaded from Stripe."},
@@ -64,9 +65,7 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
   try{if(typeof LencoPay!=="undefined"&&typeof LencoPay.getPaid==="function")return LencoPay;}catch{}
   return null;
  };
- // Recreate the Lenco loader cleanly. The official script's load event can fire
- // before its global widget API is attached, so wait for the API after load.
- let lencoSdkPromise=null;
+ // Keep the SDK promise at module scope so React rerenders do not start duplicate loaders.
  const loadLencoCheckoutSdk=()=>{
   const ready=getLencoPayApi();if(ready)return Promise.resolve(ready);
   if(lencoSdkPromise)return lencoSdkPromise;
