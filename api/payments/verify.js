@@ -1,4 +1,4 @@
-import {send,bodyOf,authenticate,providerToken,providerBase,findPayment,updatePayment,activatePaidPlan} from "./_shared.js";
+import {send,bodyOf,authenticate,providerToken,providerTokenCandidates,providerBase,findPayment,updatePayment,activatePaidPlan} from "./_shared.js";
 export default async function handler(req,res){
  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
  try{
@@ -8,12 +8,19 @@ export default async function handler(req,res){
   if(payment.status==="successful")return send(res,200,{status:"successful",plan:payment.plan,message:payment.purchase_mode==="payment"?"This one-time purchase is already confirmed.":"Payment already verified; your plan is active."});
   if(payment.status==="failed")return send(res,200,{status:"failed",message:"The provider confirmed that this payment failed. No paid access was activated."});
   if(provider==="lenco"){
-   const token=providerToken("lenco");
-   if(!token)return send(res,503,{error:"Lenco server credentials are unavailable. Check the lenco environment variable in Vercel."});
-   const response=await fetch(providerBase("lenco")+"/collections/status/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
-   const result=await response.json().catch(()=>({}));
+   const tokens=providerTokenCandidates("lenco");
+   if(!tokens.length)return send(res,503,{error:"Lenco server credentials are unavailable. Check the lenco environment variable in Vercel."});
+   let response,result,lastAuthError="";
+   for(const token of tokens){
+    response=await fetch(providerBase("lenco")+"/collections/status/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
+    result=await response.json().catch(()=>({}));
+    const providerMessage=String(result.message||result.error||"");
+    if(response.ok&&result.status!==false)break;
+    if((response.status===401||response.status===403||/ip address.*not whitelisted/i.test(providerMessage))&&tokens.indexOf(token)<tokens.length-1){lastAuthError=providerMessage;continue;}
+    break;
+   }
    if(!response.ok||result.status===false){
-    const detail=String(result.message||result.error||"");
+    const detail=String(result.message||result.error||lastAuthError||"");
     if(response.status===401||response.status===403){
      return send(res,502,{error:detail||"Lenco rejected API authentication. Check the configured Lenco API credential and merchant environment."});
     }
