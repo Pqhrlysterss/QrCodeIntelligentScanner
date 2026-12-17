@@ -39,6 +39,16 @@ export default async function handler(req, res) {
     const service = String(product.metadata?.service || "").toLowerCase();
     if (service === "mediaflow white-label manager" || String(product.name || "").toLowerCase().includes("mediaflow")) return send(res, 403, { error: "This product belongs to a different service and cannot be purchased through QScans." });
     if (!Number.isInteger(price.unit_amount) || !price.currency) return send(res, 400, { error: "This Stripe price does not have a supported fixed amount." });
+    // The QScans 20-credit pack is a single fixed, tax-inclusive EUR payment.
+    // Reject any Stripe catalogue drift rather than silently changing its total.
+    if (price.id === "price_1UfLBaGrbR3TORVSaidIOI9H") {
+      const validPack = product.id === "prod_VgicrDzSFTVgUR" &&
+        price.type === "one_time" && !price.recurring &&
+        price.currency === "eur" && price.unit_amount === 120 &&
+        price.tax_behavior === "inclusive" &&
+        Number.parseInt(String(product.metadata?.credits || ""), 10) === 20;
+      if (!validPack) return send(res, 409, { error: "The 20-credit pack must remain a fixed €1.20 one-time price with tax included. Checkout is paused until the Stripe price matches." });
+    }
     const planCode = KNOWN_PLANS[price.id] || product.metadata?.plan || slug(product.name);
     const base = "https://www.qscans.top",params = new URLSearchParams();
     const checkoutMode = price.recurring ? "subscription" : "payment";
