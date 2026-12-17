@@ -173,31 +173,7 @@ async function requireAdmin(user){
   if(!allowed&&String(rows[0]?.legacy_role||"").toLowerCase()!=="admin")throw Object.assign(new Error("Admin access required."),{status:403});
 }
 
-async function youtubeService(req,res){
-  res.setHeader("Cache-Control","s-maxage=300, stale-while-revalidate=600");
-  if(req.method!=="GET")return send(res,405,{error:"Method not allowed."});
-  const key=String(process.env.YOUTUBE_API_KEY||"").trim();
-  if(!key)return send(res,503,{error:"YouTube API is not configured on the QScans production server."});
-  const allowed=new Set(["for-you","movies","shows","sports","music","news"]);
-  const category=String(req.query?.category||"for-you").toLowerCase();
-  if(!allowed.has(category))return send(res,400,{error:"Unknown entertainment category."});
-  const q=String(req.query?.q||"").trim().slice(0,100);
-  const pageToken=String(req.query?.pageToken||"").slice(0,300);
-  const defaults={"for-you":"popular entertainment videos",movies:"full movie official",shows:"TV series full episodes official",sports:"live sports",music:"official music videos",news:"live news events"};
-  const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"18",q:q||defaults[category],regionCode:"ZM",relevanceLanguage:"en",safeSearch:"moderate",videoEmbeddable:"true",videoSyndicated:"true",order:category==="sports"||category==="news"?"viewCount":"relevance"});
-  const categoryIds={movies:"1",shows:"43",sports:"17",music:"10",news:"25"};\n  if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);\n  if(category==="sports"||category==="news")params.set("eventType","live");
-  if(pageToken)params.set("pageToken",pageToken);
-  try{
-    const upstream=await fetch("https://www.googleapis.com/youtube/v3/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
-    const body=await upstream.json().catch(()=>({}));
-    if(!upstream.ok)return send(res,upstream.status===403?503:502,{error:body?.error?.message||"YouTube could not complete the video search."});
-    const items=(body.items||[]).filter(x=>x.id?.videoId).map(x=>({id:x.id.videoId,title:x.snippet?.title||"Untitled video",description:x.snippet?.description||"",channelTitle:x.snippet?.channelTitle||"",publishedAt:x.snippet?.publishedAt||"",live:x.snippet?.liveBroadcastContent==="live",thumbnail:x.snippet?.thumbnails?.high?.url||x.snippet?.thumbnails?.medium?.url||x.snippet?.thumbnails?.default?.url||""}));
-    return send(res,200,{items,nextPageToken:body.nextPageToken||null});
-  }catch(error){return send(res,502,{error:error?.name==="TimeoutError"?"YouTube search timed out. Please try again.":"Could not connect to YouTube right now."});}
-}
-
 export default async function handler(req,res){
-  if(String(req.query?.service||"")==="youtube") return youtubeService(req,res);
   if(String(req.query?.service||"")==="code") return codeService(req,res);
   if(String(req.query?.service||"")==="email") return emailService(req,res);
   if(String(req.query?.service||"")==="domains") {
