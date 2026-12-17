@@ -56,54 +56,36 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
  const verifyMobileMoney=async(provider=mobileMoneyProvider,reference=mobileMoneyReference,accessToken=null)=>{if(!provider||!reference)return;const token=accessToken||((await supabase.auth.getSession()).data.session?.access_token);if(!token)throw new Error("Please sign in again to check this payment.");const response=await fetch("/api/payments/verify",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({provider,reference})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Payment status check failed.");setMobileMoneyStatus(result.status);setMobileMoneyMessage(result.message||"Payment status updated.");if(result.status==="successful")await refreshMobilePlan();return result;};
 
 
- const getLencoPayApi=()=>{
-  const candidates=[window.LencoPay,window.lencoPay,window.Lenco,globalThis.LencoPay].filter(Boolean);
-  for(const candidate of candidates){
-   if(typeof candidate.getPaid==="function")return candidate;
-   if(candidate.default&&typeof candidate.default.getPaid==="function")return candidate.default;
-  }
-  try{if(typeof LencoPay!=="undefined"&&typeof LencoPay.getPaid==="function")return LencoPay;}catch{}
-  return null;
- };
- // Keep the SDK promise at module scope so React rerenders do not start duplicate loaders.
+ // Match the proven Premium-page integration: Lenco exposes window.LencoPay.
+ // Reuse one script and one promise so rerenders cannot create duplicate widgets.
  const loadLencoCheckoutSdk=()=>{
-  const ready=getLencoPayApi();if(ready)return Promise.resolve(ready);
+  if(window.LencoPay&&typeof window.LencoPay.getPaid==="function")return Promise.resolve(window.LencoPay);
   if(lencoSdkPromise)return lencoSdkPromise;
   lencoSdkPromise=new Promise((resolve,reject)=>{
+   const src="https://pay.lenco.co/js/v1/inline.js";
    let script=document.querySelector('script[data-qscans-lenco-sdk="production"]');
-   let settled=false,loaded=false,elapsed=0,poll=null,timeout=null;
-   const finish=(error,api=null)=>{
+   let settled=false;
+   const finish=(error)=>{
     if(settled)return;settled=true;
-    if(poll)window.clearInterval(poll);
-    if(timeout)window.clearTimeout(timeout);
-    if(error)reject(error);else resolve(api);
+    if(error)reject(error);
+    else if(window.LencoPay&&typeof window.LencoPay.getPaid==="function")resolve(window.LencoPay);
+    else reject(new Error("Lenco checkout could not initialise. No payment was submitted. Please retry."));
    };
-   const checkApi=()=>{
-    const api=getLencoPayApi();
-    if(api){finish(null,api);return true;}
-    return false;
-   };
-   const startWaiting=()=>{
-    if(loaded||settled)return;loaded=true;
-    if(checkApi())return;
-    poll=window.setInterval(()=>{
-     if(checkApi())return;
-     elapsed+=100;
-     if(elapsed>=12000)finish(new Error("Lenco's checkout script loaded, but its widget API did not initialise. Confirm with Lenco that this merchant's production checkout widget is enabled for the issued public key. No payment was submitted."));
-    },100);
-   };
-   timeout=window.setTimeout(()=>finish(new Error("Lenco's production checkout script did not complete loading. Check browser/network restrictions for https://pay.lenco.co/js/v1/inline.js. No payment was submitted.")),20000);
+   const loaded=()=>{if(script)script.dataset.qscansLoaded="true";finish(null);};
+   const failed=()=>finish(new Error("Lenco checkout could not load. No payment was submitted. Please retry."));
    if(!script){
     script=document.createElement("script");
-    script.src="https://pay.lenco.co/js/v1/inline.js";
+    script.src=src;
     script.async=true;
     script.dataset.qscansLencoSdk="production";
-    script.addEventListener("load",startWaiting,{once:true});
-    script.addEventListener("error",()=>finish(new Error("The browser or network blocked Lenco's production checkout script. No payment was submitted.")),{once:true});
+    script.addEventListener("load",loaded,{once:true});
+    script.addEventListener("error",failed,{once:true});
     document.head.appendChild(script);
+   }else if(script.dataset.qscansLoaded==="true"||script.readyState==="complete"){
+    loaded();
    }else{
-    // Reuse an existing script element and wait for its API to become available.
-    startWaiting();
+    script.addEventListener("load",loaded,{once:true});
+    script.addEventListener("error",failed,{once:true});
    }
   }).catch(error=>{lencoSdkPromise=null;throw error;});
   return lencoSdkPromise;
