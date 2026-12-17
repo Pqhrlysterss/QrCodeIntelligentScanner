@@ -1,4 +1,4 @@
-const CACHE_NAME="qscans-shell-v5";
+const CACHE_NAME="qscans-shell-v6";
 const APP_SHELL=["/","/manifest.webmanifest","/offline.html","/icons/qscans.svg"];
 
 self.addEventListener("install",event=>{
