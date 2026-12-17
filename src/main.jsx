@@ -200,40 +200,42 @@ function App() {
     }
 
     let active = true;
-    let timeoutId;
-    // Subscribe before reading the stored session. Supabase emits INITIAL_SESSION;
-    // do not let a slower getSession() response overwrite a newer sign-in event.
-    let authEventReceived = false;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      authEventReceived = true;
-      if (active) setSession(nextSession);
+    let initialSessionResolved = false;
+    let fallbackTimer;
+
+    // Supabase owns session restoration and OAuth code exchange. Listen for its
+    // INITIAL_SESSION event instead of racing it against a second getSession()
+    // call (which can time out while auth is restoring a PKCE session).
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return;
+
+      if (event === "INITIAL_SESSION") {
+        initialSessionResolved = true;
+        window.clearTimeout(fallbackTimer);
+        setSession(nextSession ?? null);
+        setAuthReady(true);
+        setAuthError("");
+        return;
+      }
+
+      if (["SIGNED_IN", "SIGNED_OUT", "TOKEN_REFRESHED", "USER_UPDATED", "PASSWORD_RECOVERY"].includes(event)) {
+        setSession(nextSession ?? null);
+        if (event === "SIGNED_IN") setAuthError("");
+      }
     });
 
-    const finishInitialization = async () => {
-      try {
-        const timeout = new Promise((_, reject) => {
-          timeoutId = window.setTimeout(() => reject(new Error("QScans could not reach the authentication service in time. Check your connection and retry.")), 12000);
-        });
-        const result = await Promise.race([supabase.auth.getSession(), timeout]);
-        if (!active) return;
-        if (result?.error) throw result.error;
-        if (!authEventReceived) setSession(result?.data?.session ?? null);
-        setAuthError("");
-      } catch (error) {
-        if (!active) return;
-        console.error("QScans authentication initialization failed:", error);
-        setSession(null);
-        setAuthError(error?.message || "Unable to initialize secure sign-in. Please check your connection and retry.");
-      } finally {
-        window.clearTimeout(timeoutId);
-        if (active) setAuthReady(true);
+    // A defensive UI fallback only. Never clear a possibly-restored session
+    // because an initialization timer elapsed.
+    fallbackTimer = window.setTimeout(() => {
+      if (active && !initialSessionResolved) {
+        console.warn("QScans is still waiting for Supabase's initial session event.");
+        setAuthReady(true);
       }
-    };
+    }, 15000);
 
-    finishInitialization();
     return () => {
       active = false;
-      window.clearTimeout(timeoutId);
+      window.clearTimeout(fallbackTimer);
       subscription.unsubscribe();
     };
   }, []);
@@ -350,18 +352,22 @@ function App() {
     if (!supabase) { setAuthError("Supabase authentication is not configured."); return; }
     setAuthBusy(true);
     try {
-      // Return to the same host that started OAuth; add each production host to Supabase's redirect allow-list.
-      const redirectTo = getAuthRedirectUrl();
+      // Keep the callback on the exact origin where sign-in started so the
+      // browser returns to the same origin-scoped persisted session storage.
+      const redirectTo = new URL("/", window.location.origin).toString();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo, queryParams: { prompt: "select_account" } }
       });
       if (error) throw error;
+      // A successful OAuth call navigates away; if the browser blocks that
+      // navigation, re-enable the button rather than leaving the form locked.
+      window.setTimeout(() => setAuthBusy(false), 10000);
     } catch (error) {
       setAuthError(friendlyGoogleAuthError(error));
       setAuthBusy(false);
     }
-  }; 
+  };
   const sendPasswordReset = async () => {
     setAuthError("");
     const email = authEmail.trim().toLowerCase();
@@ -398,7 +404,14 @@ function App() {
       setAuthBusy(false);
     }
   };
-  const signOut = async () => { if (supabase) await supabase.auth.signOut(); };
+  const signOut = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error("QScans sign-out failed:", error);
+      setAuthError(error.message || "Unable to sign out. Please try again.");
+    }
+  };
   const [active, setActiveState] = useState(() => resolvePageFromLocation());
   const [activeCmsContent,setActiveCmsContent] = useState(null);
   useEffect(()=>{const page=activeCmsContent||(active==="Overview"?publicHomeContent:null);const siteName=publicBranding?.site_name||"Qr docx Intelligent Technology";document.title=page?.seo_title||((page?.title||active)==="Overview"?publicBranding?.seo_title||siteName:(page?.title||active)+" | "+siteName);const setMeta=(attr,key,value)=>{if(!value)return;let node=document.querySelector('meta['+attr+'="'+key+'"]');if(!node){node=document.createElement("meta");node.setAttribute(attr,key);document.head.appendChild(node);}node.setAttribute("content",value);};setMeta("name","description",page?.seo_description||publicBranding?.seo_description||page?.intro||"");setMeta("name","keywords",page?.seo_keywords||publicBranding?.seo_keywords||"");setMeta("property","og:title",page?.seo_title||page?.title||siteName);setMeta("property","og:description",page?.seo_description||publicBranding?.seo_description||page?.intro||"");setMeta("property","og:image",page?.og_image_url||publicBranding?.home_image_url||"");},[activeCmsContent,publicHomeContent,active,publicBranding]);
