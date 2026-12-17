@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const config = { api: { bodyParser: false } };
 
@@ -87,6 +87,57 @@ async function recordEvent(event, userId, supabaseUrl, serviceKey) {
   if (!response.ok) throw new Error("Supabase payment event log failed: " + await response.text());
 }
 
+function stableUuid(value) {
+  const bytes = createHash("sha256").update(String(value)).digest().subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+}
+
+async function upsertCreditPack(session, supabaseUrl, serviceKey) {
+  const metadata = session.metadata || {};
+  const userId = metadata.qscans_user_id;
+  const credits = Number.parseInt(String(metadata.credits || ""), 10);
+  const creditType = String(metadata.credit_type || "").trim();
+  if (!userId || !Number.isInteger(credits) || credits < 1 || credits > 10000 || !creditType) {
+    throw new Error("Paid scan-pack Checkout Session is missing valid QScans credit metadata.");
+  }
+  const sessionId = String(session.id || "");
+  if (!sessionId.startsWith("cs_")) throw new Error("Stripe Checkout Session reference is invalid.");
+  const row = {
+    id: stableUuid("qscans-stripe-credit-pack:"+sessionId),
+    user_id: userId,
+    entitlement_code: String(metadata.product_key || "scan_pack_"+credits).slice(0, 120),
+    source_provider: "stripe",
+    provider_reference: sessionId,
+    status: "active",
+    starts_at: new Date().toISOString(),
+    ends_at: null,
+    metadata: {
+      credits,
+      credit_type: creditType,
+      product_key: metadata.product_key || null,
+      stripe_payment_intent: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id || null,
+      amount_total: Number.isInteger(session.amount_total) ? session.amount_total : null,
+      currency: String(session.currency || "").toUpperCase(),
+      checkout_mode: "payment"
+    },
+    updated_at: new Date().toISOString()
+  };
+  const response = await fetch(supabaseUrl.replace(/\/$/, "") + "/rest/v1/qscans_commercial_entitlements?on_conflict=id", {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: "Bearer " + serviceKey,
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=minimal"
+    },
+    body: JSON.stringify(row)
+  });
+  if (!response.ok) throw new Error("QScans scan credits could not be activated: " + await response.text());
+}
+
 async function upsertVirtualOffice(subscription, supabaseUrl, serviceKey) {
   const metadata = subscription.metadata || {};
   if (metadata.plan_code !== "virtual_office" || !metadata.office_country || !metadata.office_city) return;
@@ -130,6 +181,11 @@ export default async function handler(req, res) {
     if (event.type === "checkout.session.completed" && object.mode === "subscription" && object.subscription) {
       subscription = await stripeGet("subscriptions/" + object.subscription, secret);
       userId = subscription.metadata?.qscans_user_id || userId;
+    } else if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && object.mode === "payment" && object.payment_status === "paid") {
+      userId = object.metadata?.qscans_user_id || userId;
+      if (Number.parseInt(String(object.metadata?.credits || ""), 10) > 0) {
+        await upsertCreditPack(object, supabaseUrl, serviceKey);
+      }
     } else if (event.type.startsWith("customer.subscription.") && object.id) {
       subscription = object;
       userId = subscription.metadata?.qscans_user_id || userId;
