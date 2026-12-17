@@ -58,6 +58,11 @@ export async function mobilePrice(priceId){
  const price=await stripePrice(priceId),product=typeof price.product==="object"?price.product:{};
  const legacy=STRIPE_CATALOG_LEGACY[price.id]||{};
  const recurring=price.recurring||null;
+ if(price.id==="price_1UfLBaGrbR3TORVSaidIOI9H"&&
+   (price.type!=="one_time"||recurring||price.currency!=="eur"||price.unit_amount!==120||price.tax_behavior!=="inclusive"||
+    Number.parseInt(String(product.metadata?.credits||""),10)!==20)){
+  throw new Error("The 20-credit pack must remain a fixed €1.20 one-time price with tax included.");
+ }
  if(recurring&&!["day","week","month","year"].includes(recurring.interval))throw new Error("This recurring billing interval is not supported for mobile money.");
  const name=String(product.name||"").toLowerCase();
  if(name.includes("mediaflow"))throw new Error("MediaFlow products cannot be purchased through QScans.");
@@ -67,7 +72,7 @@ export async function mobilePrice(priceId){
  const rate=baseCurrency==="ZMW"?1:await exchangeRate(baseCurrency);
  const amount=(baseAmount*rate).toFixed(2);
  if(!Number.isFinite(Number(amount))||Number(amount)<=0)throw new Error("Could not calculate the current ZMW amount.");
- return {plan,days,priceId:price.id,productId:product.id,productName:product.name||"QScans purchase",mode:recurring?"subscription":"payment",interval:recurring?.interval||null,intervalCount:Number(recurring?.interval_count)||1,baseAmount:baseAmount.toFixed(2),baseCurrency,exchangeRate:rate,amount,currency:"ZMW",rateSource:"open.er-api.com",rateFetchedAt:new Date(fxCache.at).toISOString()};
+ return {plan,days,priceId:price.id,productId:product.id,productName:product.name||"QScans purchase",mode:recurring?"subscription":"payment",interval:recurring?.interval||null,intervalCount:Number(recurring?.interval_count)||1,baseAmount:baseAmount.toFixed(2),baseCurrency,taxBehavior:price.tax_behavior||"unspecified",taxIncluded:price.tax_behavior==="inclusive",exchangeRate:rate,amount,currency:"ZMW",rateSource:"open.er-api.com",rateFetchedAt:new Date(fxCache.at).toISOString()};
 }
 export async function mobilePlan(code){
  const item=STRIPE_PLAN_PRICES[code];
