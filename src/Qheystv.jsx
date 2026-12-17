@@ -14,9 +14,9 @@ if(!response.ok)throw new Error(data.error||"Qheystv could not load videos right
 const found=Array.isArray(data.items)?data.items:[];setItems(old=>reset?found:[...old,...found]);setNextPage(data.nextPageToken||"");if(reset)setSelected(found[0]||null);
 }catch(e){setError(e.message||"Unable to connect to YouTube.");if(reset){setItems([]);setSelected(null);}}finally{setLoading(false);}
 },[category,search]);
-useEffect(()=>{load({reset:true,term:"",tab:category,token:""});},[category]);
+useEffect(()=>{load({reset:true,term:search,tab:category,token:""});},[category,search]);
 const chooseShelf=id=>{setCategory(id);setSearch("");setQuery("");};
-const submitSearch=e=>{e.preventDefault();setCategory("for-you");setSearch(query);load({reset:true,term:query,tab:"for-you",token:""});};
+const submitSearch=e=>{e.preventDefault();setCategory("for-you");setSearch(query.trim());};
 const play=item=>{setSelected(item);window.scrollTo({top:0,behavior:"smooth"});};
 return <main className="qheystv-page">
 <header className="qheystv-header"><div className="qheystv-brand"><span className="qheystv-mark">Q</span><span><b>Qheystv</b><small>Entertainment, all in one place</small></span></div>
