@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/youtube",
-      "destination": "/api/document-ai?action=youtube",
+      "destination": "/api/document-ai?action=youtube"
+    },
     {
       "source": "/api/cloudflare-stream",
       "destination": "/api/document-ai?action=cloudflare-stream"
-    }
     },
     {
       "source": "/api/code/execute",
