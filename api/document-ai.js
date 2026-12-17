@@ -175,16 +175,16 @@ async function youtubeSearch(req,res){
   res.setHeader("Cache-Control","s-maxage=300, stale-while-revalidate=600");
   const key=String(process.env.YOUTUBE_API_KEY||"").trim();
   if(!key)return res.status(503).json({error:"YouTube API is not configured on the QScans production server."});
-  const allowed=new Set(["for-you","movies","shows","sports","music","news"]);
+  const allowed=new Set(["for-you","movies","shows","sports","music","news","autos","animals","travel","gaming","people","comedy","entertainment","howto","education","science","nonprofits","trailers"]);
   const category=String(req.query?.category||"for-you").toLowerCase();
   if(!allowed.has(category))return res.status(400).json({error:"Unknown entertainment category."});
   const q=String(req.query?.q||"").trim().slice(0,100);
   const pageToken=String(req.query?.pageToken||"").slice(0,300);
-  const defaults={"for-you":"popular entertainment videos",movies:"full movie official",shows:"TV series full episodes official",sports:"live sports",music:"official music videos",news:"live news events"};
+  const defaults={"for-you":"popular entertainment videos",movies:"film animation official",shows:"TV series official full episodes",sports:"sports highlights live",music:"official music videos",news:"news current affairs",autos:"automotive cars vehicles",animals:"pets animals wildlife",travel:"travel events destinations",gaming:"gaming gameplay",people:"people blogs",comedy:"comedy",entertainment:"entertainment",howto:"how to tutorials style",education:"educational learning",science:"science technology",nonprofits:"nonprofit activism",trailers:"official movie trailers"};
   const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"18",q:q||defaults[category],regionCode:"ZM",relevanceLanguage:"en",safeSearch:"moderate",videoEmbeddable:"true",videoSyndicated:"true",order:category==="sports"||category==="news"?"viewCount":"relevance"});
-  const categoryIds={movies:"1",shows:"43",sports:"17",music:"10",news:"25"};
+  const categoryIds={movies:"1",autos:"2",music:"10",animals:"15",sports:"17",travel:"19",gaming:"20",people:"22",comedy:"23",entertainment:"24",news:"25",howto:"26",education:"27",science:"28",nonprofits:"29",shows:"43",trailers:"44"};
   if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);
-  if(category==="sports"||category==="news")params.set("eventType","live");
+  if(category==="sports")params.set("eventType","live");
   if(pageToken)params.set("pageToken",pageToken);
   try{
     const upstream=await fetch("https://www.googleapis.com/youtube/v3/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
