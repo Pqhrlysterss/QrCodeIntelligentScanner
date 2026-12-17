@@ -117,3 +117,8 @@
     border-radius:10px;
   }
 }
+
+
+.qheystv-source-switch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 10px}
+.qheystv-source-switch button{border:1px solid rgba(196,181,253,.25);background:#111827;color:#cbd5e1;border-radius:10px;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer}
+.qheystv-source-switch button.active{background:#35205c;color:#fff;border-color:#a78bfa;box-shadow:0 0 0 1px rgba(167,139,250,.2)}
