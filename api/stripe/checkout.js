@@ -86,6 +86,18 @@ export default async function handler(req, res) {
     params.set("metadata[plan_code]", planCode);
     params.set("metadata[product_id]", product.id);
     params.set("metadata[price_id]", price.id);
+    const creditCount = Number.parseInt(String(product.metadata?.credits || ""), 10);
+    const creditType = String(product.metadata?.credit_type || "").trim().slice(0, 80);
+    const productKey = String(product.metadata?.product_key || "").trim().slice(0, 100);
+    if (Number.isInteger(creditCount) && creditCount > 0 && creditCount <= 10000 && creditType) {
+      params.set("metadata[credits]", String(creditCount));
+      params.set("metadata[credit_type]", creditType);
+      params.set("metadata[product_key]", productKey || slug(product.name));
+      params.set("payment_intent_data[metadata][qscans_user_id]", user.id);
+      params.set("payment_intent_data[metadata][credits]", String(creditCount));
+      params.set("payment_intent_data[metadata][credit_type]", creditType);
+      params.set("payment_intent_data[metadata][product_key]", productKey || slug(product.name));
+    }
     if (checkoutMode === "subscription") {
       params.set("subscription_data[metadata][qscans_user_id]", user.id);
       params.set("subscription_data[metadata][plan_code]", planCode);
