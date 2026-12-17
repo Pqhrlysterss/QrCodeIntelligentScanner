@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/youtube",
+      "destination": "/api/adsterra?service=youtube"
+    },
+    {
       "source": "/api/code/execute",
       "destination": "/api/adsterra?service=code"
     },
