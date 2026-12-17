@@ -24,7 +24,7 @@ const DocumentTools = React.lazy(() => import("./DocumentTools.jsx"));
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } }) : null;
 const getAuthRedirectUrl = () => {
   const configured = import.meta.env.VITE_AUTH_REDIRECT_URL;
   try {
@@ -201,9 +201,11 @@ function App() {
 
     let active = true;
     let timeoutId;
-    // Subscribe before reading the stored session so an auth event cannot be
-    // overwritten by a slower initial getSession() response.
+    // Subscribe before reading the stored session. Supabase emits INITIAL_SESSION;
+    // do not let a slower getSession() response overwrite a newer sign-in event.
+    let authEventReceived = false;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      authEventReceived = true;
       if (active) setSession(nextSession);
     });
 
@@ -215,7 +217,7 @@ function App() {
         const result = await Promise.race([supabase.auth.getSession(), timeout]);
         if (!active) return;
         if (result?.error) throw result.error;
-        setSession(result?.data?.session ?? null);
+        if (!authEventReceived) setSession(result?.data?.session ?? null);
         setAuthError("");
       } catch (error) {
         if (!active) return;
@@ -362,25 +364,39 @@ function App() {
   }; 
   const sendPasswordReset = async () => {
     setAuthError("");
-    if (!authEmail) { setAuthError("Enter your account email address first."); return; }
+    const email = authEmail.trim().toLowerCase();
+    if (!email) { setAuthError("Enter your account email address first."); return; }
     if (!supabase) { setAuthError("Supabase authentication is not configured."); return; }
     setAuthBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(authEmail, { redirectTo: getAuthRedirectUrl() });
-    setAuthBusy(false);
-    setAuthError(error ? error.message : "If this email has a QScans account, a password reset link has been sent.");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: getAuthRedirectUrl() });
+      if (error) throw error;
+      setAuthError("If this email has a QScans account, a password reset link has been sent.");
+    } catch (error) {
+      setAuthError(error?.message || "We could not send the reset link. Please try again.");
+    } finally {
+      setAuthBusy(false);
+    }
   };
   const sendEmailCode = async () => {
     setAuthError("");
-    if (!authEmail) { setAuthError("Enter your account email address first."); return; }
+    const email = authEmail.trim().toLowerCase();
+    if (!email) { setAuthError("Enter your account email address first."); return; }
     if (!supabase) { setAuthError("Supabase authentication is not configured."); return; }
     setAuthBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: authEmail,
-      options: { shouldCreateUser: false, emailRedirectTo: getAuthRedirectUrl() }
-    });
-    setAuthBusy(false);
-    if (error) setAuthError(error.message);
-    else { setAuthMode("emailCode"); setAuthError("A sign-in code has been requested. Check your email."); }
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false, emailRedirectTo: getAuthRedirectUrl() }
+      });
+      if (error) throw error;
+      setAuthMode("emailCode");
+      setAuthError("A sign-in code has been requested. Check your email.");
+    } catch (error) {
+      setAuthError(error?.message || "We could not send a sign-in code. Please try again.");
+    } finally {
+      setAuthBusy(false);
+    }
   };
   const signOut = async () => { if (supabase) await supabase.auth.signOut(); };
   const [active, setActiveState] = useState(() => resolvePageFromLocation());
@@ -559,7 +575,7 @@ function App() {
   </div>;
   if (!session && authMode === "home" && publicInfoPages.has(active)) return <div className="public-info-shell"><div className="public-info-toolbar"><button type="button" onClick={()=>setActive("Overview")}>← Back to QScans homepage</button><button type="button" onClick={()=>setAuthMode("login")}>Log in</button></div><AdSlot format="banner" className="public-ad-info"/><CommercialCompliance supabase={supabase} active={active} onNavigate={setActive} isSignedIn={!!session} onStartFree={()=>setAuthMode("signup")}/></div>;
   const isPublicCmsPage=cmsPages.some(row=>row.page_slug===pageSlug(active)&&row.published&&["everyone","visitors"].includes(row.audience||"everyone"));
-  if (!session && (authMode !== "home" || (!visitorFreePages.has(active)&&!isPublicCmsPage))) return <div className="auth-screen"><form className="auth-card" onSubmit={handleAuth}><div className="auth-brand"><span><QrCode size={28}/></span><b>Qr docx Intelligent Technology</b></div><div className="auth-kicker">SECURE DIGITAL WORKSPACE</div><h1>{authMode === "login" || authMode === "emailCode" ? "Welcome back" : "Create your account"}</h1><p>Use the same email address you used in Softr to reconnect your imported QScans history. Passwords cannot be transferred, so create a new password if you are registering again.</p><label>Email address</label><div className="auth-input"><Mail size={17}/><input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email"/></div>{authMode === "emailCode" ? <><label>Email sign-in code</label><div className="auth-input"><Mail size={17}/><input inputMode="numeric" autoComplete="one-time-code" value={authCode} onChange={e=>setAuthCode(e.target.value)} placeholder="Enter the code from your email" required/></div></> : <><label>Password</label><div className="auth-input"><LockKeyhole size={17}/><input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required autoComplete={authMode === "login" ? "current-password" : "new-password"}/></div></>}{authError&&<div className="auth-message">{authError}</div>}<button className="auth-submit" disabled={authBusy||!supabase}><LogIn size={17}/>{authBusy?"Please wait…":authMode==="emailCode"?"Verify code":authMode==="login"?"Sign in":"Create account"}</button><div className="auth-divider"><span>OR CONTINUE WITH</span></div><button type="button" className="google-submit" disabled={authBusy||!supabase} onClick={signInWithGoogle}><b>G</b> Continue with Google</button>{authMode==="login"&&<button type="button" className="auth-switch" onClick={sendEmailCode}>Email me a sign-in code instead</button>}{authMode==="emailCode"&&<button type="button" className="auth-switch" onClick={()=>{setAuthMode("login");setAuthCode("");setAuthError("");}}>Use password instead</button>}{authMode==="login"&&<button type="button" className="auth-switch" onClick={sendPasswordReset}>Forgot password? Send reset link</button>}<button type="button" className="auth-switch" onClick={()=>{setAuthMode(authMode==="login"?"signup":"login");setAuthError("");}}>{authMode==="login"?"New to QScans? Create an account":"Already registered? Sign in"}</button><button type="button" className="auth-switch back-home" onClick={()=>{setAuthMode("home");setAuthError("");}}>← Back to public homepage</button>{!supabase&&<div className="auth-message">Supabase connection is not configured in this deployment.</div>}<small className="auth-foot">Your account is secured by Supabase authentication.</small></form></div>;
+  if (!session && (authMode !== "home" || (!visitorFreePages.has(active)&&!isPublicCmsPage))) return <div className="auth-screen"><form className="auth-card" onSubmit={handleAuth}><div className="auth-brand"><span><QrCode size={28}/></span><b>Qr docx Intelligent Technology</b></div><div className="auth-kicker">SECURE DIGITAL WORKSPACE</div><h1>{authMode === "login" || authMode === "emailCode" ? "Welcome back" : "Create your account"}</h1><p>Use the same email address you used in Softr to reconnect your imported QScans history. Passwords cannot be transferred, so create a new password if you are registering again.</p><label>Email address</label><div className="auth-input"><Mail size={17}/><input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email"/></div>{authMode === "emailCode" ? <><label>Email sign-in code</label><div className="auth-input"><Mail size={17}/><input inputMode="numeric" autoComplete="one-time-code" value={authCode} onChange={e=>setAuthCode(e.target.value)} placeholder="Enter the code from your email" required/></div></> : <><label>Password</label><div className="auth-input"><LockKeyhole size={17}/><input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder={authMode === "login" ? "Your password" : "At least 8 characters"} minLength={authMode === "signup" ? 8 : undefined} required autoComplete={authMode === "login" ? "current-password" : "new-password"}/></div></>}{authError&&<div className="auth-message">{authError}</div>}<button className="auth-submit" disabled={authBusy||!supabase}><LogIn size={17}/>{authBusy?"Please wait…":authMode==="emailCode"?"Verify code":authMode==="login"?"Sign in":"Create account"}</button><div className="auth-divider"><span>OR CONTINUE WITH</span></div><button type="button" className="google-submit" disabled={authBusy||!supabase} onClick={signInWithGoogle}><b>G</b> Continue with Google</button>{authMode==="login"&&<button type="button" className="auth-switch" onClick={sendEmailCode}>Email me a sign-in code instead</button>}{authMode==="emailCode"&&<button type="button" className="auth-switch" onClick={()=>{setAuthMode("login");setAuthCode("");setAuthError("");}}>Use password instead</button>}{authMode==="login"&&<button type="button" className="auth-switch" onClick={sendPasswordReset}>Forgot password? Send reset link</button>}<button type="button" className="auth-switch" onClick={()=>{setAuthMode(authMode==="login"?"signup":"login");setAuthError("");}}>{authMode==="login"?"New to QScans? Create an account":"Already registered? Sign in"}</button><button type="button" className="auth-switch back-home" onClick={()=>{setAuthMode("home");setAuthError("");}}>← Back to public homepage</button>{!supabase&&<div className="auth-message">Supabase connection is not configured in this deployment.</div>}<small className="auth-foot">Your account is secured by Supabase authentication.</small></form></div>;
   const currentIcon = sections.flatMap(s=>s.items).find(x=>x[0]===active)?.[1] || LayoutDashboard;
   const ActiveIcon = currentIcon;
   return <div className="app-shell">
