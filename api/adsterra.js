@@ -185,7 +185,7 @@ async function youtubeService(req,res){
   const pageToken=String(req.query?.pageToken||"").slice(0,300);
   const defaults={"for-you":"popular entertainment videos",movies:"full movie official",shows:"TV series full episodes official",sports:"live sports",music:"official music videos",news:"live news events"};
   const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"18",q:q||defaults[category],regionCode:"ZM",relevanceLanguage:"en",safeSearch:"moderate",videoEmbeddable:"true",videoSyndicated:"true",order:category==="sports"||category==="news"?"viewCount":"relevance"});
-  if(category==="sports"||category==="news")params.set("eventType","live");
+  const categoryIds={movies:"1",shows:"43",sports:"17",music:"10",news:"25"};\n  if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);\n  if(category==="sports"||category==="news")params.set("eventType","live");
   if(pageToken)params.set("pageToken",pageToken);
   try{
     const upstream=await fetch("https://www.googleapis.com/youtube/v3/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
