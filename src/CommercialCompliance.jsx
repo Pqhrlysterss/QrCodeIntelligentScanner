@@ -44,9 +44,7 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
  const [mobileMoneyAmount,setMobileMoneyAmount]=useState(null);
  const [mobileMoneyPlan,setMobileMoneyPlan]=useState("");
  const [lencoCheckout,setLencoCheckout]=useState(null);
- const [lencoPhone,setLencoPhone]=useState("");
- const [lencoOperator,setLencoOperator]=useState("mtn");
- useEffect(()=>{let alive=true;fetch("/api/stripe/catalog").then(async r=>{const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Live Stripe prices are temporarily unavailable.");return data;}).then(data=>{if(!data.plans||!Array.isArray(data.plans))throw new Error("Stripe did not return the plan catalogue.");if(alive){setLiveCatalog(data.plans);setCatalogError("");}}).catch(error=>{if(alive)setCatalogError(error.message||"Could not load live Stripe prices.");}).finally(()=>{if(alive)setCatalogLoading(false);});return()=>{alive=false;};},[]);
+   useEffect(()=>{let alive=true;fetch("/api/stripe/catalog").then(async r=>{const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||"Live Stripe prices are temporarily unavailable.");return data;}).then(data=>{if(!data.plans||!Array.isArray(data.plans))throw new Error("Stripe did not return the plan catalogue.");if(alive){setLiveCatalog(data.plans);setCatalogError("");}}).catch(error=>{if(alive)setCatalogError(error.message||"Could not load live Stripe prices.");}).finally(()=>{if(alive)setCatalogLoading(false);});return()=>{alive=false;};},[]);
  const [mobileMoneyBusy,setMobileMoneyBusy]=useState(false);
  const [mobileMoneyReference,setMobileMoneyReference]=useState("");
  const [mobileMoneyProvider,setMobileMoneyProvider]=useState("");
