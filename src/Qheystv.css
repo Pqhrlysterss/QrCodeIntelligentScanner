@@ -69,3 +69,51 @@
 .qheystv-in-app-label{background:#211936;color:#e9d5ff;border-color:#8b5cf6}
 @media(max-width:900px){.qheystv-hero{grid-template-columns:minmax(0,1fr);}.qheystv-hero-screen{width:100%;aspect-ratio:16/9}}
 @media(max-width:760px){.qheystv-header{position:sticky;top:0;z-index:50;background:rgba(8,10,18,.97)}.qheystv-hero-screen{width:100%;aspect-ratio:16/9}.qheystv-brand b{font-size:20px}}
+
+
+/* Theater layout: make the in-page video the primary full-width hero */
+.qheystv-hero.qheystv-theater{
+  display:block;
+  width:100%;
+  max-width:1500px;
+  min-height:0;
+  margin:18px auto 26px;
+  padding:0;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.qheystv-hero.qheystv-theater:before{display:none}
+.qheystv-hero.qheystv-theater .qheystv-hero-screen{
+  display:block;
+  width:100%;
+  max-width:none;
+  height:auto;
+  aspect-ratio:16/9;
+  max-height:82vh;
+  margin:0 auto;
+  border:1px solid #ffffff30;
+  border-radius:16px;
+  background:#000;
+  box-shadow:0 24px 80px #000b,0 0 55px #8b5cf633;
+}
+.qheystv-hero.qheystv-theater .qheystv-hero-screen iframe{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  border:0;
+  object-fit:contain;
+}
+@media(max-width:760px){
+  .qheystv-hero.qheystv-theater{margin:12px auto 20px}
+  .qheystv-hero.qheystv-theater .qheystv-hero-screen{
+    width:100%;
+    aspect-ratio:16/9;
+    max-height:none;
+    border-radius:10px;
+  }
+}
