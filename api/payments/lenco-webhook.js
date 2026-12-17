@@ -1,5 +1,5 @@
 import {createHash,createHmac,timingSafeEqual} from "node:crypto";
-import {send,providerToken,findPaymentByReference,activatePaidPlan,updatePayment} from "./_shared.js";
+import {send,providerToken,providerTokenCandidates,findPaymentByReference,activatePaidPlan,updatePayment} from "./_shared.js";
 export const config={api:{bodyParser:false}};
 async function rawBody(req){const chunks=[];for await(const chunk of req)chunks.push(Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk));return Buffer.concat(chunks);}
 function safeEqualHex(a,b){if(!/^[a-f0-9]+$/i.test(a)||!/^[a-f0-9]+$/i.test(b)||a.length!==b.length)return false;return timingSafeEqual(Buffer.from(a,"hex"),Buffer.from(b,"hex"));}
@@ -8,10 +8,11 @@ export default async function handler(req,res){
  if(req.method==="OPTIONS")return send(res,200,{ok:true,allowedMethods:["GET","HEAD","POST","OPTIONS"]});
  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
  try{
-  const token=providerToken("lenco"),signature=String(req.headers["x-lenco-signature"]||"");
-  if(!token)return send(res,503,{error:"Lenco webhook verification is not configured."});
-  const raw=await rawBody(req),key=createHash("sha256").update(token).digest("hex"),expected=createHmac("sha512",key).update(raw).digest("hex");
-  if(!safeEqualHex(signature,expected))return send(res,401,{error:"Invalid Lenco webhook signature."});
+  const tokens=providerTokenCandidates("lenco"),signature=String(req.headers["x-lenco-signature"]||"");
+  if(!tokens.length)return send(res,503,{error:"Lenco webhook verification is not configured."});
+  const raw=await rawBody(req);
+  const validSignature=tokens.some(token=>{const key=createHash("sha256").update(token).digest("hex"),expected=createHmac("sha512",key).update(raw).digest("hex");return safeEqualHex(signature,expected);});
+  if(!validSignature)return send(res,401,{error:"Invalid Lenco webhook signature."});
   const event=JSON.parse(raw.toString("utf8")),data=event.data||{},reference=String(data.reference||"");
   if(!reference)return send(res,400,{error:"Lenco webhook is missing the collection reference."});
   const row=await findPaymentByReference("lenco",reference);
