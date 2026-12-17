@@ -22,11 +22,11 @@ export default async function handler(req,res){
   const amount=Number(data.amount),expectedAmount=Number(payment.amount),currency=String(data.currency||"").toUpperCase();
   if(!Number.isFinite(amount)||!Number.isFinite(expectedAmount)||Math.abs(amount-expectedAmount)>0.0001||currency!=="ZMW"||payment.currency!=="ZMW")return send(res,409,{error:"Lenco webhook amount or currency does not match the saved QScans order."});
   const user={id:row.user_id};
-  if(event.event==="collection.successful"&&status==="successful"){
+  if(["collection.successful","transaction.successful"].includes(event.event)&&status==="successful"){
    await activatePaidPlan("lenco",reference,user,payment);
    return send(res,200,{received:true,activated:true});
   }
-  if(event.event==="collection.failed"&&status==="failed"){
+  if(["collection.failed","transaction.failed"].includes(event.event)&&status==="failed"){
    await updatePayment("lenco",reference,user,{...payment,provider_status:status,provider_failure:data.reasonForFailure||null},"failed");
    return send(res,200,{received:true,failed:true});
   }
