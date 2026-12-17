@@ -200,42 +200,51 @@ function App() {
     }
 
     let active = true;
-    let initialSessionResolved = false;
-    let fallbackTimer;
+    let authEventVersion = 0;
 
-    // Supabase owns session restoration and OAuth code exchange. Listen for its
-    // INITIAL_SESSION event instead of racing it against a second getSession()
-    // call (which can time out while auth is restoring a PKCE session).
+    // Subscribe first so sign-in/sign-out events cannot be overwritten by the
+    // initial storage read. The explicit getSession() also makes session
+    // restoration reliable if INITIAL_SESSION is delayed or missed.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
+      authEventVersion += 1;
+      setSession(nextSession ?? null);
 
       if (event === "INITIAL_SESSION") {
-        initialSessionResolved = true;
-        window.clearTimeout(fallbackTimer);
-        setSession(nextSession ?? null);
         setAuthReady(true);
         setAuthError("");
         return;
       }
-
-      if (["SIGNED_IN", "SIGNED_OUT", "TOKEN_REFRESHED", "USER_UPDATED", "PASSWORD_RECOVERY"].includes(event)) {
-        setSession(nextSession ?? null);
-        if (event === "SIGNED_IN") setAuthError("");
+      if (event === "SIGNED_IN") {
+        setAuthMode("home");
+        setAuthError("");
+      }
+      if (event === "SIGNED_OUT") {
+        setAuthMode("home");
+        setAuthPassword("");
+        setAuthCode("");
+        setAuthError("");
       }
     });
 
-    // A defensive UI fallback only. Never clear a possibly-restored session
-    // because an initialization timer elapsed.
-    fallbackTimer = window.setTimeout(() => {
-      if (active && !initialSessionResolved) {
-        console.warn("QScans is still waiting for Supabase's initial session event.");
-        setAuthReady(true);
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        console.error("QScans could not restore the Supabase session:", error);
+        setAuthError("We could not restore your sign-in session. Please sign in again.");
+      } else if (authEventVersion === 0) {
+        setSession(data?.session ?? null);
       }
-    }, 15000);
+      setAuthReady(true);
+    }).catch(error => {
+      if (!active) return;
+      console.error("QScans session initialization failed:", error);
+      setAuthError("We could not initialise your sign-in session. Please try again.");
+      setAuthReady(true);
+    });
 
     return () => {
       active = false;
-      window.clearTimeout(fallbackTimer);
       subscription.unsubscribe();
     };
   }, []);
@@ -336,6 +345,14 @@ function App() {
       } else if (authMode === "emailCode") {
         setAuthError("Your email sign-in code has been verified.");
       }
+
+      // Apply the returned session immediately as well as listening for the
+      // Supabase event, so the UI transitions even if an event is delayed.
+      if (result.data?.session) {
+        setSession(result.data.session);
+        setAuthMode("home");
+        setAuthError("");
+      }
     } catch (error) {
       const message = error?.message || "Authentication failed. Please try again.";
       setAuthError(/invalid login credentials/i.test(message)
@@ -406,10 +423,19 @@ function App() {
   };
   const signOut = async () => {
     if (!supabase) return;
-    const { error } = await supabase.auth.signOut();
-    if (error) {
+    try {
+      // Sign out this browser session only; do not unexpectedly revoke the
+      // user's sessions on their other devices.
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      setSession(null);
+      setAuthMode("home");
+      setAuthPassword("");
+      setAuthCode("");
+      setAuthError("");
+    } catch (error) {
       console.error("QScans sign-out failed:", error);
-      setAuthError(error.message || "Unable to sign out. Please try again.");
+      setAuthError(error?.message || "Unable to sign out. Please try again.");
     }
   };
   const [active, setActiveState] = useState(() => resolvePageFromLocation());
