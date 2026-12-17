@@ -171,6 +171,40 @@ async function callMuse({ keys, messages }) {
   throw error;
 }
 
+async function cloudflareStreamSearch(req,res){
+  res.setHeader("Cache-Control","private, no-store, max-age=0");
+  const accountId=String(process.env.CLOUDFLARE_ACCOUNT_ID||"").trim();
+  const token=String(process.env.CLOUDFLARE_STREAM_API_TOKEN||"").trim();
+  if(!accountId||!token)return res.status(503).json({error:"Cloudflare Stream is not configured yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_STREAM_API_TOKEN to the QScans production environment."});
+  const query=String(req.query?.q||"").trim().slice(0,100).toLowerCase();
+  try{
+    const upstream=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId)+"/stream?per_page=1000",{
+      headers:{Authorization:"Bearer "+token,Accept:"application/json"},
+      signal:AbortSignal.timeout(15000)
+    });
+    const body=await upstream.json().catch(()=>({}));
+    if(!upstream.ok||body.success===false){
+      const status=upstream.status===401||upstream.status===403?503:502;
+      return res.status(status).json({error:"Cloudflare Stream could not retrieve the authorised video library. Check the Stream API token permissions and account configuration."});
+    }
+    const customerCode=String(process.env.CLOUDFLARE_STREAM_CUSTOMER_CODE||"").trim();
+    const items=(Array.isArray(body.result)?body.result:[])
+      .filter(video=>video?.uid&&video?.readyToStream===true)
+      .filter(video=>!query||String(video.meta?.name||video.filename||"").toLowerCase().includes(query))
+      .map(video=>{
+        const uid=String(video.uid);
+        const title=String(video.meta?.name||video.filename||"Qheystv video");
+        const base=customerCode
+          ?"https://"+customerCode+".cloudflarestream.com/"+encodeURIComponent(uid)
+          :"https://videodelivery.net/"+encodeURIComponent(uid);
+        return {id:uid,title,description:String(video.meta?.description||""),publishedAt:video.created||"",live:video.status?.state==="inprogress",thumbnail:video.thumbnail||base+"/thumbnails/thumbnail.jpg",playerUrl:base+"/iframe",source:"cloudflare"};
+      });
+    return res.status(200).json({items});
+  }catch(error){
+    return res.status(502).json({error:error?.name==="TimeoutError"?"Cloudflare Stream library request timed out. Please try again.":"Could not connect to Cloudflare Stream right now."});
+  }
+}
+
 async function youtubeSearch(req,res){
   res.setHeader("Cache-Control","s-maxage=300, stale-while-revalidate=600");
   const key=String(process.env.YOUTUBE_API_KEY||"").trim();
@@ -197,6 +231,7 @@ async function youtubeSearch(req,res){
 
 export default async function handler(req, res) {
   if (req.method === "GET" && String(req.query?.action || "") === "youtube") return youtubeSearch(req, res);
+  if (req.method === "GET" && String(req.query?.action || "") === "cloudflare-stream") return cloudflareStreamSearch(req, res);
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
