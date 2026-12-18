@@ -7,7 +7,7 @@ const directMedia=item=>item?.mediaUrl||item?.audioUrl||item?.playbackUrl||item?
 const youtubeVideoId=item=>{
   const raw=String(item?.videoId||item?.youtubeId||item?.youtube_id||item?.id||item?.url||item?.watchUrl||"").trim();
   if(/^[A-Za-z0-9_-]{11}$/.test(raw))return raw;
-  const match=raw.match(/(?:youtu\\.be\\/|youtube(?:-nocookie)?\\.com\\/(?:embed\\/|shorts\\/|live\\/|watch\\?(?:.*&)?v=))([A-Za-z0-9_-]{11})/i);
+  const match=raw.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/|watch\\?(?:.*&)?v=))([A-Za-z0-9_-]{11})/i);
   return match?.[1]||"";
 };
 const isAudio=item=>String(item?.mediaType||item?.type||item?.mimeType||"").toLowerCase().startsWith("audio")||!!item?.audioUrl;
