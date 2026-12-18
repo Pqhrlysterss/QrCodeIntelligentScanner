@@ -142,3 +142,17 @@
  .qheystv-screen-placeholder small{font-size:11px}
 }
 @media(min-width:1600px){.qheystv-hero.qheystv-theater .qheystv-hero-screen{min-height:min(52vw,1000px)}}
+
+
+/* Compact centered OTT theater with an ad immediately above the viewing screen */
+.qheystv-player-ad-wrap{width:min(100%,1120px);margin:4px auto 8px;display:flex;justify-content:center;align-items:center;min-height:60px}
+.qheystv-player-ad{width:100%;max-width:468px;margin:0 auto}
+.qheystv-player-ad .qscans-ad-render{display:flex;justify-content:center;align-items:center;width:100%}
+.qheystv-player-ad iframe{max-width:100%;border:0}
+.qheystv-hero.qheystv-theater{width:min(100%,1120px);max-width:1120px;margin:4px auto 18px;padding:0}
+.qheystv-hero.qheystv-theater .qheystv-hero-screen{width:100%;aspect-ratio:16/9;min-height:0;max-height:70vh;border-radius:12px}
+@media(max-width:760px){
+ .qheystv-player-ad-wrap{margin:2px auto 6px;min-height:50px}
+ .qheystv-hero.qheystv-theater{width:100%;margin:4px auto 14px}
+ .qheystv-hero.qheystv-theater .qheystv-hero-screen{aspect-ratio:16/9;min-height:0;max-height:none}
+}
