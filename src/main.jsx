@@ -190,7 +190,8 @@ function App() {
   const [historyError, setHistoryError] = useState("");
   const [authReady, setAuthReady] = useState(false);
   const [authMode, setAuthMode] = useState("home");
-  const [authEmail, setAuthEmail] = useState("");\n  const [authFullName, setAuthFullName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authFullName, setAuthFullName] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authCode, setAuthCode] = useState("");
   const [authError, setAuthError] = useState("");
