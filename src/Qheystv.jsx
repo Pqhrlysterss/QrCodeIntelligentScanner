@@ -1,17 +1,23 @@
-import React,{useCallback,useEffect,useState} from "react";
+import React,{useCallback,useEffect,useRef,useState} from "react";
 import "./Qheystv.css";
 const shelves=[
 {id:"for-you",label:"For You"},{id:"nollywood",label:"Nollywood"},{id:"bollywood",label:"Bollywood"},{id:"series",label:"Series"},{id:"shows",label:"TV Shows"},{id:"documentaries",label:"Documentaries"},{id:"action",label:"Action Movies"},{id:"wwe",label:"WWE"},{id:"boxing",label:"Boxing"},{id:"live",label:"Live Events"},{id:"movies",label:"Film & Animation"},{id:"autos",label:"Autos & Vehicles"},{id:"music",label:"Music"},{id:"animals",label:"Pets & Animals"},{id:"sports",label:"Sports"},{id:"travel",label:"Travel & Events"},{id:"gaming",label:"Gaming"},{id:"people",label:"People & Blogs"},{id:"comedy",label:"Comedy"},{id:"entertainment",label:"Entertainment"},{id:"news",label:"News & Politics"},{id:"howto",label:"Howto & Style"},{id:"education",label:"Education"},{id:"science",label:"Science & Technology"},{id:"nonprofits",label:"Nonprofits & Activism"},{id:"trailers",label:"Trailers"}
 ];
-const directMedia=item=>item?.mediaUrl||item?.audioUrl||item?.playbackUrl||item?.streamUrl||item?.url||"";
+const directMedia=item=>item?.mediaUrl||item?.audioUrl||item?.playbackUrl||item?.streamUrl||item?.media_url||item?.playback_url||"";
+const youtubeVideoId=item=>{
+  const raw=String(item?.videoId||item?.youtubeId||item?.youtube_id||item?.id||item?.url||item?.watchUrl||"").trim();
+  if(/^[A-Za-z0-9_-]{11}$/.test(raw))return raw;
+  const match=raw.match(/(?:youtu\\.be\\/|youtube(?:-nocookie)?\\.com\\/(?:embed\\/|shorts\\/|live\\/|watch\\?(?:.*&)?v=))([A-Za-z0-9_-]{11})/i);
+  return match?.[1]||"";
+};
 const isAudio=item=>String(item?.mediaType||item?.type||item?.mimeType||"").toLowerCase().startsWith("audio")||!!item?.audioUrl;
 function Qheystv(){
-const [category,setCategory]=useState("for-you"),[items,setItems]=useState([]),[selected,setSelected]=useState(null),[query,setQuery]=useState(""),[search,setSearch]=useState(""),[loading,setLoading]=useState(false),[error,setError]=useState(""),[nextPage,setNextPage]=useState(""),[source,setSource]=useState("youtube");
+const [category,setCategory]=useState("for-you"),[items,setItems]=useState([]),[selected,setSelected]=useState(null),[query,setQuery]=useState(""),[search,setSearch]=useState(""),[loading,setLoading]=useState(false),[error,setError]=useState(""),[nextPage,setNextPage]=useState(""),[source,setSource]=useState("youtube");\nconst playerRef=useRef(null);
 const activeShelf=shelves.find(s=>s.id===category)||shelves[0];
 const load=useCallback(async({reset=true,term=search,tab=category,token=""}={})=>{
 setLoading(true);setError("");
 try{const params=new URLSearchParams({category:tab});if(term.trim())params.set("q",term.trim());if(token)params.set("pageToken",token);
-const endpoint=source==="youtube"?"/api/document-ai?action=youtube&"+params.toString():"/api/document-ai?action=cloudflare-stream&"+new URLSearchParams(term.trim()?{q:term.trim()}:{}).toString();
+const endpoint=source==="youtube"?"/api/youtube?"+params.toString():"/api/document-ai?action=cloudflare-stream&"+new URLSearchParams(term.trim()?{q:term.trim()}:{}).toString();
 const response=await fetch(endpoint,{headers:{Accept:"application/json"}});const data=await response.json().catch(()=>({}));
 if(!response.ok)throw new Error(data.error||"QheysTV could not load its catalogue right now.");
 const found=Array.isArray(data.items)?data.items:[];setItems(old=>reset?found:[...old,...found]);setNextPage(source==="youtube"?(data.nextPageToken||""):"");if(reset)setSelected(null);
@@ -27,15 +33,15 @@ const youtubeCatalogOnly=selected&&!mediaUrl&&!cloudflarePlayer;
 return <main className="qheystv-page">
 <header className="qheystv-header"><div className="qheystv-brand"><span className="qheystv-mark">Q</span><span><b>QheysTV</b><small>Entertainment, all in one place</small></span></div>
 <form className="qheystv-search" onSubmit={submitSearch}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search movies, shows, sports, music…"/><button type="submit" aria-label="Search">⌕</button></form><span className="qheystv-powered">QHEYSTV STREAMING</span></header>
-<section className="qheystv-hero qheystv-theater"><div className="qheystv-hero-screen" aria-label="QheysTV large-screen media player">
+<section className="qheystv-hero qheystv-theater"><div ref={playerRef} className="qheystv-hero-screen" aria-label="QheysTV large-screen media player">
 {selected&&mediaUrl?(isAudio(selected)?<div className="qheystv-audio-stage"><div className="qheystv-audio-art">♫</div><b>{selected.title}</b><audio key={selected.id} src={mediaUrl} controls autoPlay preload="auto"/></div>:<video key={selected.id} src={mediaUrl} controls autoPlay muted playsInline preload="auto" poster={selected.thumbnail||undefined}/>)
-:selected&&selected.source==="cloudflare"&&selected.playerUrl?<iframe key={selected.id} src={selected.playerUrl+(selected.playerUrl.includes("?")?"&":"?")+"autoplay=true&muted=true"} title={"QheysTV · "+(selected.title||"Video")} allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>
-:selected&&source==="youtube"&&selected.id?<iframe key={selected.id} src={"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(selected.id)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&modestbranding=1"} title={"QheysTV · "+(selected.title||"Video")} allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
+:selected&&selectedSource==="cloudflare"&&selected.playerUrl?<iframe key={selected.id} src={selected.playerUrl+(selected.playerUrl.includes("?")?"&":"?")+"autoplay=true&muted=true"} title={"QheysTV · "+(selected.title||"Video")} allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>
+:selected&&selectedSource==="youtube"&&youtubeId?<iframe key={youtubeId} src={"https://www.youtube.com/embed/"+encodeURIComponent(youtubeId)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&modestbranding=1"} title={"QheysTV · "+(selected.title||"Video")} allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
 :<div className="qheystv-screen-placeholder"><span>Q</span><b>QheysTV</b><small>Select a video or audio title to start playback in this screen.</small></div>}
 </div></section>
 <div className="qheystv-source-switch" role="group" aria-label="QheysTV catalogues"><button className={source==="youtube"?"active":""} onClick={()=>setSource("youtube")}>QheysTV Catalog</button><button className={source==="cloudflare"?"active":""} onClick={()=>setSource("cloudflare")}>QheysTV Video Library</button></div>
 <nav className="qheystv-tabs" aria-label="Entertainment categories">{shelves.map(s=><button key={s.id} className={category===s.id?"active":""} onClick={()=>chooseShelf(s.id)}>{s.label}</button>)}</nav>
-{selected&&<div className="qheystv-now qheystv-now-under-hero"><div><span className="qheystv-eyebrow">NOW SELECTED</span><h2>{selected.title}</h2><p>{selected.publishedAt?new Date(selected.publishedAt).toLocaleDateString():""} · QheysTV</p></div><span className="qheystv-in-app-label">{youtubeCatalogOnly?"Playback source required":"Playing inside QheysTV"}</span></div>}
+{selected&&<div className="qheystv-now qheystv-now-under-hero"><div><span className="qheystv-eyebrow">NOW SELECTED</span><h2>{selected.title}</h2><p>{selected.publishedAt?new Date(selected.publishedAt).toLocaleDateString():""} · QheysTV</p></div><span className="qheystv-in-app-label">{youtubeCatalogOnly?"This item has no valid playback ID":"Playing inside QheysTV"}</span></div>}
 <section id="qheystv-library" className="qheystv-library"><div className="qheystv-section-head"><div><span className="qheystv-eyebrow">DISCOVER</span><h2>{search?"Results for “"+search+"”":activeShelf.label}</h2><p>Explore entertainment in the QheysTV catalogue. Select any available licensed video or audio source to play it in the large-screen player. {source==="cloudflare"?"This shelf lists ready-to-stream media hosted in your Cloudflare Stream account.":"Catalogue discovery is separate from playback; third-party video embeds are not used, so QheysTV keeps its own player identity."}</p></div><button className="qheystv-refresh" onClick={()=>load({reset:true,term:search,tab:category,token:""})}>↻ Refresh</button></div>
 {error&&<div className="qheystv-error" role="alert">{error}</div>}{loading&&!items.length&&<div className="qheystv-loading">Loading QheysTV entertainment…</div>}{!loading&&!error&&!items.length&&<div className="qheystv-empty">No media found for this section. Try another category or search.</div>}
 <div className="qheystv-grid">{items.map(item=><button className={"qheystv-card "+(selected?.id===item.id?"chosen":"")} key={item.id} onClick={()=>play(item)}><span className="qheystv-thumb"><img src={item.thumbnail} alt="" loading="lazy"/><i>{String(item.type||item.mediaType||"").toLowerCase().includes("audio")?"♫":"▶"}</i>{item.live&&<b>LIVE</b>}</span><span className="qheystv-card-copy"><strong>{item.title}</strong><small>QheysTV</small></span></button>)}</div>
