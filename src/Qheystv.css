@@ -122,3 +122,23 @@
 .qheystv-source-switch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 10px}
 .qheystv-source-switch button{border:1px solid rgba(196,181,253,.25);background:#111827;color:#cbd5e1;border-radius:10px;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer}
 .qheystv-source-switch button.active{background:#35205c;color:#fff;border-color:#a78bfa;box-shadow:0 0 0 1px rgba(167,139,250,.2)}
+
+/* QheysTV wide-screen player: 16:7 minimum cinema canvas, fluid on phones through TVs */
+.qheystv-hero.qheystv-theater{width:100%;max-width:none;margin:12px auto 20px;padding:0}
+.qheystv-hero.qheystv-theater .qheystv-hero-screen{width:100%;max-width:none;aspect-ratio:16/7;min-height:clamp(220px,43vw,860px);max-height:none;border-radius:14px;overflow:hidden;background:#000;position:relative;isolation:isolate}
+.qheystv-hero-screen iframe,.qheystv-hero-screen video{position:absolute;inset:0;width:100%;height:100%;display:block;border:0;object-fit:contain;background:#000}
+.qheystv-audio-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:radial-gradient(ellipse at center,#342052,#090b13 72%);text-align:center}
+.qheystv-audio-art{width:clamp(70px,10vw,130px);height:clamp(70px,10vw,130px);display:grid;place-items:center;border-radius:24px;background:linear-gradient(135deg,#8b5cf6,#db2777);font-size:clamp(36px,6vw,64px);box-shadow:0 15px 55px #8b5cf655}
+.qheystv-audio-stage>b{font-size:clamp(16px,2vw,25px);color:#fff}
+.qheystv-audio-stage audio{width:min(90%,680px)}
+.qheystv-screen-placeholder{padding:26px}
+.qheystv-screen-placeholder small{max-width:680px;line-height:1.6}
+.qheystv-source-switch{margin:14px 0 10px}
+.qheystv-source-switch button{min-height:42px}
+.qheystv-adapt-media{width:100%;height:100%;object-fit:contain}
+@media(max-width:760px){
+ .qheystv-hero.qheystv-theater .qheystv-hero-screen{aspect-ratio:16/7;min-height:220px;border-radius:9px}
+ .qheystv-page{margin-left:-14px;margin-right:-14px}
+ .qheystv-screen-placeholder small{font-size:11px}
+}
+@media(min-width:1600px){.qheystv-hero.qheystv-theater .qheystv-hero-screen{min-height:min(52vw,1000px)}}
