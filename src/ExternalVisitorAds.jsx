@@ -14,8 +14,8 @@ export default function ExternalVisitorAds({className=""}){
   script.fetchPriority="high";
   script.dataset.cfasync="false";
   script.src=SCRIPT_URL;
-  root.appendChild(script);
-  return()=>{script.remove();};
+  root.parentNode?.insertBefore(script,root);
+  return()=>{script.remove();delete root.dataset.loaded;};
  },[]);
  return <aside className={"qscans-external-visitor-ad "+className} aria-label="Advertisement">
   <span className="qscans-ad-label">ADVERTISEMENT · SPONSORED</span>
