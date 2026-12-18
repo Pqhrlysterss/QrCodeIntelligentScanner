@@ -1102,3 +1102,9 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .qscans-external-ad-container{width:100%;min-height:90px;display:grid;place-items:center;overflow:hidden}
 .qscans-external-ad-link{font-size:12px;color:#64748b;text-decoration:underline}
 .qscans-external-visitor-ad .qscans-ad-label{font-size:10px;letter-spacing:.09em;color:#94a3b8;font-weight:700}
+
+
+/* Sponsored placements in page headers */
+.public-header-external-ad,.public-info-header-external-ad,.workspace-header-external-ad{margin:8px auto 14px;padding:8px 12px;max-width:1180px;border-bottom:1px solid #edf0f5;background:#fff}
+.public-info-header-external-ad{margin-top:0}
+.workspace-header-external-ad{margin:0 auto 12px;padding:8px 18px;border:1px solid #edf0f5;border-radius:10px}
