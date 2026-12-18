@@ -26,7 +26,8 @@ function QizFinancialBanks({supabase,user,isOwner}){
   const [tab,setTab]=useState("overview"),[loading,setLoading]=useState(true),[error,setError]=useState(""),[refreshed,setRefreshed]=useState(null);
   const [data,setData]=useState({customers:[],accounts:[],wallets:[],transfers:[],ledger:[],cards:[],audit:[],identifiers:[]});
   const [newAccount,setNewAccount]=useState({name:"",email:"",country:"ZM",currency:"ZMW"});
-  const [creating,setCreating]=useState(false);\n  const [createMessage,setCreateMessage]=useState("");
+  const [creating,setCreating]=useState(false);
+  const [createMessage,setCreateMessage]=useState("");
   const load=useCallback(async()=>{
     if(!supabase||!isOwner){setLoading(false);return;}
     setLoading(true);setError("");
