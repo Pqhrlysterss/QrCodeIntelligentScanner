@@ -156,3 +156,18 @@
  .qheystv-hero.qheystv-theater{width:100%;margin:4px auto 14px}
  .qheystv-hero.qheystv-theater .qheystv-hero-screen{aspect-ratio:16/9;min-height:0;max-height:none}
 }
+
+
+/* Final QheysTV placement: full-width theater immediately below its header ad */
+.qheystv-page{padding-top:8px}
+.qheystv-header{margin-bottom:8px}
+.qheystv-player-ad-wrap{width:100%;max-width:none;min-height:60px;margin:0 auto 8px;display:flex;justify-content:center;align-items:center}
+.qheystv-player-ad{width:100%;max-width:100%;margin:0 auto}
+.qheystv-player-ad .qscans-ad-render{width:100%;display:flex;justify-content:center;align-items:center}
+.qheystv-hero.qheystv-theater{width:100%;max-width:none;margin:0 auto 18px;padding:0}
+.qheystv-hero.qheystv-theater .qheystv-hero-screen{width:100%;max-width:none;aspect-ratio:16/9;min-height:clamp(280px,48vw,760px);max-height:none;margin:0 auto;border-radius:12px}
+@media(max-width:760px){
+ .qheystv-player-ad-wrap{width:100%;margin:0 auto 6px}
+ .qheystv-hero.qheystv-theater{width:100%;margin:0 auto 14px}
+ .qheystv-hero.qheystv-theater .qheystv-hero-screen{min-height:220px;aspect-ratio:16/9}
+}
