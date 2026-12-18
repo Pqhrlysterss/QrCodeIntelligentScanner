@@ -12,7 +12,8 @@ const youtubeVideoId=item=>{
 };
 const isAudio=item=>String(item?.mediaType||item?.type||item?.mimeType||"").toLowerCase().startsWith("audio")||!!item?.audioUrl;
 function Qheystv(){
-const [category,setCategory]=useState("for-you"),[items,setItems]=useState([]),[selected,setSelected]=useState(null),[query,setQuery]=useState(""),[search,setSearch]=useState(""),[loading,setLoading]=useState(false),[error,setError]=useState(""),[nextPage,setNextPage]=useState(""),[source,setSource]=useState("youtube");\nconst playerRef=useRef(null);
+const [category,setCategory]=useState("for-you"),[items,setItems]=useState([]),[selected,setSelected]=useState(null),[query,setQuery]=useState(""),[search,setSearch]=useState(""),[loading,setLoading]=useState(false),[error,setError]=useState(""),[nextPage,setNextPage]=useState(""),[source,setSource]=useState("youtube");
+const playerRef=useRef(null);
 const activeShelf=shelves.find(s=>s.id===category)||shelves[0];
 const load=useCallback(async({reset=true,term=search,tab=category,token=""}={})=>{
 setLoading(true);setError("");
@@ -26,10 +27,12 @@ const found=Array.isArray(data.items)?data.items:[];setItems(old=>reset?found:[.
 useEffect(()=>{load({reset:true,term:search,tab:category,token:""});},[category,search,source]);
 const chooseShelf=id=>{setCategory(id);setSearch("");setQuery("");};
 const submitSearch=e=>{e.preventDefault();setCategory("for-you");setSearch(query.trim());};
-const play=item=>{setSelected(item);window.scrollTo({top:0,behavior:"smooth"});};
+const play=item=>{setSelected({...item,_catalogSource:source});playerRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
+const selectedSource=selected?._catalogSource||source;
 const mediaUrl=selected?directMedia(selected):"";
-const cloudflarePlayer=selected?.source==="cloudflare"&&selected?.playerUrl;
-const youtubeCatalogOnly=selected&&!mediaUrl&&!cloudflarePlayer;
+const cloudflarePlayer=selectedSource==="cloudflare"&&selected?.playerUrl;
+const youtubeId=selectedSource==="youtube"?youtubeVideoId(selected):"";
+const youtubeCatalogOnly=selectedSource==="youtube"&&!mediaUrl&&!youtubeId;
 return <main className="qheystv-page">
 <header className="qheystv-header"><div className="qheystv-brand"><span className="qheystv-mark">Q</span><span><b>QheysTV</b><small>Entertainment, all in one place</small></span></div>
 <form className="qheystv-search" onSubmit={submitSearch}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search movies, shows, sports, music…"/><button type="submit" aria-label="Search">⌕</button></form><span className="qheystv-powered">QHEYSTV STREAMING</span></header>
