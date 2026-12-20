@@ -319,51 +319,64 @@ function App() {
     event.preventDefault();
     setAuthError("");
     setAuthBusy(true);
+    const mode = authMode === "home" ? "signup" : authMode;
     const email = authEmail.trim().toLowerCase();
     setAuthEmail(email);
     try {
       if (!supabase) throw new Error("Account services are temporarily unavailable. Please contact QScans support.");
-      if (!email) throw new Error("Enter a valid email address.");
-      if (authMode === "signup" && authPassword.length < 8) {
+      if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
+      if (mode === "signup" && authPassword.length < 8) {
         throw new Error("Your password must contain at least 8 characters.");
       }
-      const result = authMode === "signup"
+      const result = mode === "signup"
         ? await supabase.auth.signUp({
             email,
             password: authPassword,
-            options: { data: { full_name: authFullName.trim() || email.split("@")[0] }, emailRedirectTo: getAuthRedirectUrl() }
+            options: {
+              data: { full_name: authFullName.trim() || email.split("@")[0] },
+              emailRedirectTo: getAuthRedirectUrl()
+            }
           })
-        : authMode === "emailCode"
+        : mode === "emailCode"
           ? await supabase.auth.verifyOtp({ email, token: authCode.trim(), type: "email" })
           : await supabase.auth.signInWithPassword({ email, password: authPassword });
       if (result.error) throw result.error;
-      if (authMode === "signup") {
+      if (mode === "signup") {
         if (result.data?.user && Array.isArray(result.data.user.identities) && result.data.user.identities.length === 0) {
-          throw new Error("An account with this email may already exist. Sign in instead or use Forgot password to recover access.");
+          throw new Error("An account with this email already exists. Sign in instead or use Forgot password to recover access.");
         }
         if (!result.data?.session) {
           setAuthMode("login");
           setAuthPassword("");
           setAuthError("Your account registration was received. Check your inbox for the confirmation email, then sign in.");
         }
-      } else if (authMode === "emailCode") {
+      } else if (mode === "emailCode") {
         setAuthError("Your email sign-in code has been verified.");
       }
 
-      // Apply the returned session immediately as well as listening for the
-      // Supabase event, so the UI transitions even if an event is delayed.
       if (result.data?.session) {
         setSession(result.data.session);
         setAuthMode("home");
         setAuthError("");
       }
     } catch (error) {
-      const message = error?.message || "Authentication failed. Please try again.";
-      setAuthError(/invalid login credentials/i.test(message)
-        ? "Email or password is incorrect. Check your details or use Forgot password."
-        : /user already registered/i.test(message)
-          ? "An account with this email already exists. Please sign in."
-          : message);
+      const message = String(error?.message || "Authentication failed. Please try again.");
+      const normalized = message.toLowerCase();
+      setAuthError(
+        /invalid login credentials/.test(normalized)
+          ? "Email or password is incorrect. Check your details or use Forgot password."
+          : /user already registered|already been registered|already exists/.test(normalized)
+            ? "An account with this email already exists. Please sign in or reset your password."
+            : /email rate limit|rate limit exceeded|too many requests/.test(normalized)
+              ? "Too many registration attempts were made. Wait a few minutes before trying again."
+              : /signup is disabled|signups not allowed|registration is disabled/.test(normalized)
+                ? "New registrations are currently disabled for this account service. Contact QScans support."
+                : /password.*(weak|short|characters)/.test(normalized)
+                  ? "Choose a stronger password with at least 8 characters."
+                  : /redirect.*(not allowed|allow.?list)|not a valid redirect url/.test(normalized)
+                    ? "The confirmation link destination is not approved. QScans support must add the QScans website to Supabase Auth redirect settings."
+                    : message
+      );
     } finally {
       setAuthBusy(false);
     }
