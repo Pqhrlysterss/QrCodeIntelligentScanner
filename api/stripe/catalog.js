@@ -1,5 +1,7 @@
 import {send,stripePlanCatalog} from "../payments/_shared.js";
+import registrarHandler from "../cloudflare-registrar.js";
 export default async function handler(req,res){
+ if(req.method==="POST") return registrarHandler(req,res);
  if(req.method!=="GET")return send(res,405,{error:"Method not allowed."});
  try{
   const plans=await stripePlanCatalog();
