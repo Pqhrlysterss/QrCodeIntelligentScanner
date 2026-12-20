@@ -10,6 +10,7 @@ import "./professional-upgrade.css";
 import SmartScanner from "./SmartScanner.jsx";
 import DocumentManager from "./DocumentManager.jsx";
 import FeatureWorkspace from "./FeatureWorkspace.jsx";
+import CloudflareDomains from "./CloudflareDomains.jsx";
 import Qheystv from "./Qheystv.jsx";
 import QizFinancialBanks from "./QizFinancialBanks.jsx";
 import CommercialHome from "./CommercialHome.jsx";
@@ -694,7 +695,7 @@ function App() {
             </div>
           </div>
           <p className="history-footnote">Imported history is read-only. Payment records do not activate subscriptions; only verified payment-provider events can do that.</p>
-        </div> : !routePageNames.includes(active) && activeCmsContent ? <div className="cms-custom-page"><div className="cms-route-copy"><div><small>{activeCmsContent.eyebrow||"WEBSITE PAGE"}</small><h2>{activeCmsContent.title||active}</h2><p>{activeCmsContent.intro}</p></div></div><div className="qscans-published-sections">{(activeCmsContent.sections||[]).map((section,index)=><CmsSection key={section?.id||index} section={section} index={index}/>)}</div></div> : active === "Admin & Security" && isOwner ? <AdsterraDashboard supabase={supabase}/> : <FeatureWorkspace active={active} supabase={supabase} user={session?.user} setActive={setActive} legacyRole={legacyRole} isFreePlan={!hasPaidAccess}/>}
+        </div> : !routePageNames.includes(active) && activeCmsContent ? <div className="cms-custom-page"><div className="cms-route-copy"><div><small>{activeCmsContent.eyebrow||"WEBSITE PAGE"}</small><h2>{activeCmsContent.title||active}</h2><p>{activeCmsContent.intro}</p></div></div><div className="qscans-published-sections">{(activeCmsContent.sections||[]).map((section,index)=><CmsSection key={section?.id||index} section={section} index={index}/>)}</div></div> : active === "Domains & Email" ? <CloudflareDomains supabase={supabase} user={session?.user}/> : active === "Admin & Security" && isOwner ? <AdsterraDashboard supabase={supabase}/> : <FeatureWorkspace active={active} supabase={supabase} user={session?.user} setActive={setActive} legacyRole={legacyRole} isFreePlan={!hasPaidAccess}/>}
         {showFreeAds && <ExternalVisitorAds className="workspace-center-external-ad"/>}
         <div className="content-share-row"><ShareMenu title={"QScans — "+active} text={"Explore "+active+" on QScans"}/></div>
         {showFreeAds && <AdSlot format="rectangle" className="workspace-ad-bottom"/>}
