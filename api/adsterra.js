@@ -19,8 +19,8 @@ async function cloudflareDomainService(req,res){
       return data;
     };
     const validDomain=value=>{
-      const domain=String(value||"").trim().toLowerCase().replace(/^https?:\\/\\//,"").replace(/\\/$/,"");
-      if(!/^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i.test(domain)||domain.includes("/")||domain.includes("@"))throw Object.assign(new Error("Enter a full domain name such as yourbrand.com."),{status:400});
+      const domain=String(value||"").trim().toLowerCase().replace(/^https?:\/\//,"").replace(/\/$/,"");
+      if(!/^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain)||domain.includes("/")||domain.includes("@"))throw Object.assign(new Error("Enter a full domain name such as yourbrand.com."),{status:400});
       return domain;
     };
     if(action==="check"){
