@@ -20,7 +20,7 @@ const activeShelf=shelves.find(s=>s.id===category)||shelves[0];
 const load=useCallback(async({reset=true,term=search,tab=category,token=""}={})=>{
 setLoading(true);setError("");
 try{const params=new URLSearchParams({category:tab});if(term.trim())params.set("q",term.trim());if(token)params.set("pageToken",token);
-const endpoint=source==="youtube"?"/api/youtube?"+params.toString():"/api/document-ai?action=cloudflare-stream&"+new URLSearchParams(term.trim()?{q:term.trim()}:{}).toString();
+const endpoint=source==="youtube"?"/api/document-ai?action=youtube&"+params.toString():"/api/document-ai?action=cloudflare-stream&"+new URLSearchParams(term.trim()?{q:term.trim()}:{}).toString();
 const response=await fetch(endpoint,{headers:{Accept:"application/json"}});const data=await response.json().catch(()=>({}));
 if(!response.ok)throw new Error(data.error||"QheysTV could not load its catalogue right now.");
 const found=Array.isArray(data.items)?data.items:[];setItems(old=>reset?found:[...old,...found]);setNextPage(source==="youtube"?(data.nextPageToken||""):"");if(reset)setSelected(null);
