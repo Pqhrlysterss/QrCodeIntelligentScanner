@@ -324,7 +324,7 @@ function App() {
     setAuthEmail(email);
     try {
       if (!supabase) throw new Error("Account services are temporarily unavailable. Please contact QScans support.");
-      if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
       if (mode === "signup" && authPassword.length < 8) {
         throw new Error("Your password must contain at least 8 characters.");
       }
