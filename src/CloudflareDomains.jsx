@@ -13,7 +13,7 @@ export default function CloudflareDomains({ supabase, user }) {
   const request = useCallback(async (payload) => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.access_token) throw new Error("Please sign in again to manage domains.");
-    const response = await fetch("/api/cloudflare-registrar", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify(payload) });
+    const response = await fetch("/api/stripe/catalog", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify(payload) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Cloudflare Registrar request failed.");
     return data;
