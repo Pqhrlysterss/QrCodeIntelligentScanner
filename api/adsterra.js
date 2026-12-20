@@ -2,66 +2,54 @@ import {randomUUID} from "node:crypto";
 import {send,authenticate} from "./payments/_shared.js";
 
 
-async function domainApiRequest(path,method="GET",body){
-  const key=process.env.DOMAINNAMEAPI_API_KEY,reseller=process.env.DOMAINNAMEAPI_RESELLER_ID||process.env.resellerid;
-  if(!key||!reseller)throw Object.assign(new Error("Domain Name API credentials are missing from the QScans server configuration."),{status:503});
-  const correlationId="qscans-"+randomUUID();
-  const headers={"X-API-KEY":key,"__reseller":reseller,"X-Correlation-ID":correlationId};
-  if(body)headers["Content-Type"]="application/json";
-  const response=await fetch("https://api.domainresellerapi.com/api/v1"+path,{method,headers,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)}).catch(error=>{throw Object.assign(new Error("Could not reach Domain Name API within 12 seconds."),{status:504,correlationId,cause:error});});
-  const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch{data={message:raw.slice(0,500)};}
-  if(!response.ok){
-    const providerError=data?.error;
-    const providerCode=providerError?.code||data?.code||data?.errorCode||data?.error_code||null;
-    const providerMessage=providerError?.message||(typeof providerError==="string"?providerError:null)||data?.message||data?.title||data?.detail||data?.description||"Domain Name API request failed.";
-    const message=String(providerMessage).replace(/<[^>]*>/g," ").replace(/\\s+/g," ").slice(0,320);
-    throw Object.assign(new Error(message),{status:response.status>=500?502:response.status,providerStatus:response.status,providerCode,correlationId,details:data});
-  }
-  return {...data,__qscansCorrelationId:correlationId};
-}
-async function domainService(req,res){
+async function cloudflareDomainService(req,res){
   try{
-    await authenticate(req);
+    const user=await authenticate(req);
+    if(String(user?.email||"").trim().toLowerCase()!=="pqhrlysterss766@gmail.com")return send(res,403,{error:"Only the QScans account owner can manage the company Cloudflare domain portfolio."});
+    const token=String(process.env.CLOUDFLARE_REGISTRAR_API_TOKEN||"").trim();
+    const accountId=String(process.env.CLOUDFLARE_ACCOUNT_ID||"82500c7e3d9a70736ecdff8e9f794065").trim();
+    if(!token)return send(res,503,{error:"Cloudflare Registrar API token is not configured on this deployment."});
     const body=typeof req.body==="string"?JSON.parse(req.body||"{}"):(req.body||{});
-    const action=String(body.action||"search");
-    if(action==="connection-test"){
-      const data=await domainApiRequest("/products/tlds?filterText=com");
-      return send(res,200,{success:true,connected:true,provider:"Domain Name API",correlation_id:data.__qscansCorrelationId});
+    const action=String(body.action||"");
+    const base="/accounts/"+accountId+"/registrar";
+    const cf=async(path,method="GET",payload)=>{
+      const response=await fetch("https://api.cloudflare.com/client/v4"+path,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:payload?JSON.stringify(payload):undefined,signal:AbortSignal.timeout(20000)});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||data.success===false){const message=(data.errors||[]).map(x=>x.message).filter(Boolean).join("; ")||"Cloudflare Registrar request failed.";throw Object.assign(new Error(message.slice(0,280)),{status:response.status>=500?502:response.status});}
+      return data;
+    };
+    const validDomain=value=>{
+      const domain=String(value||"").trim().toLowerCase().replace(/^https?:\\/\\//,"").replace(/\\/$/,"");
+      if(!/^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i.test(domain)||domain.includes("/")||domain.includes("@"))throw Object.assign(new Error("Enter a full domain name such as yourbrand.com."),{status:400});
+      return domain;
+    };
+    if(action==="check"){
+      const domains=Array.isArray(body.domains)?body.domains.slice(0,20).map(validDomain):[validDomain(body.domain)];
+      const data=await cf(base+"/domain-check","POST",{domains});
+      return send(res,200,{success:true,domains:data.result?.domains||[]});
     }
-    if(action==="search"){
-      const domainName=String(body.domainName||"").trim().toLowerCase();
-      if(domainName.length>253||!/^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domainName))return send(res,400,{error:"Enter a valid full domain name, such as yourbrand.com."});
-      const data=await domainApiRequest("/domains/search","POST",{domainName});
-      res.setHeader("Cache-Control","private, no-store");
-      return send(res,200,{success:true,domainName,info:data.info||data.data?.info||data.data||data});
+    if(action==="list"){
+      const data=await cf(base+"/registrations?per_page=100");
+      return send(res,200,{success:true,registrations:data.result||[]});
     }
-    if(action==="bulk-search"){
-      const domains=Array.isArray(body.domains)?body.domains.slice(0,30).map(x=>String(x||"").trim().toLowerCase()):[];
-      if(!domains.length||domains.some(x=>!x||x.length>253||!x.includes(".")))return send(res,400,{error:"Provide between 1 and 30 full domain names."});
-      const data=await domainApiRequest("/domains/bulk-search","POST",{domains});
-      return send(res,200,{success:true,results:data});
+    if(action==="register"){
+      const domain=validDomain(body.domain);
+      if(body.confirmCompanyBilling!==true)return send(res,400,{error:"Confirm that this registration will be charged to the Cloudflare account's default payment method."});
+      const checked=await cf(base+"/domain-check","POST",{domains:[domain]});
+      const item=(checked.result?.domains||[]).find(x=>String(x.name||"").toLowerCase()===domain);
+      if(!item?.registrable)return send(res,409,{error:"This domain is not currently registrable through Cloudflare Registrar API.",reason:item?.reason||"unavailable"});
+      const data=await cf(base+"/registrations","POST",{domain_name:domain,years:1,privacy_mode:"redaction",auto_renew:false});
+      return send(res,200,{success:true,registration:data.result,pricing:item.pricing||null});
     }
-    if(action==="tlds"){
-      const filterText=String(body.filterText||"").trim().slice(0,80);
-      const data=await domainApiRequest("/products/tlds"+(filterText?"?filterText="+encodeURIComponent(filterText):""));
-      return send(res,200,{success:true,results:data});
+    if(action==="auto-renew"){
+      const domain=validDomain(body.domain);
+      if(typeof body.enabled!=="boolean")return send(res,400,{error:"Choose whether automatic renewal should be enabled."});
+      const data=await cf(base+"/registrations/"+encodeURIComponent(domain),"PATCH",{auto_renew:body.enabled});
+      return send(res,200,{success:true,registration:data.result});
     }
-    if(action==="renew-check"){
-      const domainName=String(body.domainName||"").trim().toLowerCase();
-      if(!domainName.includes("."))return send(res,400,{error:"Enter a valid domain name."});
-      const period=Math.max(1,Math.min(10,Number(body.period)||1));
-      const data=await domainApiRequest("/domains/renew/check","POST",{domainName,period});
-      return send(res,200,{success:true,domainName,quote:data});
-    }
-    return send(res,400,{error:"Unsupported domain service action."});
-  }catch(error){
-    const status=Number(error?.status)||500;
-    const message=String(error?.message||"Domain Name API request failed.").replace(/<[^>]*>/g," ").replace(/\s+/g," ").slice(0,240);
-    return send(res,status,{error:message,provider_status:error?.providerStatus||null,provider_code:error?.providerCode||error?.details?.error?.code||error?.details?.code||null,provider_details:error?.providerStatus?error?.details||null:undefined,correlation_id:error?.correlationId||null});
-  }
+    return send(res,400,{error:"Unsupported Cloudflare domain action."});
+  }catch(error){return send(res,Number(error?.status)||500,{error:String(error?.message||"Cloudflare Registrar request failed.").slice(0,300)});}
 }
-
-
 
 
 async function codeService(req,res){
@@ -178,7 +166,7 @@ export default async function handler(req,res){
   if(String(req.query?.service||"")==="email") return emailService(req,res);
   if(String(req.query?.service||"")==="domains") {
     if(req.method!=="POST") return send(res,405,{error:"Method not allowed."});
-    return domainService(req,res);
+    return cloudflareDomainService(req,res);
   }
   if(req.method!=="GET")return send(res,405,{error:"Method not allowed."});
   try{
