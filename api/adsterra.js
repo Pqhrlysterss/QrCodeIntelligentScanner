@@ -25,7 +25,7 @@ async function cloudflareDomainService(req,res){
       return domain;
     };
     if(action==="check"){
-      const raw=String(body.domain||"").trim().toLowerCase().replace(/^https?:\\/\\//,"").replace(/\\/$/,"");
+      const raw=String(body.domain||"").trim().toLowerCase().replace(/^https?:\/\//,"").replace(/\/$/,"");
       const supplied=raw.split("/")[0].split("@").pop();
       const labels=supplied.split(".");
       const stem=labels.length>1?labels.slice(0,-1).join("."):supplied;
