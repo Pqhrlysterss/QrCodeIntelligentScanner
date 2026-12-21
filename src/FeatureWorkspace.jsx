@@ -206,9 +206,27 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     if(!response.ok)throw new Error(result.error||"QScans recognition request failed.");
     return result;
   };
+  const recognizeWithAudD=async(blob)=>{
+    if(!supabase)throw new Error("QScans sign-in is required.");
+    const {data:{session}}=await supabase.auth.getSession();
+    if(!session?.access_token)throw new Error("Sign in to use AudD song recognition.");
+    const form=new FormData();
+    form.append("audio",blob,"qscans-microphone-sample.webm");
+    const response=await fetch("/api/audd-recognize",{method:"POST",headers:{Authorization:"Bearer "+session.access_token},body:form});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||"AudD recognition request failed.");
+    return data;
+  };
   const processSoundBlob=async(blob)=>{
-    setSoundBusy(true);setRecognizedSong(null);setSoundProgress("Creating QScans audio fingerprints…");setMessage("");
+    setSoundBusy(true);setRecognizedSong(null);setSoundProgress("Identifying the recording with AudD…");setMessage("");
     try{
+      const audd=await recognizeWithAudD(blob);
+      if(audd.match){
+        setRecognizedSong({...audd.match,provider:"AudD"});
+        setSoundProgress("Song identified by AudD.");
+        return;
+      }
+      setSoundProgress("AudD found no match. Checking the QScans reference catalogue…");
       const {fingerprints}=await createQScansFingerprints(blob);
       const offsets=Object.fromEntries(fingerprints.map(x=>[x.hash,x.offset_ms]));
       const result=await callRecognition({action:"match",fingerprints:fingerprints.map(x=>x.hash),offsets});
@@ -362,10 +380,10 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
 
   if(active==="Sound Detector") return <div className="feature-workspace">
     <div className="feature-hero"><div><span className="eyebrow">QSCANS FIRST-PARTY AUDIO ENGINE</span><h1>Sound Detector</h1><p>Identify nearby music and soundtracks through the microphone using QScans audio fingerprints and QScans' own reference catalogue.</p></div><Volume2 size={42}/></div>
-    <Panel title="Identify a song or soundtrack" description="Record nearby audio for 8 seconds. No manual audio uploads, ShazamKit, Apple Music or external recognition API is used.">
+    <Panel title="Identify a song or soundtrack" description="Record 8 seconds of nearby music. AudD identifies commercial recordings, with the QScans reference catalogue as a fallback.">
       <div className="feature-actions"><button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Volume2 size={16}/> {soundBusy?"Processing…":"Listen with microphone (8 seconds)"}</button></div>
       {soundProgress&&<p className="feature-message" role="status">{soundProgress}</p>}
-      {recognizedSong&&<div className="feature-preview sound-match-result"><div><small>QSCANS CATALOGUE MATCH</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b><p>Fingerprint matches: {recognizedSong.matched_fingerprints} · Match score: {Math.round((recognizedSong.confidence||0)*100)}%</p></div></div>}
+      {recognizedSong&&<div className="feature-preview sound-match-result"><div><small>{recognizedSong.provider==="AudD"?"IDENTIFIED BY AUDD":"QSCANS CATALOGUE MATCH"}</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b>{recognizedSong.album&&<p>Album: {recognizedSong.album}</p>}{recognizedSong.release_date&&<p>Release date: {recognizedSong.release_date}</p>}{recognizedSong.provider!=="AudD"&&<p>Fingerprint matches: {recognizedSong.matched_fingerprints} · Match score: {Math.round((recognizedSong.confidence||0)*100)}%</p>}{recognizedSong.song_link&&<a href={recognizedSong.song_link} target="_blank" rel="noreferrer">Open song details</a>}{recognizedSong.apple_music&&<a href={recognizedSong.apple_music} target="_blank" rel="noreferrer">Apple Music</a>}{recognizedSong.spotify&&<a href={recognizedSong.spotify} target="_blank" rel="noreferrer">Spotify</a>}</div></div>}
     </Panel>
     <Panel title="Environmental sound classification" description="Classify surrounding sounds with QScans' embedded YAMNet model (521 AudioSet event labels). No recognition API key is required.">
       <div className="feature-actions"><button className={secondary} disabled={environmentBusy||soundBusy} onClick={classifyEnvironment}><Volume2 size={16}/> {environmentBusy?"Analysing…":"Classify surrounding sounds (8 seconds)"}</button></div>
@@ -378,7 +396,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
       {ingestStatus&&<p className="feature-message" role="status">{ingestStatus}</p>}
       {catalogueTracks.length>0?<div className="feature-list">{catalogueTracks.map(track=><div className="feature-list-row" key={track.id}><div><b>{track.title}</b><p>{track.artist||"Unknown artist"} · {track.fingerprint_count} fingerprints</p></div></div>)}</div>:<p className="feature-message">The catalogue is empty until eligible reference audio is found and indexed. Automatic ingestion checks public-domain/CC0 sources; it does not provide a complete worldwide commercial catalogue.</p>}
     </Panel>}
-    <p className="feature-message">QScans generates its own spectral landmark fingerprints in the browser and performs matching against its private database. Recognition is limited to indexed recordings; the initial automatic source is public-domain/CC0 audio and cannot identify every commercial release. Environmental classification uses the separate embedded YAMNet model.</p>
+    <p className="feature-message">AudD provides commercial music recognition through a server-side API proxy; its token is stored only in Vercel. If AudD returns no match, QScans checks its own fingerprint catalogue. Environmental classification uses the separate embedded YAMNet model.</p>
   </div>;
 
   if(active==="Creative Studio"||active==="Vecta Studio") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">DESIGN WORKSPACE</span><h1>{active==="Vecta Studio"?"Vecta Vector Studio":"Creative Studio"}</h1><p>{active==="Vecta Studio"?"Create vector-style artwork using drawing tools and export it.":"Create a freehand design, sketch or visual note and export it as an image."}</p></div><PenTool size={42}/></div><Panel title="Design canvas" description="Choose a colour and draw with your mouse, pen or touchscreen."><div className="feature-actions"><label className="feature-field"><span>Stroke colour</span><input type="color" value={artColor} onChange={e=>setArtColor(e.target.value)}/></label><button className={secondary} onClick={()=>{const c=artCanvasRef.current;c?.getContext("2d").clearRect(0,0,c.width,c.height);}}>Clear canvas</button><button className={btn} onClick={()=>{const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");if(!quota.allowed){setMessage(freeLimitMessage());return;}const c=artCanvasRef.current;const a=document.createElement("a");a.download="qscans-design.png";a.href=c.toDataURL("image/png");a.click();}}><Download size={15}/> Export PNG</button></div><canvas ref={artCanvasRef} width={1000} height={600} className="feature-art-canvas" onPointerDown={e=>{const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.beginPath();ctx.moveTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.strokeStyle=artColor;ctx.lineWidth=5;ctx.lineCap="round";artDrawing.current=true;c.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!artDrawing.current)return;const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.stroke();}} onPointerUp={()=>{artDrawing.current=false;}} onPointerCancel={()=>{artDrawing.current=false;}}/></Panel><p className="feature-message">This is a starter drawing canvas, not yet a professional vector editor with layers, bezier paths, typography, CMYK prepress or CorelDRAW compatibility.</p></div>;
