@@ -3,7 +3,7 @@ import { Search, Globe2, RefreshCw, ShieldCheck, ShoppingCart, AlertCircle, Chec
 
 export default function CloudflareDomains({ supabase, user }) {
   const [domain, setDomain] = useState("");
-  const [result, setResult] = useState(null);
+  const [results, setResults] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -27,8 +27,8 @@ export default function CloudflareDomains({ supabase, user }) {
   }, [owner, request]);
   useEffect(() => { load(); }, [load]);
   const check = async (e) => {
-    e?.preventDefault(); setBusy("check"); setError(""); setMessage(""); setResult(null);
-    try { const data = await request({ action: "check", domain }); setResult(data.domains?.[0] || null); }
+    e?.preventDefault(); setBusy("check"); setError(""); setMessage(""); setResults([]);
+    try { const data = await request({ action: "check", domain }); setResults(data.domains || []); }
     catch (e) { setError(e.message); } finally { setBusy(""); }
   };
   const showRegistrationStatus = (name, data) => {
@@ -54,7 +54,7 @@ export default function CloudflareDomains({ supabase, user }) {
       setStatusDomain(name);
     }
   };
-  const register = async () => {
+  const [registerTarget, setRegisterTarget] = useState(null);\n  const register = async () => {
     if (!result?.registrable || !confirmBilling) return;
     const name = result.name;
     setBusy("register"); setError(""); setMessage(""); setStatusDomain("");
@@ -82,9 +82,9 @@ export default function CloudflareDomains({ supabase, user }) {
     <div className="feature-info-grid"><div><b>Direct registrar connection</b><p>Live availability and registration through Cloudflare Registrar API.</p></div><div><b>Company portfolio</b><p>Domains are registered to the connected company Cloudflare account.</p></div><div><b>Renewal controls</b><p>Enable or disable Cloudflare automatic renewal for each registered domain.</p></div></div>
     <div className="panel" style={{padding:24,marginTop:20}}>
       <div className="panel-heading"><div><h2>Find your domain</h2><p>Check the registry status and Cloudflare's current registration price.</p></div><span className="live-tag"><i/> LIVE REGISTRY CHECK</span></div>
-      <form onSubmit={check} style={{display:"flex",gap:10,flexWrap:"wrap"}}><input aria-label="Domain name" value={domain} onChange={e=>setDomain(e.target.value)} placeholder="yourbrand.com" style={{flex:"1 1 260px",minWidth:0}}/><button className="primary-btn" disabled={busy!==""||!domain.trim()}><Search size={16}/> {busy==="check"?"Checking…":"Check availability"}</button></form>
-      {result&&<div className="history-row" style={{marginTop:18,alignItems:"center"}}><div className="history-row-main"><b>{result.name}</b><span>{result.registrable?"Available to register through the API":"Not available through the API"}</span><small>{result.pricing?("Registration: "+result.pricing.currency+" "+result.pricing.registration_cost+" · Renewal: "+result.pricing.currency+" "+result.pricing.renewal_cost):result.reason||"No price returned"}</small></div><span className={"history-status "+(result.registrable?"active":"neutral")}>{result.registrable?"Available":"Unavailable"}</span></div>}
-      {result?.registrable&&<div style={{marginTop:18,padding:16,border:"1px solid #dbe3ef",borderRadius:12}}><label style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:13}}><input type="checkbox" checked={confirmBilling} onChange={e=>setConfirmBilling(e.target.checked)}/><span>I understand this domain will be registered into the company Cloudflare account and Cloudflare will charge the account's default payment method. This is not a customer checkout.</span></label><button className="primary-btn" style={{marginTop:14}} disabled={!confirmBilling||busy!==""} onClick={register}><ShoppingCart size={16}/> {busy==="register"?"Submitting…":"Register domain"}</button></div>}
+      <form onSubmit={check} style={{display:"flex",gap:10,flexWrap:"wrap"}}><input aria-label="Domain name" value={domain} onChange={e=>setDomain(e.target.value)} placeholder="Enter a name or domain, e.g. qscans or qscans.com" style={{flex:"1 1 260px",minWidth:0}}/><button className="primary-btn" disabled={busy!==""||!domain.trim()}><Search size={16}/> {busy==="check"?"Checking…":"Check availability"}</button></form>
+      {!!results.length&&<div style={{marginTop:18}}><div className="panel-heading"><div><h3>Domain extensions</h3><p>Cloudflare availability and pricing for each extension.</p></div><span>{results.length} options checked</span></div>{results.map(item=><div className="history-row" key={item.name} style={{alignItems:"center"}}><div className="history-row-main"><b>{item.name}</b><span>{item.registrable?"Available to register through Cloudflare":"Not available through Cloudflare"}</span><small>{item.pricing?("Registration: "+item.pricing.currency+" "+item.pricing.registration_cost+" · Renewal: "+item.pricing.currency+" "+item.pricing.renewal_cost):item.reason||"Price not returned"}</small></div><span className={"history-status "+(item.registrable?"active":"neutral")}>{item.registrable?"Available":"Unavailable"}</span>{item.registrable&&<button className="secondary-btn" disabled={busy!==""} onClick={()=>{setRegisterTarget(item);setConfirmBilling(false);}}>Select</button>}</div>)}</div>}
+      {registerTarget&&<div style={{marginTop:18,padding:16,border:"1px solid #dbe3ef",borderRadius:12}}><b>Register {registerTarget.name}</b><p>{registerTarget.pricing?("Registration: "+registerTarget.pricing.currency+" "+registerTarget.pricing.registration_cost+" · Renewal: "+registerTarget.pricing.currency+" "+registerTarget.pricing.renewal_cost):"Cloudflare did not return pricing."}</p><label style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:13}}><input type="checkbox" checked={confirmBilling} onChange={e=>setConfirmBilling(e.target.checked)}/><span>I understand this domain will be registered into the company Cloudflare account and Cloudflare will charge the account's default payment method. This is not a customer checkout.</span></label><button className="primary-btn" style={{marginTop:14}} disabled={!confirmBilling||busy!==""} onClick={register}><ShoppingCart size={16}/> {busy==="register"?"Submitting…":"Register domain"}</button></div>}
     </div>
     {error&&<div className="history-error" role="alert"><AlertCircle size={16}/> {error}</div>}
     {message&&<div className="history-status active" style={{display:"flex",padding:12,marginTop:14,alignItems:"flex-start",gap:10}}><CheckCircle2 size={16}/> <span>{message}{statusDomain&&<button className="secondary-btn" style={{display:"block",marginTop:10}} disabled={busy!==""} onClick={checkStatus}><RefreshCw size={14}/> {busy==="status"?"Checking…":"Check registration status"}</button>}</span></div>}
