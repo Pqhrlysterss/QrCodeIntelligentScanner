@@ -9,13 +9,14 @@ export default function CloudflareDomains({ supabase, user }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [confirmBilling, setConfirmBilling] = useState(false);
+  const [statusDomain, setStatusDomain] = useState("");
   const owner = String(user?.email || "").trim().toLowerCase() === "pqhrlysterss766@gmail.com";
   const request = useCallback(async (payload) => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.access_token) throw new Error("Please sign in again to manage domains.");
     const response = await fetch("/api/adsterra?service=domains", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify(payload) });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Cloudflare Registrar request failed.");
+    if (!response.ok) throw new Error((data.error || "Cloudflare Registrar request failed.") + (data.error_code ? " (Cloudflare code " + data.error_code + ")" : ""));
     return data;
   }, [supabase]);
   const load = useCallback(async () => {
@@ -30,10 +31,44 @@ export default function CloudflareDomains({ supabase, user }) {
     try { const data = await request({ action: "check", domain }); setResult(data.domains?.[0] || null); }
     catch (e) { setError(e.message); } finally { setBusy(""); }
   };
+  const showRegistrationStatus = (name, data) => {
+    const state = String(data.state || "unknown").toLowerCase();
+    const registration = data.registration || data.workflow?.context?.registration || {};
+    const action = data.action || data.workflow?.context?.action;
+    const confirmation = data.confirmation_sent_to || data.workflow?.context?.confirmation_sent_to;
+    if (state === "succeeded") {
+      const details = [registration.status ? "Status: " + registration.status : "Status: registered", registration.created_at ? "Created: " + new Date(registration.created_at).toLocaleString() : "", registration.expires_at ? "Expires: " + new Date(registration.expires_at).toLocaleDateString() : "", registration.auto_renew !== undefined ? "Auto-renew: " + (registration.auto_renew ? "On" : "Off") : ""].filter(Boolean).join(" · ");
+      setMessage("Registration completed for " + name + ". " + details);
+      setStatusDomain("");
+    } else if (state === "action_required") {
+      setMessage("Cloudflare requires an action before " + name + " can be registered." + (action ? " Required action: " + (typeof action === "string" ? action : JSON.stringify(action)) + "." : "") + (confirmation ? " Confirmation sent to: " + confirmation + "." : ""));
+      setStatusDomain(name);
+    } else if (state === "blocked") {
+      setMessage("Registration for " + name + " is blocked while Cloudflare waits for an external registry or registrar. No completed registration is confirmed. Check status again later.");
+      setStatusDomain(name);
+    } else if (state === "in_progress") {
+      setMessage("Registration for " + name + " is still processing. It is not yet confirmed as registered.");
+      setStatusDomain(name);
+    } else {
+      setMessage("Cloudflare returned registration state: " + state + " for " + name + ". The domain is not marked as registered until Cloudflare reports succeeded.");
+      setStatusDomain(name);
+    }
+  };
   const register = async () => {
     if (!result?.registrable || !confirmBilling) return;
-    setBusy("register"); setError(""); setMessage("");
-    try { const data = await request({ action: "register", domain: result.name, confirmCompanyBilling: true }); const registration = data.registration || {}; const status = registration.status ? " Current status: " + registration.status + "." : " Cloudflare accepted the request; verify its status in the portfolio."; setMessage("Cloudflare accepted the registration request for " + result.name + "." + status); setResult(null); setDomain(""); setConfirmBilling(false); await load(); }
+    const name = result.name;
+    setBusy("register"); setError(""); setMessage(""); setStatusDomain("");
+    try {
+      const data = await request({ action: "register", domain: name, confirmCompanyBilling: true });
+      showRegistrationStatus(name, data);
+      setResult(null); setDomain(""); setConfirmBilling(false);
+      await load();
+    } catch (e) { setError(e.message); } finally { setBusy(""); }
+  };
+  const checkStatus = async () => {
+    if (!statusDomain) return;
+    setBusy("status"); setError("");
+    try { const data = await request({ action: "status", domain: statusDomain }); showRegistrationStatus(statusDomain, data); await load(); }
     catch (e) { setError(e.message); } finally { setBusy(""); }
   };
   const renew = async (item, enabled) => {
@@ -52,7 +87,7 @@ export default function CloudflareDomains({ supabase, user }) {
       {result?.registrable&&<div style={{marginTop:18,padding:16,border:"1px solid #dbe3ef",borderRadius:12}}><label style={{display:"flex",gap:10,alignItems:"flex-start",fontSize:13}}><input type="checkbox" checked={confirmBilling} onChange={e=>setConfirmBilling(e.target.checked)}/><span>I understand this domain will be registered into the company Cloudflare account and Cloudflare will charge the account's default payment method. This is not a customer checkout.</span></label><button className="primary-btn" style={{marginTop:14}} disabled={!confirmBilling||busy!==""} onClick={register}><ShoppingCart size={16}/> {busy==="register"?"Submitting…":"Register domain"}</button></div>}
     </div>
     {error&&<div className="history-error" role="alert"><AlertCircle size={16}/> {error}</div>}
-    {message&&<div className="history-status active" style={{display:"inline-flex",padding:12,marginTop:14}}><CheckCircle2 size={16}/> {message}</div>}
+    {message&&<div className="history-status active" style={{display:"flex",padding:12,marginTop:14,alignItems:"flex-start",gap:10}}><CheckCircle2 size={16}/> <span>{message}{statusDomain&&<button className="secondary-btn" style={{display:"block",marginTop:10}} disabled={busy!==""} onClick={checkStatus}><RefreshCw size={14}/> {busy==="status"?"Checking…":"Check registration status"}</button>}</span></div>}
     <div className="panel" style={{padding:24,marginTop:20}}><div className="panel-heading"><div><h2>Company domain portfolio</h2><p>Domains currently registered in the connected Cloudflare account.</p></div><button className="secondary-btn" disabled={busy!==""} onClick={load}><RefreshCw size={15}/> Refresh</button></div>
       {busy==="list"&&<p>Loading registered domains…</p>}
       {!registrations.length&&busy!=="list"&&<div className="history-empty">No domains are currently registered in this Cloudflare account.</div>}
