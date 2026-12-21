@@ -29,7 +29,7 @@ async function cloudflareDomainService(req,res){
       return send(res,200,{success:true,domains:data.result?.domains||[]});
     }
     if(action==="list"){
-      const data=await cf(base+"/registrations?per_page=100");
+      const data=await cf(base+"/registrations?per_page=50");
       return send(res,200,{success:true,registrations:data.result||[]});
     }
     if(action==="register"){
