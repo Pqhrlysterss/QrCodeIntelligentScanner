@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { tag as yamnetTag } from "@audio/neural-tag";
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
 import VirtualOfficePortal from "./VirtualOfficePortal.jsx";
@@ -80,134 +79,11 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     }catch(error){setMediaStatus(error?.message||"Download failed. The host may block browser access (CORS) or require an approved provider integration.");}
     finally{setMediaBusy(false);}
   };
-  const [micActive,setMicActive]=useState(false);
-  const [audioLevel,setAudioLevel]=useState(0);
-  const [soundBands,setSoundBands]=useState({low:0,mid:0,high:0});
-  const [dominantFrequency,setDominantFrequency]=useState(0);
-  const [soundEvent,setSoundEvent]=useState("Start analysis to measure sound.");
-  const [recording,setRecording]=useState(false);
-  const [recordedAudioUrl,setRecordedAudioUrl]=useState("");
-  const audioContextRef=useRef(null);
-  const mediaRecorderRef=useRef(null);
-  const audioChunksRef=useRef([]);
-  const canvasRef=useRef(null);
-  const artCanvasRef=useRef(null);
-  const artDrawing=useRef(false);
-  const [artColor,setArtColor]=useState("#263b70");
-  const audioRef=useRef(null);
-  const audioFrame=useRef(null);
-
-  useEffect(()=>{setMessage("");setGenerated("");setFile(null);},[active]);
-  useEffect(()=>{let alive=true;setCmsPage(null);if(!supabase)return()=>{alive=false;};const slug=active.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");supabase.from("qscans_site_content").select("title,eyebrow,intro,sections").eq("page_slug",slug).eq("published",true).maybeSingle().then(({data,error})=>{if(alive&&!error&&data)setCmsPage(data);});return()=>{alive=false;};},[active,supabase]);
-  useEffect(()=>{return()=>{if(audioFrame.current)cancelAnimationFrame(audioFrame.current);if(audioRef.current){audioRef.current.getTracks().forEach(t=>t.stop());}};},[]);
-
-  const generate=async()=>{
-    setMessage("");
-    try {
-      if(!payload.trim()) throw new Error("Enter text or a link first.");
-      if(codeType==="qr") { setGenerated(await QRCode.toDataURL(payload,{width:640,margin:2,errorCorrectionLevel:"H"})); setReferenceNumber(""); }
-      else { const canvas=document.createElement("canvas");JsBarcode(canvas,payload,{format:barcodeFormat,width:3,height:120,displayValue:false,margin:12});setGenerated(canvas.toDataURL("image/png"));setReferenceNumber(String(Date.now()).slice(-10)+String(Math.floor(Math.random()*1000)).padStart(3,"0")); }
-      setMessage("Your code is ready to download.");
-    } catch(e){setMessage(e.message||"Could not generate this code. Check the content and barcode format.");}
-  };
-  const downloadGenerated=()=>{if(!generated)return;const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");if(!quota.allowed){setMessage(freeLimitMessage());return;}const a=document.createElement("a");a.href=generated;a.download=codeType==="qr"?"qscans-qr.png":"qscans-barcode.png";a.click();};
-  const loadHistory=async()=>{
-    if(!supabase||!user){setMessage("Sign in to view saved scan history.");return;}
-    const {data,error}=await supabase.from("qscans_scan_events").select("id,event_type,source,metadata,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
-    if(error)setMessage("History could not be loaded: "+error.message);else setHistory(data||[]);
-  };
-  useEffect(()=>{if(active==="Scan History")loadHistory();},[active,user?.id]);
-
-  const importCsv=async e=>{const f=e.target.files?.[0];if(!f)return;const text=await f.text();setRows(text.split(/\r?\n/).filter(Boolean).map(line=>line.split(",")));};
-  const exportCsv=()=>downloadBlob(new Blob([rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n")],{type:"text/csv"}),"qscans-sheet.csv");
-  const updateCell=(r,c,v)=>setRows(prev=>prev.map((row,ri)=>ri===r?row.map((cell,ci)=>ci===c?v:cell):row));
-  const startSound=async()=>{
-    try{
-      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-      audioRef.current=stream;
-      const ctx=new (window.AudioContext||window.webkitAudioContext)();audioContextRef.current=ctx;
-      const analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.82;
-      ctx.createMediaStreamSource(stream).connect(analyser);
-      const data=new Uint8Array(analyser.frequencyBinCount),timeData=new Uint8Array(analyser.fftSize);setMicActive(true);
-      const tick=()=>{analyser.getByteFrequencyData(data);analyser.getByteTimeDomainData(timeData);
-        const avg=(lo,hi)=>Math.round(data.slice(lo,hi).reduce((x,y)=>x+y,0)/Math.max(1,hi-lo)/255*100);
-        setSoundBands({low:avg(1,12),mid:avg(12,90),high:avg(90,data.length)});
-        let peak=0;for(let i=1;i<data.length;i++)if(data[i]>data[peak])peak=i;
-        setDominantFrequency(Math.round(peak*ctx.sampleRate/analyser.fftSize));
-        const rms=Math.sqrt(timeData.reduce((sum,v)=>sum+Math.pow((v-128)/128,2),0)/timeData.length);
-        const level=Math.min(100,Math.round(rms*180));setAudioLevel(level);
-        setSoundEvent(level>72?"Loud sound detected":level>32?"Moderate sound activity":"Quiet environment");
-        audioFrame.current=requestAnimationFrame(tick);
-      };tick();
-    }catch(e){setMessage("Microphone unavailable. Allow microphone access and try again.");setSoundEvent("Microphone permission is required.");}
-  };
-  const stopSound=()=>{if(audioFrame.current)cancelAnimationFrame(audioFrame.current);audioRef.current?.getTracks().forEach(t=>t.stop());audioRef.current=null;audioContextRef.current?.close().catch(()=>{});audioContextRef.current=null;setMicActive(false);setAudioLevel(0);setSoundBands({low:0,mid:0,high:0});};
-  const startRecording=()=>{if(!audioRef.current)return;try{const recorder=new MediaRecorder(audioRef.current);audioChunksRef.current=[];recorder.ondataavailable=e=>{if(e.data.size)audioChunksRef.current.push(e.data);};recorder.onstop=()=>{const blob=new Blob(audioChunksRef.current,{type:recorder.mimeType||"audio/webm"});setRecordedAudioUrl(URL.createObjectURL(blob));};recorder.start();mediaRecorderRef.current=recorder;setRecording(true);}catch(e){setSoundEvent("Audio recording is not supported by this browser.");}};
-  const stopRecording=()=>{if(mediaRecorderRef.current?.state==="recording")mediaRecorderRef.current.stop();setRecording(false);};
   const [recognizedSong,setRecognizedSong]=useState(null);
-  const [environmentTags,setEnvironmentTags]=useState([]);
-  const [environmentBusy,setEnvironmentBusy]=useState(false);
-  const [environmentStatus,setEnvironmentStatus]=useState("");
   const [soundBusy,setSoundBusy]=useState(false);
-  const [catalogueTracks,setCatalogueTracks]=useState([]);
   const [soundProgress,setSoundProgress]=useState("");
-  const audioRecognitionUrl=(import.meta.env.VITE_SUPABASE_URL||"").replace(/\/$/,"")+"/functions/v1/qscans-audio-recognition";
-  const createQScansFingerprints=async(blob)=>{
-    const Ctx=window.AudioContext||window.webkitAudioContext;
-    if(!Ctx)throw new Error("Web Audio is not supported in this browser.");
-    const ctx=new Ctx();
-    try{
-      const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());
-      const channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i));
-      const source=new Float32Array(decoded.length);
-      for(const channel of channels)for(let i=0;i<source.length;i++)source[i]+=channel[i]/channels.length;
-      const rate=decoded.sampleRate,frame=512,hop=256,total=Math.floor((source.length-frame)/hop);
-      const peaks=[],re=new Float64Array(frame),im=new Float64Array(frame);
-      const reverseBits=(value,bits)=>{let out=0;for(let i=0;i<bits;i++){out=(out<<1)|(value&1);value>>=1;}return out;};
-      const bits=Math.log2(frame),hann=Float64Array.from({length:frame},(_,i)=>0.5-0.5*Math.cos(2*Math.PI*i/(frame-1)));
-      for(let n=0;n<total;n++){
-        const start=n*hop;let mean=0;
-        for(let i=0;i<frame;i++)mean+=source[start+i];
-        mean/=frame;
-        re.fill(0);im.fill(0);
-        for(let i=0;i<frame;i++){const j=reverseBits(i,bits);re[j]=(source[start+i]-mean)*hann[i];}
-        for(let size=2;size<=frame;size*=2){
-          const half=size/2,angleStep=-2*Math.PI/size;
-          for(let base=0;base<frame;base+=size)for(let j=0;j<half;j++){
-            const angle=angleStep*j,wr=Math.cos(angle),wi=Math.sin(angle),even=base+j,odd=even+half;
-            const tr=wr*re[odd]-wi*im[odd],ti=wr*im[odd]+wi*re[odd];
-            re[odd]=re[even]-tr;im[odd]=im[even]-ti;re[even]+=tr;im[even]+=ti;
-          }
-        }
-        const bins=[];
-        for(let k=8;k<240;k++)bins.push({k,power:re[k]*re[k]+im[k]*im[k]});
-        bins.sort((x,y)=>y.power-x.power);
-        peaks.push(bins.slice(0,5).map(x=>x.k));
-      }
-      const found=new Map();
-      for(let t=0;t<peaks.length-2;t+=2){
-        const first=peaks[t],second=peaks[t+2];
-        for(const f1 of first)for(const f2 of second){
-          const hash=f1+"-"+f2+"-2";
-          if(!found.has(hash))found.set(hash,Math.round((t*hop/rate)*1000));
-        }
-      }
-      const fingerprints=[...found].slice(0,1200).map(([hash,offset_ms])=>({hash,offset_ms}));
-      if(fingerprints.length<8)throw new Error("Audio sample is too short or too quiet to fingerprint.");
-      return {fingerprints,duration_seconds:decoded.duration};
-    }finally{await ctx.close();}
-  };
-  const callRecognition=async(body)=>{
-    if(!supabase)throw new Error("QScans database connection is unavailable.");
-    const {data:{session}}=await supabase.auth.getSession();
-    if(!session?.access_token)throw new Error("Sign in to use QScans Sound Detector.");
-    const response=await fetch(audioRecognitionUrl,{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",apikey:import.meta.env.VITE_SUPABASE_ANON_KEY||""},body:JSON.stringify(body)});
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(result.error||"QScans recognition request failed.");
-    return result;
-  };
   const recognizeWithAudD=async(blob)=>{
-    if(!supabase)throw new Error("QScans sign-in is required.");
+    if(!supabase)throw new Error("Sign in to use AudD song recognition.");
     const {data:{session}}=await supabase.auth.getSession();
     if(!session?.access_token)throw new Error("Sign in to use AudD song recognition.");
     const form=new FormData();
@@ -217,107 +93,30 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
     if(!response.ok)throw new Error(data.error||"AudD recognition request failed.");
     return data;
   };
-  const processSoundBlob=async(blob)=>{
-    setSoundBusy(true);setRecognizedSong(null);setSoundProgress("Identifying the recording with AudD…");setMessage("");
-    try{
-      const audd=await recognizeWithAudD(blob);
-      if(audd.match){
-        setRecognizedSong({...audd.match,provider:"AudD"});
-        setSoundProgress("Song identified by AudD.");
-        return;
-      }
-      setSoundProgress("AudD found no match. Checking the QScans reference catalogue…");
-      const {fingerprints}=await createQScansFingerprints(blob);
-      const offsets=Object.fromEntries(fingerprints.map(x=>[x.hash,x.offset_ms]));
-      const result=await callRecognition({action:"match",fingerprints:fingerprints.map(x=>x.hash),offsets});
-      if(result.match){setRecognizedSong(result.match);setSoundProgress("Match found in QScans catalogue.");}
-      else setSoundProgress(result.reason||"No catalogue match was found.");
-    }catch(error){setSoundProgress(error.message||"Audio recognition failed.");}
-    finally{setSoundBusy(false);}
-  };
-  const [ingestStatus,setIngestStatus]=useState("");
-  const [ingestBusy,setIngestBusy]=useState(false);
-  const autoIngestPublicCatalogue=async()=>{
-    if(ingestBusy)return;
-    setIngestBusy(true);setIngestStatus("Searching public-domain audio references…");
-    try{
-      const searchUrl="https://archive.org/advancedsearch.php?q="+encodeURIComponent('mediatype:audio AND licenseurl:"https://creativecommons.org/publicdomain/zero/1.0/"')+"&fl[]=identifier&fl[]=title&fl[]=creator&rows=12&page=1&output=json";
-      const searchResponse=await fetch(searchUrl);
-      if(!searchResponse.ok)throw new Error("The public reference catalogue search is temporarily unavailable.");
-      const searchData=await searchResponse.json();
-      const docs=searchData?.response?.docs||[];
-      let indexed=0,skipped=0;
-      for(const doc of docs){
-        if(indexed>=2)break;
-        const metadataResponse=await fetch("https://archive.org/metadata/"+encodeURIComponent(doc.identifier));
-        if(!metadataResponse.ok){skipped++;continue;}
-        const metadata=await metadataResponse.json();
-        const license=String(metadata?.metadata?.licenseurl||"").toLowerCase();
-        const rights=String(metadata?.metadata?.rights||"").toLowerCase();
-        const clear=license.includes("creativecommons.org/publicdomain/zero/1.0")||license.includes("creativecommons.org/publicdomain/mark/1.0")||rights.includes("public domain");
-        if(!clear||metadata?.metadata?.mediatype!=="audio"){skipped++;continue;}
-        const files=(metadata.files||[]).filter(f=>/^(mp3|wav|flac|ogg)$/i.test(f.format||"")&&!f.source?.includes("metadata")&&!f.name?.includes("__")&&Number(f.size||0)>100000&&Number(f.size||0)<30000000);
-        const file=files.find(f=>/original|full|complete/i.test(f.name||""))||files[0];
-        if(!file){skipped++;continue;}
-        const title=String(metadata.metadata.title||doc.title||doc.identifier).slice(0,180);
-        const artist=String(metadata.metadata.creator||doc.creator||"Public-domain recording").slice(0,180);
-        if(catalogueTracks.some(t=>t.title?.toLowerCase()===title.toLowerCase())){skipped++;continue;}
-        setIngestStatus("Fingerprinting public-domain reference: "+title);
-        const audioUrl="https://archive.org/download/"+encodeURIComponent(doc.identifier)+"/"+file.name.split("/").map(encodeURIComponent).join("/");
-        const audioResponse=await fetch(audioUrl);
-        if(!audioResponse.ok){skipped++;continue;}
-        const blob=await audioResponse.blob();
-        if(!blob.size||blob.size>30000000){skipped++;continue;}
-        const {fingerprints,duration_seconds}=await createQScansFingerprints(blob);
-        await callRecognition({action:"index",title,artist,source_name:"Internet Archive · CC0/public domain · "+doc.identifier,duration_seconds,fingerprints});
-        indexed++;
-      }
-      await loadSoundCatalogue();
-      setIngestStatus(indexed?("Automatically indexed "+indexed+" rights-cleared public-domain reference recording(s). "+skipped+" candidates skipped."):("No new eligible recordings were indexed. "+skipped+" candidates skipped; source CORS or available public-domain files may limit ingestion."));
-    }catch(error){setIngestStatus(error?.message||"Automatic public catalogue ingestion failed.");}
-    finally{setIngestBusy(false);}
-  };
-  const loadSoundCatalogue=async()=>{
-    try{const result=await callRecognition({action:"catalogue"});setCatalogueTracks(result.tracks||[]);}catch(error){setSoundProgress(error.message);}
-  };
-  const classifyEnvironment=async()=>{
-    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setEnvironmentStatus("Microphone recording is not supported in this browser.");return;}
-    setEnvironmentBusy(true);setEnvironmentTags([]);setEnvironmentStatus("Listening for 8 seconds. Loading the on-device YAMNet sound model if needed…");
-    let stream,ctx;
-    try{
-      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-      const recorder=new MediaRecorder(stream);const chunks=[];
-      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      const stopped=new Promise(resolve=>{recorder.onstop=resolve;});
-      recorder.start();await new Promise(resolve=>setTimeout(resolve,8000));recorder.stop();await stopped;
-      ctx=new (window.AudioContext||window.webkitAudioContext)();
-      const decoded=await ctx.decodeAudioData(await new Blob(chunks,{type:recorder.mimeType||"audio/webm"}).arrayBuffer());
-      const mono=new Float32Array(decoded.length);
-      for(let c=0;c<decoded.numberOfChannels;c++){const channel=decoded.getChannelData(c);for(let i=0;i<mono.length;i++)mono[i]+=channel[i]/decoded.numberOfChannels;}
-      const tags=await yamnetTag(mono,decoded.sampleRate,{top:8});
-      setEnvironmentTags(tags||[]);
-      setEnvironmentStatus(tags?.length?"Environmental sound analysis complete. The model runs locally in your browser after its first download.":"No clear sound event was identified.");
-    }catch(error){setEnvironmentStatus(error?.message||"Environmental sound analysis failed.");}
-    finally{await ctx?.close().catch(()=>{});stream?.getTracks().forEach(t=>t.stop());setEnvironmentBusy(false);}
-  };
   const analyseMicrophone=async()=>{
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setSoundProgress("Microphone recording is not supported in this browser.");return;}
-    setSoundBusy(true);setSoundProgress("Listening for 8 seconds. Play the song or video soundtrack near your microphone.");
+    setSoundBusy(true);setRecognizedSong(null);setSoundProgress("Listening for 8 seconds. Play the music near your microphone.");
     let stream;
     try{
       stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
       const recorder=new MediaRecorder(stream);const chunks=[];
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       const stopped=new Promise(resolve=>{recorder.onstop=resolve;});
-      recorder.start();await new Promise(resolve=>setTimeout(resolve,8000));recorder.stop();await stopped;
-      await processSoundBlob(new Blob(chunks,{type:recorder.mimeType||"audio/webm"}));
-    }catch(error){setSoundProgress(error.message||"Microphone access failed.");setSoundBusy(false);}
-    finally{stream?.getTracks().forEach(track=>track.stop());}
+      recorder.start();
+      await new Promise(resolve=>setTimeout(resolve,8000));
+      recorder.stop();await stopped;
+      const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
+      if(!blob.size)throw new Error("No audio was captured. Check microphone permissions and try again.");
+      setSoundProgress("Sending audio to AudD for music identification…");
+      const result=await recognizeWithAudD(blob);
+      if(result.match){setRecognizedSong(result.match);setSoundProgress("Song identified by AudD.");}
+      else setSoundProgress(result.reason||"AudD did not identify a song. Try a clearer recording with the music playing louder.");
+    }catch(error){setSoundProgress(error.message||"AudD music recognition failed.");}
+    finally{stream?.getTracks().forEach(track=>track.stop());setSoundBusy(false);}
   };
   const uploadPhoto=e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f);setPhotoUrl(url);};
   const drawPassport=()=>{const c=canvasRef.current;if(!c||!photoUrl)return;const img=new window.Image();img.onload=()=>{c.width=413;c.height=531;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);const scale=Math.max(c.width/img.width,c.height/img.height);const w=img.width*scale,h=img.height*scale;x.drawImage(img,(c.width-w)/2,(c.height-h)/2,w,h);};img.src=photoUrl;};
   useEffect(()=>{drawPassport();},[photoUrl]);
-  useEffect(()=>{if(active==="Sound Detector"&&user?.email?.toLowerCase()==="pqhrlysterss766@gmail.com"){loadSoundCatalogue();autoIngestPublicCatalogue();}},[active,user?.email]);
 
   if(active==="Domains & Email") return <DomainStore supabase={supabase} user={user}/>;
   if(active==="Communications") return <QScansCommunications supabase={supabase} user={user}/>;
@@ -379,24 +178,13 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   if(active==="Passport Photo Creator") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">IDENTITY PHOTO TOOL</span><h1>Passport Photo Creator</h1><p>Upload a portrait and prepare a standard 413 × 531 pixel photo.</p></div><Image size={42}/></div><Panel title="Prepare passport photo"><label className="feature-upload"><Upload/><b>Upload portrait photo</b><span>Choose a JPG or PNG image</span><input type="file" accept="image/*" onChange={uploadPhoto}/></label>{photoUrl&&<div className="feature-preview"><canvas ref={canvasRef}/><button className={btn} onClick={()=>{const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");if(!quota.allowed){setMessage(freeLimitMessage());return;}const a=document.createElement("a");a.download="qscans-passport-photo.png";a.href=canvasRef.current.toDataURL("image/png");a.click();}}><Download size={15}/> Download photo</button></div>}</Panel><p className="feature-message">This tool does not certify compliance with any passport authority's biometric or photo rules. Check the destination authority's requirements.</p></div>;
 
   if(active==="Sound Detector") return <div className="feature-workspace">
-    <div className="feature-hero"><div><span className="eyebrow">QSCANS FIRST-PARTY AUDIO ENGINE</span><h1>Sound Detector</h1><p>Identify nearby music and soundtracks through the microphone using QScans audio fingerprints and QScans' own reference catalogue.</p></div><Volume2 size={42}/></div>
-    <Panel title="Identify a song or soundtrack" description="Record 8 seconds of nearby music. AudD identifies commercial recordings, with the QScans reference catalogue as a fallback.">
-      <div className="feature-actions"><button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Volume2 size={16}/> {soundBusy?"Processing…":"Listen with microphone (8 seconds)"}</button></div>
+    <div className="feature-hero"><div><span className="eyebrow">AUDD MUSIC RECOGNITION</span><h1>Sound Detector</h1><p>Identify songs playing nearby with AudD's music-recognition service. Record a short sample through your microphone and receive the song title, artist and available listening links.</p></div><Volume2 size={42}/></div>
+    <Panel title="Identify music" description="Allow microphone access, then play the song clearly near your device for an eight-second sample.">
+      <div className="feature-actions"><button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Volume2 size={16}/> {soundBusy?"Listening and identifying…":"Identify song (8-second recording)"}</button></div>
       {soundProgress&&<p className="feature-message" role="status">{soundProgress}</p>}
-      {recognizedSong&&<div className="feature-preview sound-match-result"><div><small>{recognizedSong.provider==="AudD"?"IDENTIFIED BY AUDD":"QSCANS CATALOGUE MATCH"}</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b>{recognizedSong.album&&<p>Album: {recognizedSong.album}</p>}{recognizedSong.release_date&&<p>Release date: {recognizedSong.release_date}</p>}{recognizedSong.provider!=="AudD"&&<p>Fingerprint matches: {recognizedSong.matched_fingerprints} · Match score: {Math.round((recognizedSong.confidence||0)*100)}%</p>}{recognizedSong.song_link&&<a href={recognizedSong.song_link} target="_blank" rel="noreferrer">Open song details</a>}{recognizedSong.apple_music&&<a href={recognizedSong.apple_music} target="_blank" rel="noreferrer">Apple Music</a>}{recognizedSong.spotify&&<a href={recognizedSong.spotify} target="_blank" rel="noreferrer">Spotify</a>}</div></div>}
+      {recognizedSong&&<div className="feature-preview sound-match-result"><div><small>IDENTIFIED BY AUDD</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b>{recognizedSong.album&&<p>Album: {recognizedSong.album}</p>}{recognizedSong.release_date&&<p>Release date: {recognizedSong.release_date}</p>}{recognizedSong.song_link&&<p><a href={recognizedSong.song_link} target="_blank" rel="noreferrer">Song details</a></p>}{recognizedSong.apple_music&&<p><a href={recognizedSong.apple_music} target="_blank" rel="noreferrer">Open in Apple Music</a></p>}{recognizedSong.spotify&&<p><a href={recognizedSong.spotify} target="_blank" rel="noreferrer">Open in Spotify</a></p>}</div></div>}
     </Panel>
-    <Panel title="Environmental sound classification" description="Classify surrounding sounds with QScans' embedded YAMNet model (521 AudioSet event labels). No recognition API key is required.">
-      <div className="feature-actions"><button className={secondary} disabled={environmentBusy||soundBusy} onClick={classifyEnvironment}><Volume2 size={16}/> {environmentBusy?"Analysing…":"Classify surrounding sounds (8 seconds)"}</button></div>
-      {environmentStatus&&<p className="feature-message" role="status">{environmentStatus}</p>}
-      {environmentTags.length>0&&<div className="feature-list">{environmentTags.map(tag=><div className="feature-list-row" key={tag.index}><div><b>{tag.name}</b><p>Model score: {Math.round(tag.score*100)} / 100</p></div></div>)}</div>}
-      <p className="feature-message">Scores rank the model's sound labels; they are not calibrated probabilities or guaranteed diagnoses. The model recognises only events represented in its 521-class training taxonomy.</p>
-    </Panel>
-    {user?.email?.toLowerCase()==="pqhrlysterss766@gmail.com"&&<Panel title="QScans reference catalogue" description="Private catalogue status. Manual uploads are disabled; only automatically ingested, rights-cleared reference recordings should be indexed.">
-      <div className="feature-actions"><button className={secondary} onClick={loadSoundCatalogue}>Refresh catalogue</button><button className={btn} disabled={ingestBusy} onClick={autoIngestPublicCatalogue}>{ingestBusy?"Ingesting…":"Run automatic public catalogue ingestion"}</button><span>{catalogueTracks.length} indexed tracks</span></div>
-      {ingestStatus&&<p className="feature-message" role="status">{ingestStatus}</p>}
-      {catalogueTracks.length>0?<div className="feature-list">{catalogueTracks.map(track=><div className="feature-list-row" key={track.id}><div><b>{track.title}</b><p>{track.artist||"Unknown artist"} · {track.fingerprint_count} fingerprints</p></div></div>)}</div>:<p className="feature-message">The catalogue is empty until eligible reference audio is found and indexed. Automatic ingestion checks public-domain/CC0 sources; it does not provide a complete worldwide commercial catalogue.</p>}
-    </Panel>}
-    <p className="feature-message">AudD provides commercial music recognition through a server-side API proxy; its token is stored only in Vercel. If AudD returns no match, QScans checks its own fingerprint catalogue. Environmental classification uses the separate embedded YAMNet model.</p>
+    <p className="feature-message">This detector uses AudD for music/song identification. The previous QScans fingerprint catalogue and environmental sound-classification tools have been removed from this page. AudD requires an internet connection and may not identify speech, background noise or very short/unclear samples.</p>
   </div>;
 
   if(active==="Creative Studio"||active==="Vecta Studio") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">DESIGN WORKSPACE</span><h1>{active==="Vecta Studio"?"Vecta Vector Studio":"Creative Studio"}</h1><p>{active==="Vecta Studio"?"Create vector-style artwork using drawing tools and export it.":"Create a freehand design, sketch or visual note and export it as an image."}</p></div><PenTool size={42}/></div><Panel title="Design canvas" description="Choose a colour and draw with your mouse, pen or touchscreen."><div className="feature-actions"><label className="feature-field"><span>Stroke colour</span><input type="color" value={artColor} onChange={e=>setArtColor(e.target.value)}/></label><button className={secondary} onClick={()=>{const c=artCanvasRef.current;c?.getContext("2d").clearRect(0,0,c.width,c.height);}}>Clear canvas</button><button className={btn} onClick={()=>{const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");if(!quota.allowed){setMessage(freeLimitMessage());return;}const c=artCanvasRef.current;const a=document.createElement("a");a.download="qscans-design.png";a.href=c.toDataURL("image/png");a.click();}}><Download size={15}/> Export PNG</button></div><canvas ref={artCanvasRef} width={1000} height={600} className="feature-art-canvas" onPointerDown={e=>{const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.beginPath();ctx.moveTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.strokeStyle=artColor;ctx.lineWidth=5;ctx.lineCap="round";artDrawing.current=true;c.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!artDrawing.current)return;const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.stroke();}} onPointerUp={()=>{artDrawing.current=false;}} onPointerCancel={()=>{artDrawing.current=false;}}/></Panel><p className="feature-message">This is a starter drawing canvas, not yet a professional vector editor with layers, bezier paths, typography, CMYK prepress or CorelDRAW compatibility.</p></div>;
