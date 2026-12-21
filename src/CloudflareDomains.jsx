@@ -33,7 +33,7 @@ export default function CloudflareDomains({ supabase, user }) {
   const register = async () => {
     if (!result?.registrable || !confirmBilling) return;
     setBusy("register"); setError(""); setMessage("");
-    try { await request({ action: "register", domain: result.name, confirmCompanyBilling: true }); setMessage("Registration request submitted. Refresh the portfolio to confirm its final status."); setResult(null); setDomain(""); setConfirmBilling(false); await load(); }
+    try { const data = await request({ action: "register", domain: result.name, confirmCompanyBilling: true }); const registration = data.registration || {}; const status = registration.status ? " Current status: " + registration.status + "." : " Cloudflare accepted the request; verify its status in the portfolio."; setMessage("Cloudflare accepted the registration request for " + result.name + "." + status); setResult(null); setDomain(""); setConfirmBilling(false); await load(); }
     catch (e) { setError(e.message); } finally { setBusy(""); }
   };
   const renew = async (item, enabled) => {
