@@ -54,14 +54,15 @@ export default function CloudflareDomains({ supabase, user }) {
       setStatusDomain(name);
     }
   };
-  const [registerTarget, setRegisterTarget] = useState(null);\n  const register = async () => {
-    if (!result?.registrable || !confirmBilling) return;
-    const name = result.name;
+  const [registerTarget, setRegisterTarget] = useState(null);
+  const register = async () => {
+    if (!registerTarget?.registrable || !confirmBilling) return;
+    const name = registerTarget.name;
     setBusy("register"); setError(""); setMessage(""); setStatusDomain("");
     try {
       const data = await request({ action: "register", domain: name, confirmCompanyBilling: true });
       showRegistrationStatus(name, data);
-      setResult(null); setDomain(""); setConfirmBilling(false);
+      setRegisterTarget(null); setDomain(""); setConfirmBilling(false);
       await load();
     } catch (e) { setError(e.message); } finally { setBusy(""); }
   };
