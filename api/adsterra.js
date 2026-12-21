@@ -25,9 +25,19 @@ async function cloudflareDomainService(req,res){
       return domain;
     };
     if(action==="check"){
-      const domains=Array.isArray(body.domains)?body.domains.slice(0,20).map(validDomain):[validDomain(body.domain)];
+      const raw=String(body.domain||"").trim().toLowerCase().replace(/^https?:\\/\\//,"").replace(/\\/$/,"");
+      const supplied=raw.split("/")[0].split("@").pop();
+      const labels=supplied.split(".");
+      const stem=labels.length>1?labels.slice(0,-1).join("."):supplied;
+      if(!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(stem)||stem.length>63)return send(res,400,{error:"Enter a valid domain name or brand name, such as qscans or qscans.com."});
+      const suffixes=["com","net","org","co","io","app","ai","dev","tech","xyz","info","biz","me","online","site","store","cloud","pro","tv","zm"];
+      const preferred=labels.length>1&&/^[a-z]{2,63}$/.test(labels[labels.length-1])?labels[labels.length-1]:null;
+      const ordered=[...new Set([...(preferred?[preferred]:[]),...suffixes])].slice(0,20);
+      const domains=ordered.map(tld=>validDomain(stem+"."+tld));
       const data=await cf(base+"/domain-check","POST",{domains});
-      return send(res,200,{success:true,domains:data.result?.domains||[]});
+      const found=data.result?.domains||[];
+      const byName=new Map(found.map(item=>[String(item.name||"").toLowerCase(),item]));
+      return send(res,200,{success:true,query:stem,domains:domains.map(name=>byName.get(name)||{name,registrable:false,reason:"No availability result returned by Cloudflare"})});
     }
     if(action==="list"){
       const data=await cf(base+"/registrations?per_page=50");
