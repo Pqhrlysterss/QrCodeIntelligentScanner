@@ -8,7 +8,8 @@ const downloadCsv=(name,rows)=>{const cols=[...new Set(rows.flatMap(x=>Object.ke
 export default function AdminSecurityDashboard({supabase,user}){
  const [tab,setTab]=useState("overview"),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[search,setSearch]=useState("");
  const [profiles,setProfiles]=useState([]),[subscriptions,setSubscriptions]=useState([]),[scans,setScans]=useState([]),[documents,setDocuments]=useState([]),[rules,setRules]=useState([]),[settings,setSettings]=useState({site_name:"Qr docx Intelligent Technology",tagline:"official workspaces Intelligent Technology.",support_email:"pqhrlysterss766@gmail.com",maintenance_mode:false});
- const [ruleDraft,setRuleDraft]=useState({page_slug:"home",audience:"everyone"});\n const [health,setHealth]=useState([]),[checking,setChecking]=useState(false);
+ const [ruleDraft,setRuleDraft]=useState({page_slug:"home",audience:"everyone"});
+ const [health,setHealth]=useState([]),[checking,setChecking]=useState(false);
  const load=useCallback(async()=>{
   if(!supabase){setError("Supabase is not configured. Check the project URL and public anon key.");return;}
   setLoading(true);setError("");setNotice("");
