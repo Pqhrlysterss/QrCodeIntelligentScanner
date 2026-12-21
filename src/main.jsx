@@ -20,7 +20,7 @@ import CommercialCompliance from "./CommercialCompliance.jsx";
 import AdSlot from "./AdSlot.jsx";
 import ExternalVisitorAds from "./ExternalVisitorAds.jsx";
 import { consumeFreeAction, freeLimitMessage } from "./freeUsage.js";
-import AdsterraDashboard from "./AdsterraDashboard.jsx";
+import AdminSecurityDashboard from "./AdminSecurityDashboard.jsx";
 import ContentManagement from "./ContentManagement.jsx";
 import NativeVisualEditor from "./NativeVisualEditor.jsx";
 const DesignStudio = React.lazy(() => import("./DesignStudio.jsx"));
@@ -76,7 +76,7 @@ const freeAccessPages = new Set([
   "Scan History", "Documents", "Word Studio", "Document Reader", "Account History",
   "Document Converter", "Electronic Signature", "Document Combiner", "Document Resizer",
   "Video Downloader", "Sound Detector", "Social Media Downloader",
-  "Plans & Billing", "Settings", "Install App", "About Us", "FAQ",
+  "Plans & Billing", "Settings", "Install App", "Qizmoney", "About Us", "FAQ",
   "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark",
   "Data Subject Rights", "Data Deletions", "Contact Us", "Compliance", "Public Compliance Centre"
 ]);
@@ -84,7 +84,7 @@ const visitorFreePages = new Set([
   "Overview", "Qheystv", "Document Scanner", "QR Docs Suite",
   "Document Reader", "Document Converter", "Electronic Signature",
   "Document Combiner", "Document Resizer", "Video Downloader", "Sound Detector",
-  "Social Media Downloader", "Plans & Billing"
+  "Social Media Downloader", "Qizmoney", "Plans & Billing"
 ]);
 function PremiumAccessGate({onUpgrade, page}) {
   return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">ALL-TOOLS PREMIUM REQUIRED</span><h1>{page} is part of the Premium Office Suite</h1><p>Upgrade to All-Tools Premium to unlock the complete advanced workspace, Office tools, spreadsheets, presentations and all premium services.</p><button className="primary-btn" onClick={onUpgrade}><Crown size={16}/> View All-Tools Premium plans</button></div><Crown size={42}/></div><div className="feature-info-grid"><div><b>Full office suite</b><p>Unlock Word, spreadsheet and presentation workspaces.</p></div><div><b>One subscription</b><p>$20 per month or $200 per year, plus applicable tax where Stripe Tax is configured for collection.</p></div><div><b>Secure access</b><p>Premium access is enabled after a verified successful subscription payment.</p></div></div></div>;
@@ -695,7 +695,7 @@ function App() {
             </div>
           </div>
           <p className="history-footnote">Imported history is read-only. Payment records do not activate subscriptions; only verified payment-provider events can do that.</p>
-        </div> : !routePageNames.includes(active) && activeCmsContent ? <div className="cms-custom-page"><div className="cms-route-copy"><div><small>{activeCmsContent.eyebrow||"WEBSITE PAGE"}</small><h2>{activeCmsContent.title||active}</h2><p>{activeCmsContent.intro}</p></div></div><div className="qscans-published-sections">{(activeCmsContent.sections||[]).map((section,index)=><CmsSection key={section?.id||index} section={section} index={index}/>)}</div></div> : active === "Domains & Email" ? <CloudflareDomains supabase={supabase} user={session?.user}/> : active === "Admin & Security" && isOwner ? <AdsterraDashboard supabase={supabase}/> : <FeatureWorkspace active={active} supabase={supabase} user={session?.user} setActive={setActive} legacyRole={legacyRole} isFreePlan={!hasPaidAccess}/>}
+        </div> : !routePageNames.includes(active) && activeCmsContent ? <div className="cms-custom-page"><div className="cms-route-copy"><div><small>{activeCmsContent.eyebrow||"WEBSITE PAGE"}</small><h2>{activeCmsContent.title||active}</h2><p>{activeCmsContent.intro}</p></div></div><div className="qscans-published-sections">{(activeCmsContent.sections||[]).map((section,index)=><CmsSection key={section?.id||index} section={section} index={index}/>)}</div></div> : active === "Domains & Email" ? <CloudflareDomains supabase={supabase} user={session?.user}/> : active === "Admin & Security" && isOwner ? <AdminSecurityDashboard supabase={supabase} user={session?.user}/> : <FeatureWorkspace active={active} supabase={supabase} user={session?.user} setActive={setActive} legacyRole={legacyRole} isFreePlan={!hasPaidAccess}/>}
         {showFreeAds && <ExternalVisitorAds className="workspace-center-external-ad"/>}
         <div className="content-share-row"><ShareMenu title={"QScans — "+active} text={"Explore "+active+" on QScans"}/></div>
         {showFreeAds && <AdSlot format="rectangle" className="workspace-ad-bottom"/>}
