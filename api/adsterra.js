@@ -16,6 +16,7 @@ async function cloudflareDomainService(req,res){
       const response=await fetch("https://api.cloudflare.com/client/v4"+path,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:payload?JSON.stringify(payload):undefined,signal:AbortSignal.timeout(20000)});
       const data=await response.json().catch(()=>({}));
       if(!response.ok||data.success===false){const message=(data.errors||[]).map(x=>x.message).filter(Boolean).join("; ")||"Cloudflare Registrar request failed.";throw Object.assign(new Error(message.slice(0,280)),{status:response.status>=500?502:response.status});}
+      data.__httpStatus=response.status;
       return data;
     };
     const validDomain=value=>{
@@ -38,8 +39,29 @@ async function cloudflareDomainService(req,res){
       const checked=await cf(base+"/domain-check","POST",{domains:[domain]});
       const item=(checked.result?.domains||[]).find(x=>String(x.name||"").toLowerCase()===domain);
       if(!item?.registrable)return send(res,409,{error:"This domain is not currently registrable through Cloudflare Registrar API.",reason:item?.reason||"unavailable"});
+      if(String(item.tier||"").toLowerCase()==="premium")return send(res,409,{error:"Cloudflare does not support premium-domain registration through this API. No registration was submitted.",reason:"premium"});
       const data=await cf(base+"/registrations","POST",{domain_name:domain,years:1,privacy_mode:"redaction",auto_renew:false});
-      return send(res,200,{success:true,registration:data.result,pricing:item.pricing||null});
+      const workflow=data.result||{};
+      let state=String(workflow.state||"unknown").toLowerCase();
+      let latest=workflow;
+      if(state==="in_progress"||data.__httpStatus===202){
+        try{const polled=await cf(base+"/registrations/"+encodeURIComponent(domain)+"/registration-status");latest=polled.result||workflow;state=String(latest.state||state).toLowerCase();}catch{}
+      }
+      if(state==="failed"){
+        const failure=latest.error||workflow.error||{};
+        return send(res,409,{success:false,state,completed:true,error:failure.message||"Cloudflare reported that domain registration failed. No success is being reported.",error_code:failure.code||null,workflow:latest,pricing:item.pricing||null});
+      }
+      return send(res,200,{success:true,state,completed:latest.completed===true||state==="succeeded",workflow:latest,registration:latest.context?.registration||workflow.context?.registration||null,action:latest.context?.action||null,confirmation_sent_to:latest.context?.confirmation_sent_to||null,pricing:item.pricing||null});
+    }
+    if(action==="status"){
+      const domain=validDomain(body.domain);
+      const data=await cf(base+"/registrations/"+encodeURIComponent(domain)+"/registration-status");
+      const workflow=data.result||{};
+      if(String(workflow.state||"").toLowerCase()==="failed"){
+        const failure=workflow.error||{};
+        return send(res,409,{success:false,state:workflow.state,completed:true,error:failure.message||"Cloudflare reported that registration failed.",error_code:failure.code||null,workflow});
+      }
+      return send(res,200,{success:true,state:workflow.state||"unknown",completed:workflow.completed===true,workflow,registration:workflow.context?.registration||null,action:workflow.context?.action||null,confirmation_sent_to:workflow.context?.confirmation_sent_to||null});
     }
     if(action==="auto-renew"){
       const domain=validDomain(body.domain);
