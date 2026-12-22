@@ -1,4 +1,4 @@
-import {send,bodyOf,authenticate,providerToken,providerBase,mobilePrice,savePayment,updatePayment,normalizeZambiaPhone,pawaProvider,uuid,providerError} from "./_shared.js";
+import {send,bodyOf,authenticate,providerToken,providerBase,mobilePrice,savePayment,updatePayment,normalizeZambiaPhone,pawaProvider,uuid,providerError} from "../../lib/payments/shared.js";
 
 export default async function handler(req,res){
  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
