@@ -1,4 +1,4 @@
-import {send,bodyOf,authenticate,providerToken,providerTokenCandidates,providerBase,findPayment,updatePayment,activatePaidPlan} from "./_shared.js";
+import {send,bodyOf,authenticate,providerToken,providerTokenCandidates,providerBase,findPayment,updatePayment,activatePaidPlan} from "../../lib/payments/shared.js";
 export default async function handler(req,res){
  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
  try{
