@@ -1,5 +1,5 @@
 import {createHash,createHmac,timingSafeEqual} from "node:crypto";
-import {send,providerToken,providerTokenCandidates,findPaymentByReference,activatePaidPlan,updatePayment} from "./_shared.js";
+import {send,providerToken,providerTokenCandidates,findPaymentByReference,activatePaidPlan,updatePayment} from "../../lib/payments/shared.js";
 export const config={api:{bodyParser:false}};
 async function rawBody(req){const chunks=[];for await(const chunk of req)chunks.push(Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk));return Buffer.concat(chunks);}
 function safeEqualHex(a,b){if(!/^[a-f0-9]+$/i.test(a)||!/^[a-f0-9]+$/i.test(b)||a.length!==b.length)return false;return timingSafeEqual(Buffer.from(a,"hex"),Buffer.from(b,"hex"));}
