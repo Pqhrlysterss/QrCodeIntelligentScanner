@@ -1,4 +1,4 @@
-import {send,bodyOf,authenticate,mobilePrice,savePayment,uuid} from "./_shared.js";
+import {send,bodyOf,authenticate,mobilePrice,savePayment,uuid} from "../../lib/payments/shared.js";
 
 export default async function handler(req,res){
  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
