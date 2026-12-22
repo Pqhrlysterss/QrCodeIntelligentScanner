@@ -5,7 +5,7 @@ import VirtualOfficePortal from "./VirtualOfficePortal.jsx";
 import { consumeFreeAction, freeLimitMessage } from "./freeUsage.js";
 import QScansCommunications from "./QScansCommunications.jsx";
 import DomainStore from "./DomainStore.jsx";
-import { QrCode, Barcode, Download, Copy, Upload, FileText, Image, Camera, Plus, Trash2, Play, Square, Save, Search, ShieldCheck, Globe, Building2, Mail, CreditCard, Sparkles, Presentation, Sheet, PenTool, Volume2, Film, ArrowUpRight } from "lucide-react";
+import { QrCode, Barcode, Download, Copy, Upload, FileText, Image, Camera, Plus, Trash2, Play, Square, Save, Search, ShieldCheck, Globe, Building2, Mail, CreditCard, Sparkles, Presentation, Sheet, PenTool, Volume2, Film, ArrowUpRight, Mic, FileAudio2 } from "lucide-react";
 
 const card = "feature-panel";
 const btn = "primary-btn";
@@ -82,6 +82,8 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const [recognizedSong,setRecognizedSong]=useState(null);
   const [soundBusy,setSoundBusy]=useState(false);
   const [soundProgress,setSoundProgress]=useState("");
+  const [soundFile,setSoundFile]=useState(null);
+  const [soundFileInfo,setSoundFileInfo]=useState(null);
   const recognizeWithAudD=async(blob)=>{
     if(!supabase)throw new Error("Sign in to use AudD song recognition.");
     const {data:{session}}=await supabase.auth.getSession();
@@ -95,7 +97,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   };
   const analyseMicrophone=async()=>{
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setSoundProgress("Microphone recording is not supported in this browser.");return;}
-    setSoundBusy(true);setRecognizedSong(null);setSoundProgress("Listening for 8 seconds. Play the music near your microphone.");
+    setSoundBusy(true);setRecognizedSong(null);setSoundProgress("Listening for 10 seconds. Play the music near your microphone.");
     let stream;
     try{
       stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
@@ -103,7 +105,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       const stopped=new Promise(resolve=>{recorder.onstop=resolve;});
       recorder.start();
-      await new Promise(resolve=>setTimeout(resolve,8000));
+      await new Promise(resolve=>setTimeout(resolve,10000));
       recorder.stop();await stopped;
       const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
       if(!blob.size)throw new Error("No audio was captured. Check microphone permissions and try again.");
@@ -177,14 +179,87 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
 
   if(active==="Passport Photo Creator") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">IDENTITY PHOTO TOOL</span><h1>Passport Photo Creator</h1><p>Upload a portrait and prepare a standard 413 × 531 pixel photo.</p></div><Image size={42}/></div><Panel title="Prepare passport photo"><label className="feature-upload"><Upload/><b>Upload portrait photo</b><span>Choose a JPG or PNG image</span><input type="file" accept="image/*" onChange={uploadPhoto}/></label>{photoUrl&&<div className="feature-preview"><canvas ref={canvasRef}/><button className={btn} onClick={()=>{const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");if(!quota.allowed){setMessage(freeLimitMessage());return;}const a=document.createElement("a");a.download="qscans-passport-photo.png";a.href=canvasRef.current.toDataURL("image/png");a.click();}}><Download size={15}/> Download photo</button></div>}</Panel><p className="feature-message">This tool does not certify compliance with any passport authority's biometric or photo rules. Check the destination authority's requirements.</p></div>;
 
-  if(active==="Sound Detector") return <div className="feature-workspace">
-    <div className="feature-hero"><div><span className="eyebrow">AUDD MUSIC RECOGNITION</span><h1>Sound Detector</h1><p>Identify songs playing nearby with AudD's music-recognition service. Record a short sample through your microphone and receive the song title, artist and available listening links.</p></div><Volume2 size={42}/></div>
-    <Panel title="Identify music" description="Allow microphone access, then play the song clearly near your device for an eight-second sample.">
-      <div className="feature-actions"><button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Volume2 size={16}/> {soundBusy?"Listening and identifying…":"Identify song (8-second recording)"}</button></div>
-      {soundProgress&&<p className="feature-message" role="status">{soundProgress}</p>}
-      {recognizedSong&&<div className="feature-preview sound-match-result"><div><small>IDENTIFIED BY AUDD</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b>{recognizedSong.album&&<p>Album: {recognizedSong.album}</p>}{recognizedSong.release_date&&<p>Release date: {recognizedSong.release_date}</p>}{recognizedSong.song_link&&<p><a href={recognizedSong.song_link} target="_blank" rel="noreferrer">Song details</a></p>}{recognizedSong.apple_music&&<p><a href={recognizedSong.apple_music} target="_blank" rel="noreferrer">Open in Apple Music</a></p>}{recognizedSong.spotify&&<p><a href={recognizedSong.spotify} target="_blank" rel="noreferrer">Open in Spotify</a></p>}</div></div>}
-    </Panel>
-    <p className="feature-message">This detector uses AudD for music/song identification. The previous QScans fingerprint catalogue and environmental sound-classification tools have been removed from this page. AudD requires an internet connection and may not identify speech, background noise or very short/unclear samples.</p>
+  if(active==="Sound Detector"||active==="Sound") return <div className="feature-workspace sound-page">
+    <div aria-hidden="true" style={{height:118,borderRadius:16,marginBottom:14,background:"radial-gradient(ellipse at 24% 125%,#f7b928 0%,#d58a0b 17%,transparent 42%),linear-gradient(155deg,#111b31 0%,#071326 62%,#020817 100%)",position:"relative",overflow:"hidden"}}>
+      <div style={{position:"absolute",inset:"-35% -8%",transform:"rotate(-9deg)",borderTop:"3px solid rgba(255,199,62,.8)",borderBottom:"10px solid rgba(244,177,31,.9)",borderRadius:"50%",filter:"drop-shadow(0 0 12px rgba(245,178,32,.45))"}}/>
+    </div>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap",marginBottom:24}}>
+      <div><h1 style={{fontSize:28,margin:"0 0 4px"}}>Sound</h1><p style={{margin:0,color:"var(--muted,#6b7280)"}}>Name a song playing around you, or find out what is inside an audio or video file.</p></div>
+      <span className="eyebrow">FREE AND PREMIUM</span>
+    </div>
+    <div className="sound-action-grid" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,330px),1fr))",gap:14}}>
+      <section className="feature-panel" style={{minHeight:300,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",padding:28}}>
+        <div style={{width:118,height:118,borderRadius:"50%",background:"#e7eef8",color:"#124d9b",display:"grid",placeItems:"center",marginBottom:18}}><Mic size={44}/></div>
+        <h2 style={{fontSize:18,margin:"0 0 4px"}}>Listen for a song</h2>
+        <p style={{margin:"0 0 18px",color:"var(--muted,#6b7280)"}}>Hold your device near the music. It listens for 10 seconds.</p>
+        <button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Mic size={16}/>{soundBusy?"Listening…":"Tap to listen"}</button>
+        {soundProgress&&<p className="feature-message" role="status" style={{maxWidth:390}}>{soundProgress}</p>}
+      </section>
+      <section className="feature-panel" style={{minHeight:300,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",padding:28}}>
+        <div style={{width:118,height:118,borderRadius:"50%",background:"#e7eef8",color:"#124d9b",display:"grid",placeItems:"center",marginBottom:18}}><FileAudio2 size={44}/></div>
+        <h2 style={{fontSize:18,margin:"0 0 4px"}}>Identify an audio or video file</h2>
+        <p style={{margin:"0 0 18px",color:"var(--muted,#6b7280)"}}>Shows its type, length, size and picture size, and names the song in it (files up to 4 MB).</p>
+        <label className="secondary-btn" style={{cursor:"pointer",display:"inline-flex",alignItems:"center",gap:8}}>
+          <Upload size={15}/> Choose a file
+          <input type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.aac,.ogg,.mp4,.mov,.webm,.m4v" style={{display:"none"}} onChange={async e=>{
+            const selected=e.target.files?.[0];if(!selected)return;
+            setSoundFile(selected);setRecognizedSong(null);setSoundProgress("");
+            if(selected.size>4*1024*1024){setSoundFileInfo(null);setSoundProgress("Choose a file no larger than 4 MB.");return;}
+            const info={name:selected.name,type:selected.type||"Unknown media type",size:(selected.size/1024/1024).toFixed(2)+" MB",duration:"Reading…",dimensions:"Not applicable"};
+            setSoundFileInfo(info);
+            try{
+              const url=URL.createObjectURL(selected),media=document.createElement(selected.type.startsWith("video/")?"video":"audio");
+              media.preload="metadata";media.src=url;
+              await new Promise((resolve,reject)=>{media.onloadedmetadata=resolve;media.onerror=()=>reject(new Error("Could not read media metadata."));});
+              info.duration=Number.isFinite(media.duration)?Math.floor(media.duration/60)+":"+String(Math.floor(media.duration%60)).padStart(2,"0"):"Unknown";
+              if(selected.type.startsWith("video/"))info.dimensions=(media.videoWidth||"—")+" × "+(media.videoHeight||"—")+" px";
+              URL.revokeObjectURL(url);setSoundFileInfo({...info});
+            }catch{info.duration="Unavailable";setSoundFileInfo({...info});}
+          }}/>
+        </label>
+        {soundFileInfo&&<div style={{width:"100%",maxWidth:390,textAlign:"left",marginTop:16,borderTop:"1px solid var(--border,#e5e7eb)",paddingTop:12}}>
+          <b style={{display:"block",overflowWrap:"anywhere"}}>{soundFileInfo.name}</b>
+          <p style={{margin:"6px 0",fontSize:13,color:"var(--muted,#6b7280)"}}>Type: {soundFileInfo.type} · Length: {soundFileInfo.duration} · Size: {soundFileInfo.size}</p>
+          <p style={{margin:"0 0 10px",fontSize:13,color:"var(--muted,#6b7280)"}}>Picture size: {soundFileInfo.dimensions}</p>
+          <button className={btn} disabled={soundBusy||!soundFile||soundFile.size>4*1024*1024} onClick={async()=>{
+            setSoundBusy(true);setRecognizedSong(null);setSoundProgress("Preparing your media file…");
+            try{
+              let audioBlob=soundFile;
+              let filename=soundFile.name;
+              if(soundFile.type.startsWith("video/")){
+                const url=URL.createObjectURL(soundFile),video=document.createElement("video");
+                video.src=url;video.muted=true;video.playsInline=true;video.preload="auto";
+                await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("This video could not be opened."));});
+                const capture=video.captureStream?.()||video.mozCaptureStream?.();
+                if(!capture)throw new Error("This browser cannot extract audio from the selected video. Try an audio file instead.");
+                const audioTracks=capture.getAudioTracks();
+                if(!audioTracks.length)throw new Error("No audio track was found in this video.");
+                const stream=new MediaStream(audioTracks);
+                const recorder=new MediaRecorder(stream);const chunks=[];
+                recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
+                const stopped=new Promise(resolve=>{recorder.onstop=resolve;});
+                await video.play();recorder.start();
+                await new Promise(resolve=>setTimeout(resolve,Math.min(10000,Math.max(1500,(video.duration||10)*1000))));
+                recorder.stop();await stopped;video.pause();URL.revokeObjectURL(url);
+                audioBlob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});filename="qscans-video-audio.webm";
+              }
+              if(!audioBlob.size)throw new Error("No audio data could be read from this file.");
+              setSoundProgress("Sending the audio to AudD for song identification…");
+              const result=await recognizeWithAudD(new File([audioBlob],filename,{type:audioBlob.type||"audio/mpeg"}));
+              if(result.match){setRecognizedSong(result.match);setSoundProgress("Song identified by AudD.");}
+              else setSoundProgress(result.reason||"AudD did not identify a song in this file.");
+            }catch(error){setSoundProgress(error.message||"Could not identify this media file.");}
+            finally{setSoundBusy(false);}
+          }}><Search size={15}/>{soundBusy?"Identifying…":"Identify song in this file"}</button>
+        </div>}
+      </section>
+    </div>
+    {recognizedSong&&<div className="feature-panel sound-match-result" style={{marginTop:16}}>
+      <small>IDENTIFIED BY AUDD</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b>
+      {recognizedSong.album&&<p>Album: {recognizedSong.album}</p>}{recognizedSong.release_date&&<p>Release date: {recognizedSong.release_date}</p>}
+      <div className="feature-actions">{recognizedSong.song_link&&<a href={recognizedSong.song_link} target="_blank" rel="noreferrer">Song details</a>}{recognizedSong.apple_music&&<a href={recognizedSong.apple_music} target="_blank" rel="noreferrer">Apple Music</a>}{recognizedSong.spotify&&<a href={recognizedSong.spotify} target="_blank" rel="noreferrer">Spotify</a>}</div>
+    </div>}
+    <p className="feature-message">Music recognition is provided by AudD and requires an internet connection. Song identification may not work for speech, background noise, unsupported codecs or unclear recordings.</p>
   </div>;
 
   if(active==="Creative Studio"||active==="Vecta Studio") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">DESIGN WORKSPACE</span><h1>{active==="Vecta Studio"?"Vecta Vector Studio":"Creative Studio"}</h1><p>{active==="Vecta Studio"?"Create vector-style artwork using drawing tools and export it.":"Create a freehand design, sketch or visual note and export it as an image."}</p></div><PenTool size={42}/></div><Panel title="Design canvas" description="Choose a colour and draw with your mouse, pen or touchscreen."><div className="feature-actions"><label className="feature-field"><span>Stroke colour</span><input type="color" value={artColor} onChange={e=>setArtColor(e.target.value)}/></label><button className={secondary} onClick={()=>{const c=artCanvasRef.current;c?.getContext("2d").clearRect(0,0,c.width,c.height);}}>Clear canvas</button><button className={btn} onClick={()=>{const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");if(!quota.allowed){setMessage(freeLimitMessage());return;}const c=artCanvasRef.current;const a=document.createElement("a");a.download="qscans-design.png";a.href=c.toDataURL("image/png");a.click();}}><Download size={15}/> Export PNG</button></div><canvas ref={artCanvasRef} width={1000} height={600} className="feature-art-canvas" onPointerDown={e=>{const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.beginPath();ctx.moveTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.strokeStyle=artColor;ctx.lineWidth=5;ctx.lineCap="round";artDrawing.current=true;c.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!artDrawing.current)return;const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.stroke();}} onPointerUp={()=>{artDrawing.current=false;}} onPointerCancel={()=>{artDrawing.current=false;}}/></Panel><p className="feature-message">This is a starter drawing canvas, not yet a professional vector editor with layers, bezier paths, typography, CMYK prepress or CorelDRAW compatibility.</p></div>;
