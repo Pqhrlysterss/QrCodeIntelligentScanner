@@ -41,6 +41,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const [slides,setSlides]=useState([{title:"Welcome to QScans",body:"Create a presentation for your next meeting."}]);
   const [slideIndex,setSlideIndex]=useState(0);
   const [photoUrl,setPhotoUrl]=useState("");
+  const canvasRef = useRef(null);
   const [mediaUrl,setMediaUrl]=useState("");
   const [mediaPlatform,setMediaPlatform]=useState("Instagram");
   const [mediaStatus,setMediaStatus]=useState("");
