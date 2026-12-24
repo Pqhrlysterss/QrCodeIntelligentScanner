@@ -1,3 +1,4 @@
+import {enforceSiteAvailability} from "../../lib/payments/shared.js";
 function send(res, status, body) {
   res.status(status).setHeader("Content-Type", "application/json");
   res.end(JSON.stringify(body));
@@ -15,6 +16,7 @@ const KNOWN_PLANS = {
   price_1UlSu6GrbR3TORVSIkABkX3N: "all_tools_premium"
 };
 export default async function handler(req, res) {
+  try{await enforceSiteAvailability(req);}catch(error){return send(res,error.status||503,{error:error.message||"QScans is temporarily unavailable."});}
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
   const origin = req.headers.origin;
   if (origin && !["https://www.qscans.top", "https://qscans.top"].includes(origin)) return send(res, 403, { error: "Origin not allowed." });
