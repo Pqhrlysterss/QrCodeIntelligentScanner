@@ -233,6 +233,23 @@ async function adminControlService(req,res){
    return send(res,200,{active:!suspended,suspended});
   }
   const actor=await requireOwner();
+  if(req.method==="GET"&&action==="integration-status"){
+   const configured=name=>Boolean(String(process.env[name]||"").trim());
+   const lencoApi=configured("LENCO_PAY_API")||configured("LENCO_API_TOKEN")||configured("LENCO_API_KEY")||configured("LENCO_SECRET_KEY");
+   const lencoPublic=configured("VITE_LENCO_PUBLIC_KEY")||configured("LENCO_PUBLIC_KEY");
+   const onlyofficeUrl=configured("ONLYOFFICE_DOCUMENT_SERVER_URL")||configured("ONLYOFFICE_DOCS_URL");
+   const onlyofficeJwt=configured("ONLYOFFICE_JWT_SECRET");
+   const onlyofficeKey=configured("ONLYOFFICE_API_KEY");
+   return send(res,200,{
+    checked_at:new Date().toISOString(),
+    lenco:{api_secret_configured:lencoApi,public_widget_key_configured:lencoPublic,ready:lencoApi&&lencoPublic,checkout_url:"https://pay.lenco.co/js/v1/inline.js",webhook_url:"https://www.qscans.top/api/payments/lenco-webhook",verification:"Server-side payment status verification enabled"},
+    stripe:{secret_key_configured:configured("STRIPE_SECRET_KEY"),webhook_secret_configured:configured("STRIPE_WEBHOOK_SECRET")},
+    onlyoffice:{document_server_url_configured:onlyofficeUrl,jwt_secret_configured:onlyofficeJwt,api_key_configured:onlyofficeKey,ready:onlyofficeUrl&&onlyofficeJwt},
+    supabase:{url_configured:configured("SUPABASE_URL")||configured("VITE_SUPABASE_URL"),service_role_configured:configured("SUPABASE_SERVICE_ROLE_KEY")},
+    cloudflare:{registrar_token_configured:configured("CLOUDFLARE_REGISTRAR_API_TOKEN")},
+    ai:{gemini_key_configured:configured("AI_GEMINI_API"),audd_key_configured:configured("AUDD_API_TOKEN")}
+   });
+  }
   if(req.method==="GET"&&action==="directory"){
    const page=Math.max(1,Math.min(100,Number(req.query?.page)||1));
    const perPage=100;
