@@ -1,0 +1,17 @@
+import React,{useEffect,useMemo,useState} from "react";
+import {BookOpen,FileText,Table2,Presentation,FileSearch,ClipboardList,GitBranch,Users,MessageSquare,History,ShieldCheck,BrainCircuit,Plug,Code2,Smartphone,Monitor,RefreshCw,ExternalLink,LoaderCircle} from "lucide-react";
+const icons={Documents:FileText,Spreadsheets:Table2,Presentations:Presentation,"PDF & Forms":FileSearch,Diagrams:GitBranch,Collaboration:Users,"AI & Automation":BrainCircuit,"Developer APIs":Code2,Apps:Monitor};
+export default function AllOfficeTools({onNavigate=()=>{}}){
+ const [tools,setTools]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const load=async()=>{setLoading(true);setError("");try{const response=await fetch("/api/office-tools?catalog=onlyoffice",{headers:{Accept:"application/json"},cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"ONLYOFFICE tools catalogue could not be loaded.");setTools(Array.isArray(data.tools)?data.tools:[]);}catch(e){setError(e.message||"Unable to load the ONLYOFFICE catalogue.");}finally{setLoading(false);}};
+ useEffect(()=>{load();},[]);
+ const groups=useMemo(()=>[...new Set(tools.map(x=>x.category||"Office"))],[tools]);
+ return <div className="feature-workspace">
+  <section className="feature-hero"><div><span className="eyebrow">OFFICE PRODUCTIVITY · INTEGRATION CATALOGUE</span><h1>All Office Tools</h1><p>Explore the document, spreadsheet, presentation, PDF, forms, collaboration, AI and developer capabilities documented by ONLYOFFICE.</p><div className="feature-actions"><a className="primary-btn" href="https://www.onlyoffice.com/docs" target="_blank" rel="noreferrer">Visit ONLYOFFICE Docs <ExternalLink size={15}/></a><button className="secondary-btn" onClick={()=>onNavigate("Office Tools")}>Open QScans Office Tools</button></div></div><BookOpen size={42}/></section>
+  <section className="feature-panel" style={{marginTop:18}}><div className="feature-panel-head"><div><h2>ONLYOFFICE capability catalogue</h2><p>{loading?"Retrieving the catalogue…":tools.length+" capabilities listed from official product and developer documentation."}</p></div><button className="secondary-btn" onClick={load} disabled={loading}><RefreshCw size={15}/>Refresh</button></div>
+  <div className="notice"><ShieldCheck size={16}/> This is a reference catalogue, not a claim that every ONLYOFFICE editor is already embedded in QScans. Embedded editing requires a configured ONLYOFFICE Docs server and the applicable licence.</div>
+  {loading?<div className="feature-message"><LoaderCircle size={16}/> Loading tools…</div>:error?<div className="feature-message" role="alert">{error}<button className="secondary-btn" onClick={load}>Try again</button></div>:groups.map(group=>{const Icon=icons[group]||ClipboardList;return <section key={group} style={{marginTop:22}}><div className="feature-panel-head"><div><h3>{group}</h3><p>{tools.filter(x=>x.category===group).length} capabilities</p></div><Icon size={20}/></div><div className="feature-info-grid">{tools.filter(x=>x.category===group).map(tool=><article key={tool.id} className="feature-card"><h3>{tool.name}</h3><p>{tool.description}</p><a className="secondary-btn" href={tool.url} target="_blank" rel="noreferrer">Official details <ExternalLink size={14}/></a></article>)}</div></section>;})}
+  <p className="history-footnote">Catalogue source: ONLYOFFICE product pages, Help Center and Docs API documentation. Product capabilities, formats and licensing vary by edition.</p>
+  </section>
+ </div>;
+}
