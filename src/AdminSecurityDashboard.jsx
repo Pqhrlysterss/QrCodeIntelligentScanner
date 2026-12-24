@@ -35,7 +35,7 @@ export default function AdminSecurityDashboard({supabase,user}){
    supabase.from("qscans_documents").select("*").order("created_at",{ascending:false}).limit(200),
    supabase.from("qscans_page_access_rules").select("*").order("page_slug"),
    supabase.from("qscans_site_settings").select("setting_key,setting_value"),
-   supabase.from("qscans_payment_events").select("*").order("created_at",{ascending:false}).limit(300),
+   Promise.resolve({data:[],error:null}),
    supabase.from("qscans_commercial_entitlements").select("*").order("updated_at",{ascending:false}).limit(500)
   ]);
   const labels=["User profiles","Subscriptions","Scan activity","Documents","Page access rules","Site settings","Payment events","Commercial entitlements"];
@@ -47,7 +47,7 @@ export default function AdminSecurityDashboard({supabase,user}){
   if(!jobs[5].error){const map={};(jobs[5].data||[]).forEach(x=>map[x.setting_key]=x.setting_value?.value??x.setting_value);setSettings(old=>({...old,...map}));}
   if(!jobs[6].error)setPaymentEvents(jobs[6].data||[]);
   if(!jobs[7].error)setEntitlements(jobs[7].data||[]);
-  try{const directory=await callAdmin("directory",{page:accountPage},"GET");setAuthUsers(directory.users||[]);setSubscriptions(directory.subscriptions||[]);setEntitlements(directory.entitlements||[]);setAuditLogs(directory.audit||[]);setAccountTotal(directory.total??null);setAccountLastPage(Number(directory.last_page)||1);}
+  try{const directory=await callAdmin("directory",{page:accountPage},"GET");setAuthUsers(directory.users||[]);setSubscriptions(directory.subscriptions||[]);setEntitlements(directory.entitlements||[]);setAuditLogs(directory.audit||[]);setPaymentEvents(directory.payment_events||[]);setAccountTotal(directory.total??null);setAccountLastPage(Number(directory.last_page)||1);}
   catch(error){failures.push("Owner administration API: "+error.message);}
   if(failures.length)setError("Some admin data could not be read: "+failures.join(" · "));
   setLoading(false);
