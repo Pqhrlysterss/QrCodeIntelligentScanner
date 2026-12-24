@@ -297,12 +297,12 @@ async function adminControlService(req,res){
    if(email&&email!==String(target.email||"").toLowerCase()){
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return send(res,400,{error:"Enter a valid email address."});
     patch.email=email;
-    patch.email_confirm=false;
+    patch.email_confirm=true;
    }
    await authAdmin("users/"+encodeURIComponent(target.id),"PUT",patch);
    if(displayName)await db("qscans_profiles?user_id=eq."+encodeURIComponent(target.id),"PATCH",{display_name:displayName,updated_at:new Date().toISOString()});
-   await audit(actor,action,{id:target.id,email:target.email},{display_name:displayName||null,new_email:email||null,email_confirmation_required:Boolean(email&&email!==String(target.email||"").toLowerCase())});
-   return send(res,200,{success:true,email_confirmation_required:Boolean(email&&email!==String(target.email||"").toLowerCase())});
+   await audit(actor,action,{id:target.id,email:target.email},{display_name:displayName||null,new_email:email||null,email_changed_by_owner:Boolean(email&&email!==String(target.email||"").toLowerCase())});
+   return send(res,200,{success:true,email_changed:Boolean(email&&email!==String(target.email||"").toLowerCase())});
   }
   if(action==="audit-maintenance"){
    const enabled=body.enabled===true;
