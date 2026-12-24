@@ -236,9 +236,10 @@ async function adminControlService(req,res){
   if(req.method==="GET"&&action==="directory"){
    const page=Math.max(1,Math.min(50,Number(req.query?.page)||1));
    const perPage=100;
-   const [users,subscriptions,auditRows]=await Promise.all([
+   const [users,subscriptions,entitlements,auditRows]=await Promise.all([
     authAdmin("users?page=1&per_page=1000"),
     db("qscans_subscriptions?select=*&order=updated_at.desc&limit=1000"),
+    db("qscans_commercial_entitlements?select=*&order=created_at.desc&limit=1000"),
     db("qscans_admin_audit_logs?select=*&order=created_at.desc&limit=100")
    ]);
    const list=Array.isArray(users?.users)?users.users:[];
@@ -246,8 +247,9 @@ async function adminControlService(req,res){
    const safeUsers=allSafeUsers.slice((page-1)*perPage,page*perPage);
    const emails=new Map(allSafeUsers.map(user=>[user.id,user.email]));
    const safeSubs=(subscriptions||[]).map(row=>({...row,user_email:emails.get(row.user_id)||null}));
+   const safeEntitlements=(entitlements||[]).map(row=>({...row,user_email:emails.get(row.user_id)||null}));
    const total=Number(users?.total)||allSafeUsers.length;
-   return send(res,200,{users:safeUsers,subscriptions:safeSubs,audit:auditRows||[],page,per_page:perPage,total,last_page:Math.max(1,Math.ceil(total/perPage))});
+   return send(res,200,{users:safeUsers,subscriptions:safeSubs,entitlements:safeEntitlements,audit:auditRows||[],page,per_page:perPage,total,last_page:Math.max(1,Math.ceil(total/perPage))});
   }
   if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
   const body=jsonBody();
@@ -319,6 +321,17 @@ async function adminControlService(req,res){
    const target=await targetById(targetId);
    await db("qscans_subscriptions?provider=eq.admin&provider_subscription_id=eq."+encodeURIComponent("qscans-admin:"+target.id),"DELETE");
    await audit(actor,action,{id:target.id,email:target.email},{complimentary_access_removed:true});
+   return send(res,200,{success:true});
+  }
+  if(action==="revoke-entitlement"){
+   const entitlementId=String(body.entitlement_id||"").trim();
+   if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(entitlementId))return send(res,400,{error:"Select a valid entitlement record."});
+   const found=await db("qscans_commercial_entitlements?select=*&id=eq."+encodeURIComponent(entitlementId)+"&limit=1");
+   const row=found?.[0];
+   if(!row)return send(res,404,{error:"Entitlement record not found."});
+   const target=await targetById(String(row.user_id));
+   await db("qscans_commercial_entitlements?id=eq."+encodeURIComponent(row.id),"PATCH",{status:"revoked",updated_at:new Date().toISOString(),metadata:{...(row.metadata||{}),revoked_by:actor.id,revoked_at:new Date().toISOString()}});
+   await audit(actor,action,{id:target.id,email:target.email},{entitlement_id:row.id,entitlement_code:row.entitlement_code,source_provider:row.source_provider});
    return send(res,200,{success:true});
   }
   if(action==="cancel-subscription"||action==="revoke-subscription"){
