@@ -52,6 +52,17 @@ export default async function handler(req, res) {
       if (!validPack) return send(res, 409, { error: "The 20-credit pack must remain a fixed €1.20 one-time price with tax included. Checkout is paused until the Stripe price matches." });
     }
     const planCode = KNOWN_PLANS[price.id] || product.metadata?.plan || slug(product.name);
+    if(price.recurring){
+      const adminUrl=String(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||"").replace(/\\/$/,"");
+      const serviceKey=String(process.env.SUPABASE_SERVICE_ROLE_KEY||"").trim();
+      if(!adminUrl||!serviceKey)return send(res,503,{error:"The managed QScans plan catalogue is unavailable; checkout is paused."});
+      const planResponse=await fetch(adminUrl+"/rest/v1/qscans_plan_catalog?select=plan_code,active,provider_price_ids&plan_code=eq."+encodeURIComponent(planCode)+"&limit=1",{headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey,Accept:"application/json"}});
+      const planRows=await planResponse.json().catch(()=>[]);
+      if(!planResponse.ok||!Array.isArray(planRows)||!planRows[0])return send(res,403,{error:"This subscription plan is not configured in the QScans owner catalogue."});
+      const managedPlan=planRows[0],allowedPrices=Array.isArray(managedPlan.provider_price_ids?.stripe)?managedPlan.provider_price_ids.stripe:[];
+      if(managedPlan.active!==true)return send(res,403,{error:"This QScans subscription plan is currently unavailable."});
+      if(allowedPrices.length&&!allowedPrices.includes(price.id))return send(res,403,{error:"This Stripe price is not approved for the selected QScans plan."});
+    }
     const base = "https://www.qscans.top",params = new URLSearchParams();
     const checkoutMode = price.recurring ? "subscription" : "payment";
     params.set("mode", checkoutMode);
