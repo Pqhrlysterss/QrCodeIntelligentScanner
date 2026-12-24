@@ -248,7 +248,8 @@ async function adminControlService(req,res){
     usersPromise,
     db("qscans_subscriptions?select=*&order=updated_at.desc&limit=1000"),
     db("qscans_commercial_entitlements?select=*&order=created_at.desc&limit=1000"),
-    db("qscans_admin_audit_logs?select=*&order=created_at.desc&limit=100")
+    db("qscans_admin_audit_logs?select=*&order=created_at.desc&limit=100"),
+    db("qscans_payment_events?select=id,provider,provider_event_id,event_type,user_id,payload,processed_at,created_at&order=created_at.desc&limit=300")
    ]);
    const list=Array.isArray(users?.users)?users.users:[];
    const allSafeUsers=list.map(user=>({id:user.id,email:user.email||"",created_at:user.created_at,last_sign_in_at:user.last_sign_in_at,email_confirmed_at:user.email_confirmed_at,banned_until:user.banned_until||null,display_name:user.user_metadata?.full_name||user.user_metadata?.name||"",suspended:user.app_metadata?.qscans_suspended===true}));
@@ -257,7 +258,7 @@ async function adminControlService(req,res){
    const safeSubs=(subscriptions||[]).map(row=>({...row,user_email:emails.get(row.user_id)||null}));
    const safeEntitlements=(entitlements||[]).map(row=>({...row,user_email:emails.get(row.user_id)||null}));
    const total=Number(users?.total)||allSafeUsers.length;
-   return send(res,200,{users:safeUsers,subscriptions:safeSubs,entitlements:safeEntitlements,audit:auditRows||[],page,per_page:perPage,total,last_page:Math.max(1,Math.min(100,Math.ceil(total/perPage)))});
+   return send(res,200,{users:safeUsers,subscriptions:safeSubs,entitlements:safeEntitlements,audit:auditRows||[],payment_events:paymentEvents||[],page,per_page:perPage,total,last_page:Math.max(1,Math.min(100,Math.ceil(total/perPage)))});
   }
   if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
   const body=jsonBody();
