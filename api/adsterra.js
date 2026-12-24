@@ -270,16 +270,28 @@ async function adminControlService(req,res){
   }
   if(action==="suspend-account"||action==="restore-account"){
    const target=await targetById(targetId),suspend=action==="suspend-account";
-   await authAdmin("users/"+encodeURIComponent(target.id),"PUT",{ban_duration:suspend?"876000h":"none",app_metadata:{...(target.app_metadata||{}),qscans_suspended:suspend}});
+   await authAdmin("users/"+encodeURIComponent(target.id),"PUT",{ban_duration:suspend?"876000h":"0s",app_metadata:{...(target.app_metadata||{}),qscans_suspended:suspend}});
    await audit(actor,action,{id:target.id,email:target.email},{session_refresh_required:true});
    return send(res,200,{success:true,suspended:suspend,message:suspend?"Account suspended. New sign-ins and token refreshes are blocked; the app also checks the suspension flag.":"Account restored. The user can sign in again."});
   }
   if(action==="update-account"){
-   const target=await targetById(targetId),displayName=String(body.display_name||"").trim().slice(0,120);
-   if(!displayName)return send(res,400,{error:"Enter a display name."});
-   await authAdmin("users/"+encodeURIComponent(target.id),"PUT",{user_metadata:{...(target.user_metadata||{}),full_name:displayName}});
-   await db("qscans_profiles?user_id=eq."+encodeURIComponent(target.id),"PATCH",{display_name:displayName,updated_at:new Date().toISOString()});
-   await audit(actor,action,{id:target.id,email:target.email},{display_name:displayName});
+   const target=await targetById(targetId),displayName=String(body.display_name||"").trim().slice(0,120),email=String(body.email||"").trim().toLowerCase();
+   if(!displayName&&!email)return send(res,400,{error:"Enter a display name or a new email address."});
+   const patch={};
+   if(displayName)patch.user_metadata={...(target.user_metadata||{}),full_name:displayName};
+   if(email&&email!==String(target.email||"").toLowerCase()){
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return send(res,400,{error:"Enter a valid email address."});
+    patch.email=email;
+    patch.email_confirm=false;
+   }
+   await authAdmin("users/"+encodeURIComponent(target.id),"PUT",patch);
+   if(displayName)await db("qscans_profiles?user_id=eq."+encodeURIComponent(target.id),"PATCH",{display_name:displayName,updated_at:new Date().toISOString()});
+   await audit(actor,action,{id:target.id,email:target.email},{display_name:displayName||null,new_email:email||null,email_confirmation_required:Boolean(email&&email!==String(target.email||"").toLowerCase())});
+   return send(res,200,{success:true,email_confirmation_required:Boolean(email&&email!==String(target.email||"").toLowerCase())});
+  }
+  if(action==="audit-maintenance"){
+   const enabled=body.enabled===true;
+   await audit(actor,"maintenance_mode_changed",null,{enabled});
    return send(res,200,{success:true});
   }
   if(action==="delete-account"){
