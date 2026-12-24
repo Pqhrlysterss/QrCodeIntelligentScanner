@@ -1,5 +1,5 @@
 import {randomUUID} from "node:crypto";
-import {send,authenticate} from "./payments/_shared.js";
+import {send,authenticate} from "../lib/payments/shared.js";
 
 
 async function cloudflareDomainService(req,res){
