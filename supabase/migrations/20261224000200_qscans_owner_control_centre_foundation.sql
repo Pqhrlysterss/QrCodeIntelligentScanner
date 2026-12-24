@@ -100,9 +100,11 @@ insert into public.qscans_feature_flags(feature_key,enabled,description) values
  ('domain-management',true,'Cloudflare domain management')
 on conflict (feature_key) do nothing;
 
-insert into public.qscans_plan_catalog(plan_code,display_name,description,amount,currency,billing_interval,active,sort_order) values
- ('free','Free','$0 forever plan',0,'USD','month',true,0),
- ('premium','Premium','Premium workspace access',20,'USD','month',true,10),
- ('all_tools_premium','All-Tools Premium','Complete advanced workspace access',20,'USD','month',true,20),
- ('virtual_office','Virtual Office','Virtual office services',100,'USD','month',true,30)
+insert into public.qscans_plan_catalog(plan_code,display_name,description,amount,currency,billing_interval,provider_price_ids,active,sort_order) values
+ ('free','Free','$0 forever plan',0,'USD','month','{}'::jsonb,true,0),
+ ('starter','Starter','Starter workspace access',0,'USD','month','{"stripe":["price_1UdrzqGrbR3TORVSTxJ2RwbU"]}'::jsonb,true,5),
+ ('scanner','Scanner','Scanner subscription access',0,'USD','month','{"stripe":["price_1UfKlcGrbR3TORVSBUbKo5zd"]}'::jsonb,true,8),
+ ('premium','Premium','Premium workspace access',20,'USD','month','{"stripe":["price_1UdryWGrbR3TORVSYfKBvd0Y","price_1UdqnYGrbR3TORVSGOflYGNQ"]}'::jsonb,true,10),
+ ('all_tools_premium','All-Tools Premium','Complete advanced workspace access',20,'USD','month','{"stripe":["price_1UlSu2GrbR3TORVSwdssAU1l","price_1UlSu6GrbR3TORVSIkABkX3N"]}'::jsonb,true,20),
+ ('virtual_office','Virtual Office','Virtual office services',100,'USD','month','{"stripe":["price_1UewHdGrbR3TORVS8mc6IPCF","price_1UewDJGrbR3TORVSFkLN0hK4"]}'::jsonb,true,30)
 on conflict (plan_code) do nothing;
