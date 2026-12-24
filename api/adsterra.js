@@ -236,8 +236,16 @@ async function adminControlService(req,res){
   if(req.method==="GET"&&action==="directory"){
    const page=Math.max(1,Math.min(50,Number(req.query?.page)||1));
    const perPage=100;
+   const usersPromise=(async()=>{
+    const first=await authAdmin("users?page=1&per_page=1000");
+    const firstUsers=Array.isArray(first?.users)?first.users:[];
+    const total=Number(first?.total)||firstUsers.length;
+    const pageCount=Math.min(10,Math.max(1,Math.ceil(total/1000)));
+    const extra=pageCount>1?await Promise.all(Array.from({length:pageCount-1},(_,index)=>authAdmin("users?page="+(index+2)+"&per_page=1000"))):[];
+    return {...first,total,users:[...firstUsers,...extra.flatMap(page=>Array.isArray(page?.users)?page.users:[])]};
+   })();
    const [users,subscriptions,entitlements,auditRows]=await Promise.all([
-    authAdmin("users?page=1&per_page=1000"),
+    usersPromise,
     db("qscans_subscriptions?select=*&order=updated_at.desc&limit=1000"),
     db("qscans_commercial_entitlements?select=*&order=created_at.desc&limit=1000"),
     db("qscans_admin_audit_logs?select=*&order=created_at.desc&limit=100")
@@ -249,7 +257,7 @@ async function adminControlService(req,res){
    const safeSubs=(subscriptions||[]).map(row=>({...row,user_email:emails.get(row.user_id)||null}));
    const safeEntitlements=(entitlements||[]).map(row=>({...row,user_email:emails.get(row.user_id)||null}));
    const total=Number(users?.total)||allSafeUsers.length;
-   return send(res,200,{users:safeUsers,subscriptions:safeSubs,entitlements:safeEntitlements,audit:auditRows||[],page,per_page:perPage,total,last_page:Math.max(1,Math.ceil(total/perPage))});
+   return send(res,200,{users:safeUsers,subscriptions:safeSubs,entitlements:safeEntitlements,audit:auditRows||[],page,per_page:perPage,total,last_page:Math.max(1,Math.min(100,Math.ceil(total/perPage)))});
   }
   if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
   const body=jsonBody();
