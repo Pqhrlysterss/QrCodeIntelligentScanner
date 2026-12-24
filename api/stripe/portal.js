@@ -1,9 +1,11 @@
+import {enforceSiteAvailability} from "../../lib/payments/shared.js";
 function send(res, status, body) {
   res.status(status).setHeader("Content-Type", "application/json");
   res.end(JSON.stringify(body));
 }
 
 export default async function handler(req, res) {
+  try{await enforceSiteAvailability(req);}catch(error){return send(res,error.status||503,{error:error.message||"QScans is temporarily unavailable."});}
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
   const origin = req.headers.origin;
   if (origin && !["https://www.qscans.top", "https://qscans.top"].includes(origin)) {
