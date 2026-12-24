@@ -183,7 +183,7 @@ function App() {
       try{
         const response=await fetch("/api/admin-control?action=maintenance-status",{cache:"no-store"});
         const data=await response.json().catch(()=>({}));
-        if(alive)setMaintenanceStatus({loading:false,enabled:response.ok&&data.maintenance_mode===true});
+        if(alive)setMaintenanceStatus({loading:false,enabled:!response.ok||data.check_available===false||data.maintenance_mode===true});
       }catch{if(alive)setMaintenanceStatus({loading:false,enabled:false});}
     };
     check();
