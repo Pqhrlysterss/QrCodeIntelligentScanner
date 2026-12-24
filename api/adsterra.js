@@ -189,7 +189,7 @@ async function adminControlService(req,res){
  const jsonBody=()=>typeof req.body==="string"?JSON.parse(req.body||"{}"):(req.body||{});
  const db=async(path,method="GET",body)=>{
   if(!base||!key)throw Object.assign(new Error("Supabase server administration is not configured."),{status:503});
-  const response=await fetch(base+"/rest/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+key,Accept:"application/json","Content-Type":"application/json",Prefer:"return=representation"},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+  const response=await fetch(base+"/rest/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+key,Accept:"application/json","Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=representation"},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
   const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null;}catch{data={message:raw.slice(0,300)};}
   if(!response.ok)throw Object.assign(new Error(data?.message||data?.error_description||"Supabase database request failed."),{status:response.status>=500?502:response.status});
   return data;
@@ -276,7 +276,8 @@ async function adminControlService(req,res){
    if(password.length<12)return send(res,400,{error:"Set an initial password of at least 12 characters."});
    const created=await authAdmin("users","POST",{email,password,email_confirm:true,user_metadata:{full_name:displayName||email.split("@")[0]}});
    const user=created?.user||created;
-   if(user?.id)await db("qscans_profiles?on_conflict=user_id","POST",{user_id:user.id,display_name:displayName||email.split("@")[0]});
+   if(!user?.id)throw Object.assign(new Error("Supabase did not return the newly created account."),{status:502});
+   await db("qscans_profiles?on_conflict=user_id","POST",{user_id:user.id,display_name:displayName||email.split("@")[0]});
    await audit(actor,"create_account",{id:user?.id,email},{email_confirmed:true});
    return send(res,200,{success:true,user:{id:user?.id,email:user?.email,display_name:displayName}});
   }
