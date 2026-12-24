@@ -1,3 +1,4 @@
+import {enforceSiteAvailability} from "../lib/payments/shared.js";
 import { PDFDocument } from "pdf-lib";
 import signpdf from "@signpdf/signpdf";
 import { P12Signer } from "@signpdf/signer-p12";
@@ -231,6 +232,7 @@ async function youtubeSearch(req,res){
 }
 
 export default async function handler(req, res) {
+  try{await enforceSiteAvailability(req);}catch(error){return res.status(error.status||503).json({error:error.message||"QScans is temporarily unavailable."});}
   if (req.method === "GET" && String(req.query?.action || "") === "youtube") return youtubeSearch(req, res);
   if (req.method === "GET" && String(req.query?.action || "") === "cloudflare-stream") return cloudflareStreamSearch(req, res);
   if (req.method !== "POST") {
