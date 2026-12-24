@@ -49,7 +49,7 @@ alter table public.qscans_plan_catalog enable row level security;
 alter table public.qscans_page_revisions enable row level security;
 alter table public.qscans_admin_roles enable row level security;
 drop policy if exists "QScans feature flags readable" on public.qscans_feature_flags;
-create policy "QScans feature flags readable" on public.qscans_feature_flags for select to anon, authenticated using (enabled = true);
+create policy "QScans feature flags readable" on public.qscans_feature_flags for select to anon, authenticated using (true);
 drop policy if exists "QScans owner manages feature flags" on public.qscans_feature_flags;
 create policy "QScans owner manages feature flags" on public.qscans_feature_flags for all to authenticated using (lower(coalesce(auth.jwt()->>'email',''))='pqhrlysterss766@gmail.com') with check (lower(coalesce(auth.jwt()->>'email',''))='pqhrlysterss766@gmail.com');
 drop policy if exists "QScans active plans readable" on public.qscans_plan_catalog;
