@@ -237,15 +237,17 @@ async function adminControlService(req,res){
    const page=Math.max(1,Math.min(50,Number(req.query?.page)||1));
    const perPage=100;
    const [users,subscriptions,auditRows]=await Promise.all([
-    authAdmin("users?page="+page+"&per_page="+perPage),
+    authAdmin("users?page=1&per_page=1000"),
     db("qscans_subscriptions?select=*&order=updated_at.desc&limit=1000"),
     db("qscans_admin_audit_logs?select=*&order=created_at.desc&limit=100")
    ]);
    const list=Array.isArray(users?.users)?users.users:[];
-   const safeUsers=list.map(user=>({id:user.id,email:user.email||"",created_at:user.created_at,last_sign_in_at:user.last_sign_in_at,email_confirmed_at:user.email_confirmed_at,banned_until:user.banned_until||null,display_name:user.user_metadata?.full_name||user.user_metadata?.name||"",suspended:user.app_metadata?.qscans_suspended===true}));
-   const emails=new Map(safeUsers.map(user=>[user.id,user.email]));
+   const allSafeUsers=list.map(user=>({id:user.id,email:user.email||"",created_at:user.created_at,last_sign_in_at:user.last_sign_in_at,email_confirmed_at:user.email_confirmed_at,banned_until:user.banned_until||null,display_name:user.user_metadata?.full_name||user.user_metadata?.name||"",suspended:user.app_metadata?.qscans_suspended===true}));
+   const safeUsers=allSafeUsers.slice((page-1)*perPage,page*perPage);
+   const emails=new Map(allSafeUsers.map(user=>[user.id,user.email]));
    const safeSubs=(subscriptions||[]).map(row=>({...row,user_email:emails.get(row.user_id)||null}));
-   return send(res,200,{users:safeUsers,subscriptions:safeSubs,audit:auditRows||[],page,per_page:perPage,total:users?.total||null,last_page:users?.lastPage||null});
+   const total=Number(users?.total)||allSafeUsers.length;
+   return send(res,200,{users:safeUsers,subscriptions:safeSubs,audit:auditRows||[],page,per_page:perPage,total,last_page:Math.max(1,Math.ceil(total/perPage))});
   }
   if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
   const body=jsonBody();
