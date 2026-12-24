@@ -273,6 +273,32 @@ async function adminControlService(req,res){
    if(String(target.email||"").toLowerCase()===ownerEmail)throw Object.assign(new Error("The official owner account cannot be modified or deleted from this tool."),{status:403});
    return target;
   };
+  if(action==="update-feature-flag"){
+   const featureKey=String(body.feature_key||"").trim().toLowerCase();
+   if(!/^[a-z0-9][a-z0-9._-]{1,100}$/.test(featureKey)||typeof body.enabled!=="boolean")return send(res,400,{error:"Choose a valid feature and enabled state."});
+   const found=await db("qscans_feature_flags?select=*&feature_key=eq."+encodeURIComponent(featureKey)+"&limit=1");
+   if(!found?.[0])return send(res,404,{error:"Feature switch not found."});
+   const row={...found[0],enabled:body.enabled,updated_by:actor.id,updated_at:new Date().toISOString()};
+   await db("qscans_feature_flags?on_conflict=feature_key","POST",row);
+   await audit(actor,"feature_flag_updated",null,{feature_key:featureKey,enabled:body.enabled});
+   return send(res,200,{success:true,feature_key:featureKey,enabled:body.enabled});
+  }
+  if(action==="update-plan-catalog"){
+   const planCode=String(body.plan_code||"").trim().toLowerCase();
+   if(!/^[a-z0-9][a-z0-9_-]{1,80}$/.test(planCode))return send(res,400,{error:"Choose a valid plan."});
+   const found=await db("qscans_plan_catalog?select=*&plan_code=eq."+encodeURIComponent(planCode)+"&limit=1");
+   const current=found?.[0];if(!current)return send(res,404,{error:"Plan not found in the QScans catalogue."});
+   const patch={updated_by:actor.id,updated_at:new Date().toISOString()};
+   if(typeof body.active==="boolean")patch.active=body.active;
+   if(body.provider_price_ids&&typeof body.provider_price_ids==="object"&&!Array.isArray(body.provider_price_ids)){
+    const stripe=body.provider_price_ids.stripe;
+    if(stripe!==undefined&&(!Array.isArray(stripe)||stripe.some(id=>typeof id!=="string"||!/^price_[A-Za-z0-9]+$/.test(id))))return send(res,400,{error:"Enter valid Stripe price IDs."});
+    patch.provider_price_ids={...(current.provider_price_ids||{}),...(stripe!==undefined?{stripe}: {})};
+   }
+   const updated=await db("qscans_plan_catalog?plan_code=eq."+encodeURIComponent(planCode),"PATCH",patch);
+   await audit(actor,"plan_catalog_updated",null,{plan_code:planCode,changes:patch});
+   return send(res,200,{success:true,plan:updated?.[0]||{...current,...patch}});
+  }
   if(action==="create-account"){
    const email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),displayName=String(body.display_name||"").trim().slice(0,120);
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return send(res,400,{error:"Enter a valid email address."});
