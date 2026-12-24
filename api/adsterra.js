@@ -244,7 +244,7 @@ async function adminControlService(req,res){
     const extra=pageCount>1?await Promise.all(Array.from({length:pageCount-1},(_,index)=>authAdmin("users?page="+(index+2)+"&per_page=1000"))):[];
     return {...first,total,users:[...firstUsers,...extra.flatMap(page=>Array.isArray(page?.users)?page.users:[])]};
    })();
-   const [users,subscriptions,entitlements,auditRows]=await Promise.all([
+   const [users,subscriptions,entitlements,auditRows,paymentEvents]=await Promise.all([
     usersPromise,
     db("qscans_subscriptions?select=*&order=updated_at.desc&limit=1000"),
     db("qscans_commercial_entitlements?select=*&order=created_at.desc&limit=1000"),
