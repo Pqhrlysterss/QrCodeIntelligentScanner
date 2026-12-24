@@ -1,4 +1,4 @@
-import {send,stripePlanCatalog} from "../payments/_shared.js";
+import {send,stripePlanCatalog} from "../../lib/payments/shared.js";
 export default async function handler(req,res){
  if(req.method!=="GET")return send(res,405,{error:"Method not allowed."});
  try{
