@@ -49,3 +49,9 @@ A successful workflow run and a real artifact are required before uploading to P
 
 
 Windows packaging workflow: npm dependency caching is intentionally disabled until a lockfile is committed.
+
+## GitHub Pages preview
+
+The **Deploy QScans preview to GitHub Pages** workflow builds the Vite frontend and deploys the static `dist` output when changes are pushed to `main` or the workflow is run manually. The custom domain is set to `www.qscans.top`; point its `www` DNS record to `Pqhrlysterss.github.io` and enable HTTPS in the repository's Pages settings after DNS propagates.
+
+GitHub Pages only serves static files. It does not run this repository's `/api/*` serverless handlers, so sign-in, streaming catalogue, payments, and other API-backed features need a separate backend before they can work in this preview.
