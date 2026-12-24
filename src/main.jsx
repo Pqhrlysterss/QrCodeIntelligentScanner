@@ -283,7 +283,7 @@ function App() {
       if (legacyError) console.warn("Legacy QScans account lookup failed", legacyError);
       const { data: paidRows, error: paidError } = await supabase
         .from("qscans_subscriptions")
-        .select("plan_code,status,current_period_end")
+        .select("plan_code,status,current_period_end,provider")
         .eq("user_id", session.user.id)
         .in("status", ["active", "trialing"])
         .or("current_period_end.is.null,current_period_end.gt."+new Date().toISOString())
@@ -291,7 +291,7 @@ function App() {
         .limit(20);
       if (paidError) console.warn("QScans billing entitlement lookup failed", paidError);
       const activePlans = paidRows || [];
-      const paidPlan = activePlans.find(row => row.plan_code === "all_tools_premium")?.plan_code || activePlans[0]?.plan_code || "";
+      const paidPlan = activePlans.find(row => row.plan_code === "all_tools_premium")?.plan_code || activePlans.find(row => row.provider === "admin")?.plan_code || activePlans[0]?.plan_code || "";
       const legacyPlan = isOwner ? "Admin" : (String(legacy?.legacy_role || "Free").toLowerCase() === "admin" ? "Free" : legacy?.legacy_role || "Free");
       const role = isOwner
         ? "Admin"
@@ -532,7 +532,7 @@ function App() {
     }
     return () => window.removeEventListener("popstate", syncFromAddress);
   }, []);
-  useEffect(() => { if (!session?.user || !supabase || active !== "Plans & Billing") return; let alive = true; let timer = null; let stop = null; const refreshPlan = async () => { const { data, error } = await supabase.from("qscans_subscriptions").select("plan_code,status").eq("user_id", session.user.id).in("status", ["active", "trialing"]).or("current_period_end.is.null,current_period_end.gt."+new Date().toISOString()).order("current_period_end", { ascending: false }).limit(20); if (!alive || error || !data?.[0]) return; const plan = data.find(row => row.plan_code === "all_tools_premium")?.plan_code || data[0].plan_code; setLegacyRole(current => current.toLowerCase() === "admin" ? current : plan === "all_tools_premium" ? "All-Tools Premium" : plan === "premium" ? "Premium" : plan === "starter" ? "Starter" : plan === "virtual_office" ? "Virtual Office" : current); }; refreshPlan(); if (new URLSearchParams(window.location.search).get("billing") === "success") { timer = window.setInterval(refreshPlan, 2500); stop = window.setTimeout(() => window.clearInterval(timer), 30000); } return () => { alive = false; if (timer) window.clearInterval(timer); if (stop) window.clearTimeout(stop); }; }, [session, active]);
+  useEffect(() => { if (!session?.user || !supabase || active !== "Plans & Billing") return; let alive = true; let timer = null; let stop = null; const refreshPlan = async () => { const { data, error } = await supabase.from("qscans_subscriptions").select("plan_code,status,provider,current_period_end").eq("user_id", session.user.id).in("status", ["active", "trialing"]).or("current_period_end.is.null,current_period_end.gt."+new Date().toISOString()).order("current_period_end", { ascending: false }).limit(20); if (!alive || error || !data?.[0]) return; const plan = data.find(row => row.plan_code === "all_tools_premium")?.plan_code || data.find(row => row.provider === "admin")?.plan_code || data[0].plan_code; setLegacyRole(current => current.toLowerCase() === "admin" ? current : plan === "all_tools_premium" ? "All-Tools Premium" : plan === "premium" ? "Premium" : plan === "starter" ? "Starter" : plan === "virtual_office" ? "Virtual Office" : current); }; refreshPlan(); if (new URLSearchParams(window.location.search).get("billing") === "success") { timer = window.setInterval(refreshPlan, 2500); stop = window.setTimeout(() => window.clearInterval(timer), 30000); } return () => { alive = false; if (timer) window.clearInterval(timer); if (stop) window.clearTimeout(stop); }; }, [session, active]);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [mode, setMode] = useState("qr");
   const [value, setValue] = useState("https://www.qscans.top");
