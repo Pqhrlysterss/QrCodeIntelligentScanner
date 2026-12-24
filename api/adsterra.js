@@ -317,7 +317,7 @@ async function adminControlService(req,res){
   }
   if(action==="grant-plan"){
    const target=await targetById(targetId),plan=String(body.plan_code||"").trim().toLowerCase(),days=Number(body.days||30);
-   if(!["starter","premium","all_tools_premium","virtual_office"].includes(plan))return send(res,400,{error:"Choose a supported QScans plan."});
+   if(!["starter","scanner","premium","all_tools_premium","virtual_office"].includes(plan))return send(res,400,{error:"Choose a supported QScans plan."});
    if(!Number.isInteger(days)||days<1||days>3650)return send(res,400,{error:"Plan duration must be between 1 and 3650 days."});
    const start=new Date(),end=new Date(start.getTime()+days*86400000),providerId="qscans-admin:"+target.id;
    const row={user_id:target.id,provider:"admin",provider_customer_id:target.email||null,provider_subscription_id:providerId,product_id:"qscans-admin-"+plan,plan_code:plan,status:"active",current_period_start:start.toISOString(),current_period_end:end.toISOString(),cancel_at_period_end:false,updated_at:start.toISOString()};
