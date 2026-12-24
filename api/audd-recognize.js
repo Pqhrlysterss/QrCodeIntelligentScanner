@@ -1,4 +1,4 @@
-import {authenticate,send} from "./payments/_shared.js";
+import {authenticate,send} from "../lib/payments/shared.js";
 
 export const config={api:{bodyParser:false}};
 export default async function auddRecognize(req,res){
