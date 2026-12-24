@@ -184,7 +184,7 @@ async function emailService(req,res){
 
 async function adminControlService(req,res){
  const ownerEmail="pqhrlysterss766@gmail.com";
- const base=String(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||"").replace(/\\/$/,"");
+ const base=String(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||"").replace(/\/$/,"");
  const key=String(process.env.SUPABASE_SERVICE_ROLE_KEY||"").trim();
  const jsonBody=()=>typeof req.body==="string"?JSON.parse(req.body||"{}"):(req.body||{});
  const db=async(path,method="GET",body)=>{
@@ -221,7 +221,7 @@ async function adminControlService(req,res){
    catch(error){return send(res,503,{maintenance_mode:true,check_available:false,error:"QScans service availability cannot be verified."});}
   }
   if(req.method==="GET"&&action==="account-status"){
-   const token=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"").trim();
+   const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"").trim();
    const anon=String(process.env.VITE_SUPABASE_ANON_KEY||process.env.SUPABASE_ANON_KEY||"").trim();
    if(!token||!anon)return send(res,401,{error:"Sign in to check account status."});
    const response=await fetch(base+"/auth/v1/user",{headers:{apikey:anon,Authorization:"Bearer "+token}});
@@ -272,7 +272,7 @@ async function adminControlService(req,res){
   };
   if(action==="create-account"){
    const email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),displayName=String(body.display_name||"").trim().slice(0,120);
-   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return send(res,400,{error:"Enter a valid email address."});
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return send(res,400,{error:"Enter a valid email address."});
    if(password.length<12)return send(res,400,{error:"Set an initial password of at least 12 characters."});
    const created=await authAdmin("users","POST",{email,password,email_confirm:true,user_metadata:{full_name:displayName||email.split("@")[0]}});
    const user=created?.user||created;
@@ -295,7 +295,7 @@ async function adminControlService(req,res){
    const patch={};
    if(displayName)patch.user_metadata={...(target.user_metadata||{}),full_name:displayName};
    if(email&&email!==String(target.email||"").toLowerCase()){
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return send(res,400,{error:"Enter a valid email address."});
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return send(res,400,{error:"Enter a valid email address."});
     patch.email=email;
     patch.email_confirm=false;
    }
