@@ -182,6 +182,155 @@ async function emailService(req,res){
   }catch(error){return send(res,error.status||500,{error:error.message||"Email diagnostics failed."});}
 }
 
+async function adminControlService(req,res){
+ const ownerEmail="pqhrlysterss766@gmail.com";
+ const base=String(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||"").replace(/\\/$/,"");
+ const key=String(process.env.SUPABASE_SERVICE_ROLE_KEY||"").trim();
+ const jsonBody=()=>typeof req.body==="string"?JSON.parse(req.body||"{}"):(req.body||{});
+ const db=async(path,method="GET",body)=>{
+  if(!base||!key)throw Object.assign(new Error("Supabase server administration is not configured."),{status:503});
+  const response=await fetch(base+"/rest/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+key,Accept:"application/json","Content-Type":"application/json",Prefer:"return=representation"},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+  const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null;}catch{data={message:raw.slice(0,300)};}
+  if(!response.ok)throw Object.assign(new Error(data?.message||data?.error_description||"Supabase database request failed."),{status:response.status>=500?502:response.status});
+  return data;
+ };
+ const authAdmin=async(path,method="GET",body)=>{
+  if(!base||!key)throw Object.assign(new Error("Supabase Auth administration is not configured."),{status:503});
+  const response=await fetch(base+"/auth/v1/admin/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+key,Accept:"application/json","Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+  const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null;}catch{data={message:raw.slice(0,300)};}
+  if(!response.ok)throw Object.assign(new Error(data?.msg||data?.message||data?.error_description||"Supabase Auth administration failed."),{status:response.status>=500?502:response.status});
+  return data;
+ };
+ const audit=async(actor,action,target,details={})=>{
+  await db("qscans_admin_audit_logs","POST",{actor_user_id:actor.id,actor_email:actor.email||ownerEmail,action,target_user_id:target?.id||null,target_email:target?.email||null,details});
+ };
+ const requireOwner=async()=>{
+  const actor=await authenticate(req);
+  if(String(actor?.email||"").trim().toLowerCase()!==ownerEmail)throw Object.assign(new Error("Only the designated QScans owner can use this control."),{status:403});
+  return actor;
+ };
+ const readMaintenance=async()=>{
+  const rows=await db("qscans_site_settings?select=setting_value&setting_key=eq.maintenance_mode&limit=1");
+  const value=rows?.[0]?.setting_value;
+  return value?.value===true||value===true;
+ };
+ try{
+  const action=String(req.query?.action||"").trim().toLowerCase();
+  if(req.method==="GET"&&action==="maintenance-status"){
+   try{return send(res,200,{maintenance_mode:await readMaintenance()});}
+   catch(error){return send(res,200,{maintenance_mode:false,check_available:false});}
+  }
+  const actor=await requireOwner();
+  if(req.method==="GET"&&action==="account-status"){
+   const current=await authAdmin("users/"+encodeURIComponent(actor.id));
+   return send(res,200,{active:current?.user?.app_metadata?.qscans_suspended!==true,suspended:current?.user?.app_metadata?.qscans_suspended===true});
+  }
+  if(req.method==="GET"&&action==="directory"){
+   const page=Math.max(1,Math.min(50,Number(req.query?.page)||1));
+   const perPage=100;
+   const [users,subscriptions,auditRows]=await Promise.all([
+    authAdmin("users?page="+page+"&per_page="+perPage),
+    db("qscans_subscriptions?select=*&order=updated_at.desc&limit=1000"),
+    db("qscans_admin_audit_logs?select=*&order=created_at.desc&limit=100")
+   ]);
+   const list=Array.isArray(users?.users)?users.users:[];
+   const safeUsers=list.map(user=>({id:user.id,email:user.email||"",created_at:user.created_at,last_sign_in_at:user.last_sign_in_at,email_confirmed_at:user.email_confirmed_at,banned_until:user.banned_until||null,display_name:user.user_metadata?.full_name||user.user_metadata?.name||"",suspended:user.app_metadata?.qscans_suspended===true}));
+   const emails=new Map(safeUsers.map(user=>[user.id,user.email]));
+   const safeSubs=(subscriptions||[]).map(row=>({...row,user_email:emails.get(row.user_id)||null}));
+   return send(res,200,{users:safeUsers,subscriptions:safeSubs,audit:auditRows||[],page,per_page:perPage,total:users?.total||null,last_page:users?.lastPage||null});
+  }
+  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
+  const body=jsonBody();
+  const targetId=String(body.user_id||"").trim();
+  const targetById=async id=>{
+   if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(id))throw Object.assign(new Error("Select a valid QScans account."),{status:400});
+   const result=await authAdmin("users/"+encodeURIComponent(id));
+   const target=result?.user||result;
+   if(!target?.id)throw Object.assign(new Error("The selected account could not be found."),{status:404});
+   if(String(target.email||"").toLowerCase()===ownerEmail)throw Object.assign(new Error("The official owner account cannot be modified or deleted from this tool."),{status:403});
+   return target;
+  };
+  if(action==="create-account"){
+   const email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),displayName=String(body.display_name||"").trim().slice(0,120);
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return send(res,400,{error:"Enter a valid email address."});
+   if(password.length<12)return send(res,400,{error:"Set an initial password of at least 12 characters."});
+   const created=await authAdmin("users","POST",{email,password,email_confirm:true,user_metadata:{full_name:displayName||email.split("@")[0]}});
+   const user=created?.user||created;
+   if(user?.id)await db("qscans_profiles?on_conflict=user_id","POST",{user_id:user.id,display_name:displayName||email.split("@")[0]});
+   await audit(actor,"create_account",{id:user?.id,email},{email_confirmed:true});
+   return send(res,200,{success:true,user:{id:user?.id,email:user?.email,display_name:displayName}});
+  }
+  if(action==="suspend-account"||action==="restore-account"){
+   const target=await targetById(targetId),suspend=action==="suspend-account";
+   await authAdmin("users/"+encodeURIComponent(target.id),"PUT",{ban_duration:suspend?"876000h":"none",app_metadata:{...(target.app_metadata||{}),qscans_suspended:suspend}});
+   await audit(actor,action,{id:target.id,email:target.email},{session_refresh_required:true});
+   return send(res,200,{success:true,suspended:suspend,message:suspend?"Account suspended. New sign-ins and token refreshes are blocked; the app also checks the suspension flag.":"Account restored. The user can sign in again."});
+  }
+  if(action==="update-account"){
+   const target=await targetById(targetId),displayName=String(body.display_name||"").trim().slice(0,120);
+   if(!displayName)return send(res,400,{error:"Enter a display name."});
+   await authAdmin("users/"+encodeURIComponent(target.id),"PUT",{user_metadata:{...(target.user_metadata||{}),full_name:displayName}});
+   await db("qscans_profiles?user_id=eq."+encodeURIComponent(target.id),"PATCH",{display_name:displayName,updated_at:new Date().toISOString()});
+   await audit(actor,action,{id:target.id,email:target.email},{display_name:displayName});
+   return send(res,200,{success:true});
+  }
+  if(action==="delete-account"){
+   const target=await targetById(targetId);
+   if(String(body.confirm_email||"").trim().toLowerCase()!==String(target.email||"").toLowerCase())return send(res,400,{error:"The confirmation email does not match the selected account."});
+   await audit(actor,action,{id:target.id,email:target.email},{confirmed:true});
+   await authAdmin("users/"+encodeURIComponent(target.id),"DELETE");
+   return send(res,200,{success:true,deleted:true});
+  }
+  if(action==="grant-plan"){
+   const target=await targetById(targetId),plan=String(body.plan_code||"").trim().toLowerCase(),days=Number(body.days||30);
+   if(!["starter","premium","all_tools_premium","virtual_office"].includes(plan))return send(res,400,{error:"Choose a supported QScans plan."});
+   if(!Number.isInteger(days)||days<1||days>3650)return send(res,400,{error:"Plan duration must be between 1 and 3650 days."});
+   const start=new Date(),end=new Date(start.getTime()+days*86400000),providerId="qscans-admin:"+target.id;
+   const row={user_id:target.id,provider:"admin",provider_customer_id:target.email||null,provider_subscription_id:providerId,product_id:"qscans-admin-"+plan,plan_code:plan,status:"active",current_period_start:start.toISOString(),current_period_end:end.toISOString(),cancel_at_period_end:false,updated_at:start.toISOString()};
+   await db("qscans_subscriptions?on_conflict=provider_subscription_id","POST",row);
+   await audit(actor,action,{id:target.id,email:target.email},{plan_code:plan,days,expires_at:end.toISOString(),complimentary:true});
+   return send(res,200,{success:true,subscription:row});
+  }
+  if(action==="revoke-plan"){
+   const target=await targetById(targetId);
+   await db("qscans_subscriptions?provider=eq.admin&provider_subscription_id=eq."+encodeURIComponent("qscans-admin:"+target.id),"DELETE");
+   await audit(actor,action,{id:target.id,email:target.email},{complimentary_access_removed:true});
+   return send(res,200,{success:true});
+  }
+  if(action==="cancel-subscription"||action==="revoke-subscription"){
+   const subscriptionId=String(body.subscription_id||"").trim();
+   if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(subscriptionId))return send(res,400,{error:"Select a valid subscription record."});
+   const found=await db("qscans_subscriptions?select=*&id=eq."+encodeURIComponent(subscriptionId)+"&limit=1");
+   const row=found?.[0];
+   if(!row)return send(res,404,{error:"Subscription record not found."});
+   const target=await targetById(String(row.user_id));
+   if(row.provider==="admin"){
+    await db("qscans_subscriptions?id=eq."+encodeURIComponent(row.id),"DELETE");
+   }else if(row.provider==="stripe"&&row.provider_subscription_id){
+    const stripeKey=String(process.env.STRIPE_SECRET_KEY||"").trim();
+    if(!stripeKey)throw Object.assign(new Error("Stripe is not configured; no subscription change was made."),{status:503});
+    if(action==="cancel-subscription"){
+     const form=new URLSearchParams({cancel_at_period_end:"true"});
+     const response=await fetch("https://api.stripe.com/v1/subscriptions/"+encodeURIComponent(row.provider_subscription_id),{method:"POST",headers:{Authorization:"Bearer "+stripeKey,"Content-Type":"application/x-www-form-urlencoded"},body:form.toString()});
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok)throw Object.assign(new Error(result?.error?.message||"Stripe rejected the cancellation request."),{status:502});
+     await db("qscans_subscriptions?id=eq."+encodeURIComponent(row.id),"PATCH",{cancel_at_period_end:true,updated_at:new Date().toISOString()});
+    }else{
+     const response=await fetch("https://api.stripe.com/v1/subscriptions/"+encodeURIComponent(row.provider_subscription_id),{method:"DELETE",headers:{Authorization:"Bearer "+stripeKey}});
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok)throw Object.assign(new Error(result?.error?.message||"Stripe could not revoke this subscription."),{status:502});
+     await db("qscans_subscriptions?id=eq."+encodeURIComponent(row.id),"PATCH",{status:"canceled",cancel_at_period_end:false,updated_at:new Date().toISOString()});
+    }
+   }else{
+    await db("qscans_subscriptions?id=eq."+encodeURIComponent(row.id),"PATCH",{status:"canceled",cancel_at_period_end:false,updated_at:new Date().toISOString()});
+   }
+   await audit(actor,action,{id:target.id,email:target.email},{subscription_id:row.id,provider:row.provider,plan_code:row.plan_code});
+   return send(res,200,{success:true});
+  }
+  return send(res,400,{error:"Unsupported admin control action."});
+ }catch(error){return send(res,Number(error?.status)||500,{error:String(error?.message||"Admin control request failed.").slice(0,320)});}
+}
+
 async function requireAdmin(user){
   const url=(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||"").replace(/\/$/,"");
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -194,6 +343,7 @@ async function requireAdmin(user){
 }
 
 export default async function handler(req,res){
+  if(String(req.query?.service||"")==="admin-control") return adminControlService(req,res);
   if(String(req.query?.service||"")==="code") return codeService(req,res);
   if(String(req.query?.service||"")==="email") return emailService(req,res);
   if(String(req.query?.service||"")==="domains") {
