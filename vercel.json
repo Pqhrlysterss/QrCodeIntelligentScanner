@@ -21,6 +21,10 @@
       "destination": "/api/adsterra?service=domains"
     },
     {
+      "source": "/api/admin-control",
+      "destination": "/api/adsterra?service=admin-control"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }
