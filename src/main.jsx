@@ -71,7 +71,7 @@ const resolvePageFromLocation = () => {
   if (slug === "sound-media" || slug === "sound-detector") return "Sound";
   return routePageNames.find(page => pageSlug(page) === slug) || slug;
 };
-const allToolsRestrictedPages = new Set(["Office suites","Office Suite", "Spreadsheet Studio", "Excel Studio", "PowerPoint Studio", "Document Studio"]);
+const allToolsRestrictedPages = new Set(["Office Suite", "Spreadsheet Studio", "Excel Studio", "PowerPoint Studio", "Document Studio"]);
 const premiumRestrictedPages = new Set(["PDF Studio"]);
 const freeAccessPages = new Set([
   "Overview", "Qheystv", "Document Scanner", "QR Docs Suite",
