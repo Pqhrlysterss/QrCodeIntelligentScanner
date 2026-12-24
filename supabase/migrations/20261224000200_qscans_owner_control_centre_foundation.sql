@@ -97,7 +97,22 @@ insert into public.qscans_feature_flags(feature_key,enabled,description) values
  ('sound-detector',true,'Sound recognition workspace'),
  ('qheystv',true,'QheysTV entertainment workspace'),
  ('business-workspaces',true,'Business collaboration workspace'),
- ('domain-management',true,'Cloudflare domain management')
+ ('domain-management',true,'Cloudflare domain management'),
+ ('document-scanner',true,'Document scanner workspace'),
+ ('document-converter',true,'Document conversion tools'),
+ ('document-resizer',true,'Document and image resizing tools'),
+ ('document-reader',true,'Document reader workspace'),
+ ('electronic-signature',true,'Electronic signature tools'),
+ ('document-combiner',true,'Document combine and merge tools'),
+ ('video-downloader',true,'Video downloader workspace'),
+ ('social-media-downloader',true,'Social media downloader workspace'),
+ ('passport-photo',true,'Passport photo creator'),
+ ('template-library',true,'Template library'),
+ ('virtual-office',true,'Virtual office services'),
+ ('communications',true,'Communications and messaging tools'),
+ ('qiz-financial-banks',true,'Private owner-only Qiz Financial Banks module'),
+ ('business-services',true,'Business service requests'),
+ ('qr-docs-suite',true,'QR Docs Suite')
 on conflict (feature_key) do nothing;
 
 insert into public.qscans_plan_catalog(plan_code,display_name,description,amount,currency,billing_interval,provider_price_ids,active,sort_order) values
