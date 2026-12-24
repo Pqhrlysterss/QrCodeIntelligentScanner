@@ -8,6 +8,8 @@ function slug(value) {
 }
 const KNOWN_PLANS = {
   price_1UdrzqGrbR3TORVSTxJ2RwbU: "starter",
+  price_1UdqoAGrbR3TORVSEigsSrSm: "starter",
+  price_1Udqn7GrbR3TORVSIHD8uKEp: "premium",
   price_1UdryWGrbR3TORVSYfKBvd0Y: "premium",
   price_1UewHdGrbR3TORVS8mc6IPCF: "virtual_office",
   price_1UewDJGrbR3TORVSFkLN0hK4: "virtual_office",
