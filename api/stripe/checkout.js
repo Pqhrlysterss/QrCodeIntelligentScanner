@@ -53,7 +53,7 @@ export default async function handler(req, res) {
     }
     const planCode = KNOWN_PLANS[price.id] || product.metadata?.plan || slug(product.name);
     if(price.recurring){
-      const adminUrl=String(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||"").replace(/\\/$/,"");
+      const adminUrl=String(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||"").replace(/\\x2f+$/,"");
       const serviceKey=String(process.env.SUPABASE_SERVICE_ROLE_KEY||"").trim();
       if(!adminUrl||!serviceKey)return send(res,503,{error:"The managed QScans plan catalogue is unavailable; checkout is paused."});
       const planResponse=await fetch(adminUrl+"/rest/v1/qscans_plan_catalog?select=plan_code,active,provider_price_ids&plan_code=eq."+encodeURIComponent(planCode)+"&limit=1",{headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey,Accept:"application/json"}});
