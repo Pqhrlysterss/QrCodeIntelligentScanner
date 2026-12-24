@@ -43,7 +43,7 @@ export default function VisualSiteBuilder({supabase,user,pages=[],records=[],acc
  const record=records.find(x=>x.page_slug===slug);
  const activePage=pageOptions.find(page=>page.slug===slug)||{name:title||"Selected page",slug};
  const livePageUrl=window.location.origin+(slug==="home"?"/?edit-homepage=1&visual-edit=1":"/"+slug+"?visual-edit=1");
- const isNativePage=Boolean(slug!=="home"&&!record&&!draftPage);
+ const isNativePage=Boolean(!draftPage&&blocks.length===0&&(slug==="home"||pages.some(name=>slugify(name)===slug)));
  useEffect(()=>{
   const row=records.find(x=>x.page_slug===slug);
   setTitle(row?.title||pageOptions.find(x=>x.slug===slug)?.name||"New page");
