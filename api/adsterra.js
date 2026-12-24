@@ -220,11 +220,19 @@ async function adminControlService(req,res){
    try{return send(res,200,{maintenance_mode:await readMaintenance()});}
    catch(error){return send(res,200,{maintenance_mode:false,check_available:false});}
   }
-  const actor=await requireOwner();
   if(req.method==="GET"&&action==="account-status"){
-   const current=await authAdmin("users/"+encodeURIComponent(actor.id));
-   return send(res,200,{active:current?.user?.app_metadata?.qscans_suspended!==true,suspended:current?.user?.app_metadata?.qscans_suspended===true});
+   const token=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"").trim();
+   const anon=String(process.env.VITE_SUPABASE_ANON_KEY||process.env.SUPABASE_ANON_KEY||"").trim();
+   if(!token||!anon)return send(res,401,{error:"Sign in to check account status."});
+   const response=await fetch(base+"/auth/v1/user",{headers:{apikey:anon,Authorization:"Bearer "+token}});
+   const sessionUser=await response.json().catch(()=>({}));
+   if(!response.ok||!sessionUser?.id)return send(res,401,{error:"Your session is invalid or expired."});
+   const currentResult=await authAdmin("users/"+encodeURIComponent(sessionUser.id));
+   const current=currentResult?.user||currentResult;
+   const suspended=current?.app_metadata?.qscans_suspended===true;
+   return send(res,200,{active:!suspended,suspended});
   }
+  const actor=await requireOwner();
   if(req.method==="GET"&&action==="directory"){
    const page=Math.max(1,Math.min(50,Number(req.query?.page)||1));
    const perPage=100;
