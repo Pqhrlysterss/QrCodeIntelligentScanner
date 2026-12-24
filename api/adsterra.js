@@ -271,8 +271,10 @@ async function adminControlService(req,res){
   if(action==="suspend-account"||action==="restore-account"){
    const target=await targetById(targetId),suspend=action==="suspend-account";
    await authAdmin("users/"+encodeURIComponent(target.id),"PUT",{ban_duration:suspend?"876000h":"0s",app_metadata:{...(target.app_metadata||{}),qscans_suspended:suspend}});
-   await audit(actor,action,{id:target.id,email:target.email},{session_refresh_required:true});
-   return send(res,200,{success:true,suspended:suspend,message:suspend?"Account suspended. New sign-ins and token refreshes are blocked; the app also checks the suspension flag.":"Account restored. The user can sign in again."});
+   let revokedSessions=0;
+   if(suspend){const result=await db("rpc/qscans_admin_revoke_sessions","POST",{p_user_id:target.id});revokedSessions=Number(result)||0;}
+   await audit(actor,action,{id:target.id,email:target.email},{sessions_revoked:revokedSessions,access_tokens_checked_by_app:true});
+   return send(res,200,{success:true,suspended:suspend,sessions_revoked:revokedSessions,message:suspend?"Account suspended. Refresh sessions were revoked and QScans app/API requests now reject the suspended account. An already-issued access token may remain valid for direct database requests until its expiry.":"Account restored. The user can sign in again."});
   }
   if(action==="update-account"){
    const target=await targetById(targetId),displayName=String(body.display_name||"").trim().slice(0,120),email=String(body.email||"").trim().toLowerCase();
