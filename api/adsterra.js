@@ -234,7 +234,7 @@ async function adminControlService(req,res){
   }
   const actor=await requireOwner();
   if(req.method==="GET"&&action==="directory"){
-   const page=Math.max(1,Math.min(50,Number(req.query?.page)||1));
+   const page=Math.max(1,Math.min(100,Number(req.query?.page)||1));
    const perPage=100;
    const usersPromise=(async()=>{
     const first=await authAdmin("users?page=1&per_page=1000");
