@@ -217,8 +217,8 @@ async function adminControlService(req,res){
  try{
   const action=String(req.query?.action||"").trim().toLowerCase();
   if(req.method==="GET"&&action==="maintenance-status"){
-   try{return send(res,200,{maintenance_mode:await readMaintenance()});}
-   catch(error){return send(res,200,{maintenance_mode:false,check_available:false});}
+   try{return send(res,200,{maintenance_mode:await readMaintenance(),check_available:true});}
+   catch(error){return send(res,503,{maintenance_mode:true,check_available:false,error:"QScans service availability cannot be verified."});}
   }
   if(req.method==="GET"&&action==="account-status"){
    const token=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"").trim();
