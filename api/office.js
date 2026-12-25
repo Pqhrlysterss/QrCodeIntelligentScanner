@@ -1,4 +1,5 @@
 import {send,bodyOf,authenticate} from "../lib/payments/shared.js";
+import {tools,onlyofficeTools} from "../lib/office-tools-catalog.js";
 
 async function adminConfig(user){
  const url=(process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL||"").replace(/\/$/,""),key=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -42,7 +43,15 @@ async function documentNotification(req,res,user){
 }
 export default async function handler(req,res){
  try{
-  const user=await authenticate(req),action=String(req.query?.action||"");
+  const action=String(req.query?.action||"");
+  if(action==="tools"){
+   if(req.method!=="GET")return send(res,405,{error:"Method not allowed."});
+   const onlyOffice=String(req.query?.catalog||"").toLowerCase()==="onlyoffice";
+   res.setHeader("Cache-Control",onlyOffice?"public, s-maxage=300, stale-while-revalidate=900":"public, s-maxage=60, stale-while-revalidate=300");
+   const list=onlyOffice?onlyofficeTools:tools;
+   return send(res,200,{success:true,source:onlyOffice?"ONLYOFFICE official product and developer documentation":"qscans-office-tools-api",source_url:onlyOffice?"https://www.onlyoffice.com/docs":undefined,updated_at:new Date().toISOString(),count:list.length,tools:list});
+  }
+  const user=await authenticate(req);
   if(action==="admin-inbox")return await adminInbox(req,res,user);
   if(action==="document-notification")return await documentNotification(req,res,user);
   return send(res,404,{error:"Unknown office action."});
