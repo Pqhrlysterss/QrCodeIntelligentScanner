@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/api/office-tools", "destination": "/api/office?action=tools" },
     {
       "source": "/api/youtube",
       "destination": "/api/document-ai?action=youtube"
