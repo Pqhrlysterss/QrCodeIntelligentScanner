@@ -1,4 +1,4 @@
-const json=(res,status,data)=>{res.status(status).setHeader("Content-Type","application/json; charset=utf-8").setHeader("Cache-Control","no-store, max-age=0").end(JSON.stringify(data));};
+const json=(res,status,data)=>{res.statusCode=status;res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","no-store, max-age=0");res.end(JSON.stringify(data));};
 export default async function handler(req,res){
  if(req.method!=="GET"){res.setHeader("Allow","GET");return json(res,405,{error:"Method not allowed."});}
  const configuredUrl=String(process.env.ONLYOFFICE_DOCS_URL||"").trim();
