@@ -1286,3 +1286,25 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
   .qscans-site .qs-top .qs-brand > .qs-brand-copy b{font-size:17px !important;}
   .qscans-site .qs-top .qs-brand > .qs-brand-copy small{font-size:11px !important;}
 }
+
+
+/* One uploaded brand mark shared by the public header and site identity. */
+.qscans-site .qs-top .qs-header-brand-logo{
+  display:block !important;
+  width:48px !important;
+  height:48px !important;
+  min-width:48px !important;
+  flex:0 0 48px !important;
+  object-fit:contain !important;
+  object-position:center !important;
+  border-radius:9px !important;
+  background:transparent !important;
+}
+@media(max-width:520px){
+  .qscans-site .qs-top .qs-header-brand-logo{
+    width:42px !important;
+    height:42px !important;
+    min-width:42px !important;
+    flex-basis:42px !important;
+  }
+}
