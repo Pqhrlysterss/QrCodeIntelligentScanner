@@ -220,7 +220,7 @@ async function youtubeSearch(req,res){
   const defaults={"for-you":"new official entertainment releases movies series sports music",nollywood:"new Nollywood official movies trailers",bollywood:"new Bollywood official movies trailers",series:"new web series official episodes",shows:"new TV shows official clips episodes talk shows reality shows",documentaries:"new documentary films official episodes",action:"new action movie official trailers clips",wwe:"WWE latest official highlights interviews",boxing:"boxing latest official highlights interviews",live:"live sports football netball boxing WWE events",movies:"new film animation official trailers",sports:"latest sports highlights official",music:"new official music videos",news:"latest news current affairs",autos:"new automotive cars vehicles",animals:"pets animals wildlife",travel:"travel events destinations",gaming:"new gaming gameplay",people:"people blogs",comedy:"new comedy",entertainment:"new entertainment",howto:"new how to tutorials style",education:"new educational learning",science:"new science technology",nonprofits:"nonprofit activism",cartoons:"new cartoons animated series official clips",nickelodeon:"Nickelodeon official cartoons kids shows",football:"football soccer latest official highlights goals",netball:"netball latest matches live events highlights",basketball:"basketball official highlights",rugby:"rugby union league official highlights",cricket:"cricket official highlights",tennis:"tennis official highlights",athletics:"athletics track field official highlights",motorsports:"motorsports Formula 1 rally official highlights",trailers:"new official movie trailers"};
   const categoryIds={movies:"1",autos:"2",music:"10",animals:"15",sports:"17",travel:"19",gaming:"20",people:"22",comedy:"23",entertainment:"24",news:"25",howto:"26",education:"27",science:"28",nonprofits:"29",shows:"43",trailers:"44"};
   const buildParams=(term,eventType="",token="")=>{
-    const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"18",q:term,regionCode:"ZM",relevanceLanguage:"en",safeSearch:"moderate",videoEmbeddable:"true",videoSyndicated:"true",order:"date"});
+    const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"50",q:term,relevanceLanguage:"en",safeSearch:"none",order:"date"});
     if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);
     if(eventType)params.set("eventType",eventType);
     if(token)params.set("pageToken",token);
@@ -241,24 +241,30 @@ async function youtubeSearch(req,res){
   try{
     if(category==="live"){
       const term=q||defaults.live;
-      const [liveBody,upcomingBody]=await Promise.all([
+      const [liveBody,upcomingBody,archiveBody]=await Promise.all([
         request(buildParams(term,"live")),
-        request(buildParams(term,"upcoming"))
+        request(buildParams(term,"upcoming")),
+        request(buildParams(q||"recent live event full replay highlights sports entertainment","",pageToken))
       ]);
       const liveItems=mapItems(liveBody).map(item=>({...item,live:true,upcoming:false}));
       const upcomingItems=mapItems(upcomingBody).map(item=>({...item,live:false,upcoming:true}));
+      const archiveItems=mapItems(archiveBody).map(item=>({...item,live:false,upcoming:false}));
       const seen=new Set();
-      const items=[...liveItems,...upcomingItems].filter(item=>!seen.has(item.id)&&seen.add(item.id));
-      return res.status(200).json({items,nextPageToken:null,refreshedAt:new Date().toISOString(),liveCount:liveItems.length,upcomingCount:upcomingItems.length});
+      const items=[...liveItems,...upcomingItems,...archiveItems].filter(item=>!seen.has(item.id)&&seen.add(item.id));
+      return res.status(200).json({items,nextPageToken:archiveBody.nextPageToken||null,refreshedAt:new Date().toISOString(),liveCount:liveItems.length,upcomingCount:upcomingItems.length,archiveCount:archiveItems.length});
     }
-    const body=await request(buildParams(q||defaults[category],"",pageToken));
+    const term=q||defaults[category];
+    const body=await request(buildParams(term,"",pageToken));
     let items=mapItems(body);
+    let nextPageToken=body.nextPageToken||null;
     if(!items.length&&!pageToken){
       const broad=buildParams(q||defaults[category]);
-      broad.delete("videoCategoryId");broad.delete("regionCode");
-      items=mapItems(await request(broad));
+      broad.delete("videoCategoryId");
+      const broadBody=await request(broad);
+      items=mapItems(broadBody);
+      nextPageToken=broadBody.nextPageToken||null;
     }
-    return res.status(200).json({items,nextPageToken:body.nextPageToken||null,refreshedAt:new Date().toISOString()});
+    return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length});
   }catch(error){
     if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
     const status=error?.status===403?503:502;
