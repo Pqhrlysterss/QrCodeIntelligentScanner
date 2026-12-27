@@ -207,7 +207,7 @@ async function cloudflareStreamSearch(req,res){
 }
 
 async function youtubeSearch(req,res){
-  res.setHeader("Cache-Control","s-maxage=300, stale-while-revalidate=600");
+  res.setHeader("Cache-Control","s-maxage=45, stale-while-revalidate=90");
   const key=String(process.env.YOUTUBE_API_KEY||"").trim();
   if(!key)return res.status(503).json({error:"YouTube API is not configured on the QScans production server."});
   const allowed=new Set(["for-you","nollywood","bollywood","series","shows","documentaries","action","wwe","boxing","live","movies","sports","music","news","autos","animals","travel","gaming","people","comedy","entertainment","howto","education","science","nonprofits","cartoons","nickelodeon","football","netball","basketball","rugby","cricket","tennis","athletics","motorsports","trailers"]);
@@ -215,20 +215,53 @@ async function youtubeSearch(req,res){
   if(!allowed.has(category))return res.status(400).json({error:"Unknown entertainment category."});
   const q=String(req.query?.q||"").trim().slice(0,100);
   const pageToken=String(req.query?.pageToken||"").slice(0,300);
-  const defaults={"for-you":"popular entertainment trailers series sports music",nollywood:"Nollywood official movies trailers",bollywood:"Bollywood official movies trailers",series:"popular web series official episodes",shows:"TV shows official clips episodes talk shows reality shows",documentaries:"documentary films official full episodes",action:"action movie official trailers clips",wwe:"WWE official highlights interviews",boxing:"boxing official highlights interviews",live:"live sports now",movies:"film animation official trailers",sports:"sports highlights official",music:"official music videos",news:"news current affairs",autos:"automotive cars vehicles",animals:"pets animals wildlife",travel:"travel events destinations",gaming:"gaming gameplay",people:"people blogs",comedy:"comedy",entertainment:"entertainment",howto:"how to tutorials style",education:"educational learning",science:"science technology",nonprofits:"nonprofit activism",cartoons:"cartoons animated series official clips",nickelodeon:"Nickelodeon official cartoons kids shows",football:"football soccer official highlights goals",netball:"netball match highlights skills",basketball:"basketball official highlights",rugby:"rugby union league official highlights",cricket:"cricket official highlights",tennis:"tennis official highlights",athletics:"athletics track field official highlights",motorsports:"motorsports Formula 1 rally official highlights",trailers:"official movie trailers"};
-  const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"18",q:q||defaults[category],regionCode:"ZM",relevanceLanguage:"en",safeSearch:"moderate",videoEmbeddable:"true",videoSyndicated:"true",order:category==="sports"||category==="news"?"viewCount":"relevance"});
+  const defaults={"for-you":"new official entertainment releases movies series sports music",nollywood:"new Nollywood official movies trailers",bollywood:"new Bollywood official movies trailers",series:"new web series official episodes",shows:"new TV shows official clips episodes talk shows reality shows",documentaries:"new documentary films official episodes",action:"new action movie official trailers clips",wwe:"WWE latest official highlights interviews",boxing:"boxing latest official highlights interviews",live:"live sports football netball boxing WWE events",movies:"new film animation official trailers",sports:"latest sports highlights official",music:"new official music videos",news:"latest news current affairs",autos:"new automotive cars vehicles",animals:"pets animals wildlife",travel:"travel events destinations",gaming:"new gaming gameplay",people:"people blogs",comedy:"new comedy",entertainment:"new entertainment",howto:"new how to tutorials style",education:"new educational learning",science:"new science technology",nonprofits:"nonprofit activism",cartoons:"new cartoons animated series official clips",nickelodeon:"Nickelodeon official cartoons kids shows",football:"football soccer latest official highlights goals",netball:"netball latest matches live events highlights",basketball:"basketball official highlights",rugby:"rugby union league official highlights",cricket:"cricket official highlights",tennis:"tennis official highlights",athletics:"athletics track field official highlights",motorsports:"motorsports Formula 1 rally official highlights",trailers:"new official movie trailers"};
   const categoryIds={movies:"1",autos:"2",music:"10",animals:"15",sports:"17",travel:"19",gaming:"20",people:"22",comedy:"23",entertainment:"24",news:"25",howto:"26",education:"27",science:"28",nonprofits:"29",shows:"43",trailers:"44"};
-  if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);
-  
-  if(pageToken)params.set("pageToken",pageToken);
+  const buildParams=(term,eventType="",token="")=>{
+    const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"18",q:term,regionCode:"ZM",relevanceLanguage:"en",safeSearch:"moderate",videoEmbeddable:"true",videoSyndicated:"true",order:"date"});
+    if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);
+    if(eventType)params.set("eventType",eventType);
+    if(token)params.set("pageToken",token);
+    return params;
+  };
+  const request=async params=>{
+    const upstream=await fetch("https://www.googleapis.com/youtube/v3/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)});
+    const body=await upstream.json().catch(()=>({}));
+    if(!upstream.ok){const error=new Error(body?.error?.message||"YouTube could not complete the catalogue request.");error.status=upstream.status;throw error;}
+    return body;
+  };
+  const mapItems=body=>(body.items||[]).filter(x=>x.id?.videoId).map(x=>({
+    id:x.id.videoId,title:x.snippet?.title||"Untitled video",description:x.snippet?.description||"",
+    channelTitle:x.snippet?.channelTitle||"",publishedAt:x.snippet?.publishedAt||"",
+    live:x.snippet?.liveBroadcastContent==="live",upcoming:x.snippet?.liveBroadcastContent==="upcoming",
+    thumbnail:x.snippet?.thumbnails?.high?.url||x.snippet?.thumbnails?.medium?.url||x.snippet?.thumbnails?.default?.url||""
+  }));
   try{
-    let upstream=await fetch("https://www.googleapis.com/youtube/v3/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
-    let body=await upstream.json().catch(()=>({}));
-    if(!upstream.ok)return res.status(upstream.status===403?503:502).json({error:body?.error?.message||"YouTube could not complete the video search."});
-    if(!(body.items||[]).some(x=>x.id?.videoId)&&!pageToken){const broad=new URLSearchParams(params);broad.delete("videoCategoryId");broad.delete("regionCode");broad.set("q",q||defaults[category]);upstream=await fetch("https://www.googleapis.com/youtube/v3/search?"+broad.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});body=await upstream.json().catch(()=>({}));if(!upstream.ok)return res.status(upstream.status===403?503:502).json({error:body?.error?.message||"YouTube could not complete the video search."});}
-    const items=(body.items||[]).filter(x=>x.id?.videoId).map(x=>({id:x.id.videoId,title:x.snippet?.title||"Untitled video",description:x.snippet?.description||"",channelTitle:x.snippet?.channelTitle||"",publishedAt:x.snippet?.publishedAt||"",live:x.snippet?.liveBroadcastContent==="live",thumbnail:x.snippet?.thumbnails?.high?.url||x.snippet?.thumbnails?.medium?.url||x.snippet?.thumbnails?.default?.url||""}));
-    return res.status(200).json({items,nextPageToken:body.nextPageToken||null});
-  }catch(error){return res.status(502).json({error:error?.name==="TimeoutError"?"YouTube search timed out. Please try again.":"Could not connect to YouTube right now."});}
+    if(category==="live"){
+      const term=q||defaults.live;
+      const [liveBody,upcomingBody]=await Promise.all([
+        request(buildParams(term,"live")),
+        request(buildParams(term,"upcoming"))
+      ]);
+      const liveItems=mapItems(liveBody).map(item=>({...item,live:true,upcoming:false}));
+      const upcomingItems=mapItems(upcomingBody).map(item=>({...item,live:false,upcoming:true}));
+      const seen=new Set();
+      const items=[...liveItems,...upcomingItems].filter(item=>!seen.has(item.id)&&seen.add(item.id));
+      return res.status(200).json({items,nextPageToken:null,refreshedAt:new Date().toISOString(),liveCount:liveItems.length,upcomingCount:upcomingItems.length});
+    }
+    const body=await request(buildParams(q||defaults[category],"",pageToken));
+    let items=mapItems(body);
+    if(!items.length&&!pageToken){
+      const broad=buildParams(q||defaults[category]);
+      broad.delete("videoCategoryId");broad.delete("regionCode");
+      items=mapItems(await request(broad));
+    }
+    return res.status(200).json({items,nextPageToken:body.nextPageToken||null,refreshedAt:new Date().toISOString()});
+  }catch(error){
+    if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
+    const status=error?.status===403?503:502;
+    return res.status(status).json({error:error?.message||"Could not retrieve the Qheystv catalogue."});
+  }
 }
 
 export default async function handler(req, res) {
