@@ -63,36 +63,34 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
   if(lencoSdkPromise)return lencoSdkPromise;
   lencoSdkPromise=new Promise((resolve,reject)=>{
    const src="https://pay.lenco.co/js/v1/inline.js";
-   let script=document.querySelector('script[data-qscans-lenco-sdk="production"]');
-   let settled=false;
+   let settled=false,attempts=0,script=null,pollTimer=null,loadTimer=null;
    const finish=(error)=>{
     if(settled)return;settled=true;
-    if(error)reject(error);
-    else if(window.LencoPay&&typeof window.LencoPay.getPaid==="function")resolve(window.LencoPay);
-    else reject(new Error("Lenco checkout did not expose its payment function after loading. No payment was submitted. Please retry."));
+    if(pollTimer)window.clearInterval(pollTimer);
+    if(loadTimer)window.clearTimeout(loadTimer);
+    if(error){if(script?.parentNode)script.parentNode.removeChild(script);reject(error);}
+    else resolve(window.LencoPay);
    };
-   let readyAttempts=0;
-   const waitForLenco=()=>{
+   const check=()=>{
     if(window.LencoPay&&typeof window.LencoPay.getPaid==="function"){finish(null);return;}
-    if(readyAttempts++<20){window.setTimeout(waitForLenco,50);return;}
-    finish(new Error("Lenco checkout loaded but its payment function did not initialise. No payment was submitted. Please retry."));
+    attempts++;
+    if(attempts>=100)finish(new Error("Lenco's payment function was not available after the checkout script loaded. No payment was submitted. Please retry or contact support."));
    };
-   const loaded=()=>{if(script)script.dataset.qscansLoaded="true";waitForLenco();};
-   const failed=()=>{if(script?.parentNode)script.parentNode.removeChild(script);lencoSdkPromise=null;finish(new Error("Lenco checkout could not load. No payment was submitted. Please retry."));};
-   if(!script){
-    script=document.createElement("script");
-    script.src=src;
-    script.async=true;
-    script.dataset.qscansLencoSdk="production";
-    script.addEventListener("load",loaded,{once:true});
-    script.addEventListener("error",failed,{once:true});
-    document.head.appendChild(script);
-   }else if(script.dataset.qscansLoaded==="true"||script.readyState==="complete"){
-    loaded();
-   }else{
-    script.addEventListener("load",loaded,{once:true});
-    script.addEventListener("error",failed,{once:true});
-   }
+   // A previous failed load can leave a completed script tag without the SDK
+   // global. Remove that stale tag and fetch a fresh copy instead of trusting it.
+   document.querySelectorAll('script[src^="https://pay.lenco.co/js/v1/inline.js"]').forEach(node=>node.parentNode?.removeChild(node));
+   script=document.createElement("script");
+   script.src=src;
+   script.async=true;
+   script.dataset.qscansLencoSdk="production";
+   script.onload=()=>{
+    attempts=0;
+    pollTimer=window.setInterval(check,100);
+    check();
+   };
+   script.onerror=()=>finish(new Error("Lenco's checkout script could not be downloaded. No payment was submitted. Check the connection and retry."));
+   loadTimer=window.setTimeout(()=>finish(new Error("Lenco checkout timed out while loading. No payment was submitted. Please retry.")),15000);
+   document.head.appendChild(script);
   }).catch(error=>{lencoSdkPromise=null;throw error;});
   return lencoSdkPromise;
  };
