@@ -1308,3 +1308,15 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
     flex-basis:42px !important;
   }
 }
+
+
+/* Keep the uploaded homepage logo as its own corner mark, separate from the site name and tagline. */
+.qscans-site .qs-top .qs-brand{gap:14px !important;flex:0 1 520px !important;}
+.qscans-site .qs-top .qs-header-brand-logo{width:52px !important;height:52px !important;min-width:52px !important;flex:0 0 52px !important;object-fit:contain !important;border-radius:8px !important;}
+.qscans-site .qs-top .qs-brand-copy{flex:1 1 auto !important;}
+.public-header-external-ad{margin:8px auto 6px !important;padding:0 12px !important;border:0 !important;background:transparent !important;}
+.public-ad-leaderboard{margin:0 auto 16px !important;padding:0 !important;max-width:760px !important;}
+.public-ad-leaderboard .qscans-ad-label{display:block;text-align:center;font-size:9px;letter-spacing:.08em;color:#94a3b8;}
+.public-ad-leaderboard .qscans-ad-render{min-height:60px;display:flex;justify-content:center;align-items:center;}
+.public-ad-leaderboard iframe{width:min(100%,468px) !important;height:60px !important;}
+@media(max-width:520px){.qscans-site .qs-top .qs-brand{gap:10px !important}.qscans-site .qs-top .qs-header-brand-logo{width:44px !important;height:44px !important;min-width:44px !important;flex-basis:44px !important;}}
