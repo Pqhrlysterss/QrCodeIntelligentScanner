@@ -178,6 +178,7 @@ async function cloudflareStreamSearch(req,res){
   const token=String(process.env.CLOUDFLARE_STREAM_API_TOKEN||"").trim();
   if(!accountId||!token)return res.status(503).json({error:"Cloudflare Stream is not configured yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_STREAM_API_TOKEN to the QScans production environment."});
   const query=String(req.query?.q||"").trim().slice(0,100).toLowerCase();
+  const category=String(req.query?.category||"for-you").trim().toLowerCase();
   try{
     const upstream=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(accountId)+"/stream?per_page=1000",{
       headers:{Authorization:"Bearer "+token,Accept:"application/json"},
@@ -191,6 +192,7 @@ async function cloudflareStreamSearch(req,res){
     const customerCode=String(process.env.CLOUDFLARE_STREAM_CUSTOMER_CODE||"").trim();
     const items=(Array.isArray(body.result)?body.result:[])
       .filter(video=>video?.uid&&video?.readyToStream===true)
+      .filter(video=>category!=="live"||video.status?.state==="inprogress")
       .filter(video=>!query||String(video.meta?.name||video.filename||"").toLowerCase().includes(query))
       .map(video=>{
         const uid=String(video.uid);
