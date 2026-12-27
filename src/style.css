@@ -1159,3 +1159,55 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
   .qscans-site .qs-top .qs-brand-copy b{font-size:12px}
   .qscans-site .qs-top .qs-brand-copy small{font-size:8px}
 }
+
+
+/* Homepage brand typography: keep the blue masthead legible and use blue/navy
+   for all brand and section copy on white content surfaces. */
+.qscans-site .qs-top{
+  background:#123f78 !important;
+  color:#fff !important;
+}
+.qscans-site .qs-top .qs-brand-copy b{
+  color:#fff !important;
+  font-family:Manrope,'DM Sans',sans-serif;
+  font-size:15px;
+  font-weight:850;
+  letter-spacing:-.25px;
+}
+.qscans-site .qs-top .qs-brand-copy small{
+  color:#e5efff !important;
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.45px;
+}
+.qscans-site .qs-services,
+.qscans-site .qs-feature,
+.qscans-site .qs-warning,
+.qscans-site .qs-trending,
+.qscans-site .qs-cta,
+.qscans-site .qscans-published-sections{
+  color:#173b68;
+}
+.qscans-site .qs-services h2,
+.qscans-site .qs-feature h2,
+.qscans-site .qs-warning h2,
+.qscans-site .qs-trending h2,
+.qscans-site .qs-cta h2,
+.qscans-site .qscans-published-sections h1,
+.qscans-site .qscans-published-sections h2,
+.qscans-site .qscans-published-sections h3{
+  color:#174c91 !important;
+  font-weight:850;
+}
+.qscans-site .qs-services p,
+.qscans-site .qs-feature p,
+.qscans-site .qs-warning p,
+.qscans-site .qs-trending p,
+.qscans-site .qscans-published-sections p{
+  color:#405a78;
+}
+.qscans-site .qs-section-kicker,
+.qscans-site .qs-kicker{
+  color:#2868ad !important;
+  font-weight:850;
+}
