@@ -66,7 +66,7 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
   const ready=getLencoPay();if(ready)return Promise.resolve(ready);
   if(lencoSdkPromise)return lencoSdkPromise;
   lencoSdkPromise=new Promise((resolve,reject)=>{
-   let script=document.querySelector('script[data-qscans-lenco-sdk="official"]');
+   let script=document.querySelector('script[data-qscans-lenco-sdk="official"]')||document.querySelector('script[src="https://pay.lenco.co/js/v1/inline.js"]');
    let attempts=0,settled=false,poll=null,timeout=null;
    const finish=(error)=>{
     if(settled)return;settled=true;
@@ -77,19 +77,27 @@ export default function CommercialCompliance({supabase,active="Plans & Billing",
    const check=()=>{
     const sdk=getLencoPay();
     if(sdk){finish(null);return;}
-    if(++attempts>=150)finish(new Error("Lenco checkout could not initialise. Please allow scripts from pay.lenco.co and retry."));
+    if(++attempts>=200)finish(new Error("Lenco's checkout script was requested, but its LencoPay API did not become available. Check browser extensions or network filtering for pay.lenco.co, then reload QScans."));
    };
-   const startPolling=()=>{poll=window.setInterval(check,100);check();};
+   const startPolling=()=>{if(!poll){poll=window.setInterval(check,100);}check();};
    if(!script){
     script=document.createElement("script");
     script.src="https://pay.lenco.co/js/v1/inline.js";
     script.async=true;
     script.dataset.qscansLencoSdk="official";
     script.addEventListener("load",startPolling,{once:true});
-    script.addEventListener("error",()=>finish(new Error("Lenco secure checkout could not be loaded. Please retry.")),{once:true});
+    script.addEventListener("error",()=>finish(new Error("Your browser or network blocked the Lenco checkout script at pay.lenco.co. Allow that domain and reload QScans.")),{once:true});
     document.head.appendChild(script);
-   }else startPolling();
-   timeout=window.setTimeout(()=>finish(new Error("Lenco checkout timed out while initialising. Please retry.")),20000);
+   }else{
+    if(getLencoPay())finish(null);
+    else if(script.dataset.qscansLencoLoaded==="true")startPolling();
+    else{
+     script.addEventListener("load",startPolling,{once:true});
+     script.addEventListener("error",()=>finish(new Error("Your browser or network blocked the Lenco checkout script at pay.lenco.co. Allow that domain and reload QScans.")),{once:true});
+     if(script.readyState==="complete")startPolling();
+    }
+   }
+   timeout=window.setTimeout(()=>finish(new Error("Lenco checkout script did not initialise within 20 seconds. Check whether pay.lenco.co is blocked by your browser, extension, DNS filter or network.")),20000);
   }).catch(error=>{lencoSdkPromise=null;throw error;});
   return lencoSdkPromise;
  };
