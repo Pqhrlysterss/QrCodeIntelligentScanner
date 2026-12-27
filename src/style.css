@@ -1211,3 +1211,78 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
   color:#2868ad !important;
   font-weight:850;
 }
+
+
+/* Fix brand text layout after removing the old QR logo: the brand-copy span
+   must not inherit the former 42px logo tile dimensions. */
+.qscans-site .qs-top{
+  min-height:88px !important;
+  height:auto !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:24px !important;
+  padding:14px max(calc((100% - 1200px)/2),clamp(16px,3vw,36px)) !important;
+}
+.qscans-site .qs-top .qs-brand{
+  display:flex !important;
+  flex:0 1 440px !important;
+  align-items:center !important;
+  min-width:0 !important;
+  width:auto !important;
+  gap:0 !important;
+  padding:0 !important;
+}
+.qscans-site .qs-top .qs-brand > .qs-brand-copy{
+  display:flex !important;
+  flex:1 1 auto !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  justify-content:center !important;
+  width:auto !important;
+  min-width:0 !important;
+  height:auto !important;
+  min-height:0 !important;
+  padding:0 !important;
+  margin:0 !important;
+  background:transparent !important;
+  border:0 !important;
+  border-radius:0 !important;
+  gap:5px !important;
+  white-space:normal !important;
+}
+.qscans-site .qs-top .qs-brand > .qs-brand-copy b{
+  display:block !important;
+  width:auto !important;
+  max-width:100% !important;
+  font-size:clamp(16px,1.5vw,21px) !important;
+  line-height:1.18 !important;
+  overflow-wrap:anywhere !important;
+}
+.qscans-site .qs-top .qs-brand > .qs-brand-copy small{
+  display:block !important;
+  width:auto !important;
+  max-width:100% !important;
+  font-size:12px !important;
+  line-height:1.45 !important;
+  letter-spacing:.2px !important;
+  font-weight:650 !important;
+  color:#e5efff !important;
+  opacity:1 !important;
+  white-space:normal !important;
+}
+@media(max-width:900px){
+  .qscans-site .qs-top{
+    align-items:flex-start !important;
+    flex-direction:column !important;
+    gap:12px !important;
+    padding:14px 20px !important;
+  }
+  .qscans-site .qs-top .qs-brand{flex:0 1 auto !important;width:100% !important;}
+  .qscans-site .qs-top nav{width:100% !important;justify-content:flex-start !important;}
+}
+@media(max-width:520px){
+  .qscans-site .qs-top{padding:13px 15px !important;}
+  .qscans-site .qs-top .qs-brand > .qs-brand-copy b{font-size:17px !important;}
+  .qscans-site .qs-top .qs-brand > .qs-brand-copy small{font-size:11px !important;}
+}
