@@ -209,7 +209,7 @@ async function cloudflareStreamSearch(req,res){
 }
 
 async function youtubeSearch(req,res){
-  res.setHeader("Cache-Control","s-maxage=45, stale-while-revalidate=90");
+  res.setHeader("Cache-Control","s-maxage=300, stale-while-revalidate=900");
   const key=String(process.env.YOUTUBE_API_KEY||"").trim();
   if(!key)return res.status(503).json({error:"YouTube API is not configured on the QScans production server."});
   const allowed=new Set(["for-you","nollywood","bollywood","series","shows","documentaries","action","wwe","boxing","live","movies","sports","music","news","autos","animals","travel","gaming","people","comedy","entertainment","howto","education","science","nonprofits","cartoons","nickelodeon","football","netball","basketball","rugby","cricket","tennis","athletics","motorsports","trailers"]);
@@ -240,18 +240,23 @@ async function youtubeSearch(req,res){
   }));
   try{
     if(category==="live"){
+      // One broad search returns current, scheduled and archived broadcasts.
+      // This avoids three quota-heavy search.list calls on every live refresh.
       const term=q||defaults.live;
-      const [liveBody,upcomingBody,archiveBody]=await Promise.all([
-        request(buildParams(term,"live")),
-        request(buildParams(term,"upcoming")),
-        request(buildParams(q||"recent live event full replay highlights sports entertainment","",pageToken))
-      ]);
-      const liveItems=mapItems(liveBody).map(item=>({...item,live:true,upcoming:false}));
-      const upcomingItems=mapItems(upcomingBody).map(item=>({...item,live:false,upcoming:true}));
-      const archiveItems=mapItems(archiveBody).map(item=>({...item,live:false,upcoming:false}));
-      const seen=new Set();
-      const items=[...liveItems,...upcomingItems,...archiveItems].filter(item=>!seen.has(item.id)&&seen.add(item.id));
-      return res.status(200).json({items,nextPageToken:archiveBody.nextPageToken||null,refreshedAt:new Date().toISOString(),liveCount:liveItems.length,upcomingCount:upcomingItems.length,archiveCount:archiveItems.length});
+      const body=await request(buildParams(term,"",pageToken));
+      const items=mapItems(body).map(item=>({
+        ...item,
+        live:item.live===true,
+        upcoming:item.upcoming===true
+      }));
+      return res.status(200).json({
+        items,
+        nextPageToken:body.nextPageToken||null,
+        refreshedAt:new Date().toISOString(),
+        liveCount:items.filter(item=>item.live).length,
+        upcomingCount:items.filter(item=>item.upcoming).length,
+        archiveCount:items.filter(item=>!item.live&&!item.upcoming).length
+      });
     }
     const term=q||defaults[category];
     const body=await request(buildParams(term,"",pageToken));
