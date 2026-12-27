@@ -24,14 +24,14 @@ try{const params=new URLSearchParams({category:tab});if(term.trim())params.set("
 const endpoint=source==="youtube"?"/api/document-ai?action=youtube&"+params.toString():"/api/document-ai?action=cloudflare-stream&"+new URLSearchParams({category:tab,...(term.trim()?{q:term.trim()}:{})}).toString();
 const response=await fetch(endpoint,{headers:{Accept:"application/json"}});const data=await response.json().catch(()=>({}));
 if(!response.ok)throw new Error(data.error||"QheysTV could not load its catalogue right now.");
-const found=Array.isArray(data.items)?data.items:[];setItems(old=>reset?found:[...old,...found]);setNextPage(source==="youtube"?(data.nextPageToken||""):"");if(reset)setSelected(null);
+const found=Array.isArray(data.items)?data.items:[];setItems(old=>reset?found:[...old,...found]);setNextPage(source==="youtube"?(data.nextPageToken||""):"");if(reset)setSelected(previous=>{if(previous&&previous._catalogSource===source&&found.some(item=>item.id===previous.id))return previous;return found.length?{...found[0],_catalogSource:source}:null;});
 }catch(e){setError(e.message||"Unable to load QheysTV catalogue.");if(reset){setItems([]);setSelected(null);}}finally{setLoading(false);}
 },[category,search,source]);
 useEffect(()=>{load({reset:true,term:search,tab:category,token:""});},[category,search,source]);
 const chooseShelf=id=>{setCategory(id);setSearch("");setQuery("");};
 useEffect(()=>{const timer=window.setTimeout(()=>{setSearch(query.trim());if(query.trim())libraryRef.current?.scrollIntoView({behavior:"smooth",block:"start"});},350);return()=>window.clearTimeout(timer);},[query]);
 const submitSearch=e=>{e.preventDefault();setCategory("for-you");setSearch(query.trim());libraryRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
-useEffect(()=>{const interval=category==="live"?45000:180000;const timer=window.setInterval(()=>{if(document.visibilityState==="visible")load({reset:true,term:search,tab:category,token:""});},interval);return()=>window.clearInterval(timer);},[load,category,search,source]);
+useEffect(()=>{const interval=category==="live"?300000:900000;const timer=window.setInterval(()=>{if(document.visibilityState==="visible")load({reset:true,term:search,tab:category,token:""});},interval);return()=>window.clearInterval(timer);},[load,category,search,source]);
 const play=item=>{setSelected({...item,_catalogSource:source});playerRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
 const selectedSource=selected?._catalogSource||source;
 const mediaUrl=selected?directMedia(selected):"";
