@@ -259,10 +259,22 @@ async function youtubeSearch(req,res){
       });
     }
     const term=q||defaults[category];
+    // Keep the normal YouTube search broad (all durations), then supplement the
+    // first page with long-form results so Shorts do not dominate the shelf.
     const body=await request(buildParams(term,"",pageToken));
     let items=mapItems(body);
     let nextPageToken=body.nextPageToken||null;
     let fallbackUsed=false;
+    if(!pageToken){
+      const longFormParams=buildParams(term);
+      longFormParams.set("videoDuration","long");
+      longFormParams.set("order","relevance");
+      const longFormBody=await request(longFormParams);
+      const seen=new Set(items.map(item=>item.id));
+      for(const item of mapItems(longFormBody)){
+        if(!seen.has(item.id)){items.push(item);seen.add(item.id);}
+      }
+    }
     if(!items.length&&!pageToken){
       // First retry without the YouTube category filter: some categories are
       // inconsistently assigned by YouTube even when matching videos exist.
