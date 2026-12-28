@@ -1368,3 +1368,74 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
   border:0 !important;
 }
 .qscans-site .public-ad-leaderboard{margin-bottom:4px !important;}
+
+
+/* Homepage: collapse the reserved ad wrappers under the masthead while retaining visible banner inventory. */
+.qscans-site .public-header-external-ad,
+.qscans-site .public-ad-leaderboard{
+  display:block !important;
+  width:min(calc(100% - 20px),760px) !important;
+  max-width:760px !important;
+  min-height:0 !important;
+  height:auto !important;
+  margin:0 auto !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  gap:0 !important;
+  overflow:hidden !important;
+}
+.qscans-site .public-header-external-ad .qscans-external-visitor-ad,
+.qscans-site .public-header-external-ad.qscans-external-visitor-ad{
+  width:100% !important;
+  max-width:100% !important;
+  min-height:0 !important;
+  height:auto !important;
+  margin:0 auto !important;
+  padding:0 !important;
+  gap:0 !important;
+}
+.qscans-site .public-header-external-ad .qscans-external-ad-container,
+.qscans-site .public-header-external-ad .qscans-ad-render{
+  width:100% !important;
+  min-height:0 !important;
+  height:60px !important;
+  margin:0 !important;
+  padding:0 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  overflow:hidden !important;
+}
+.qscans-site .public-header-external-ad .qscans-external-ad-frame,
+.qscans-site .public-header-external-ad iframe,
+.qscans-site .public-ad-leaderboard iframe{
+  display:block !important;
+  width:min(100%,468px) !important;
+  min-height:0 !important;
+  height:60px !important;
+  max-height:60px !important;
+  margin:0 auto !important;
+  border:0 !important;
+}
+.qscans-site .public-header-external-ad .qscans-ad-label,
+.qscans-site .public-ad-leaderboard .qscans-ad-label{
+  display:block !important;
+  height:10px !important;
+  min-height:0 !important;
+  line-height:10px !important;
+  margin:0 !important;
+  padding:0 !important;
+  text-align:center !important;
+  font-size:8px !important;
+}
+.qscans-site .public-ad-leaderboard .qscans-ad-render{
+  min-height:60px !important;
+  height:60px !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+.qscans-site .public-ad-leaderboard{margin-bottom:2px !important;}
+.qscans-site .qs-hero{margin-top:0 !important;}
+.qs-pawapay b{font-size:19px;line-height:1;font-weight:900;letter-spacing:-.8px;color:#56369f}
+.qs-pawapay b span{color:#00a98b}
