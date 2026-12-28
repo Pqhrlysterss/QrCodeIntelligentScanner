@@ -16,7 +16,7 @@ function Qheystv(){
 const [category,setCategory]=useState("for-you"),[items,setItems]=useState([]),[selected,setSelected]=useState(null),[query,setQuery]=useState(""),[search,setSearch]=useState(""),[loading,setLoading]=useState(false),[error,setError]=useState(""),[nextPage,setNextPage]=useState(""),[source,setSource]=useState("youtube");
 const libraryRef=useRef(null);
 const playerRef=useRef(null);
-const videoRef=useRef(null);
+const videoRef=useRef(null);\nconst audioRef=useRef(null);
 const activeShelf=shelves.find(s=>s.id===category)||shelves[0];
 const load=useCallback(async({reset=true,term=search,tab=category,token=""}={})=>{
 setLoading(true);setError("");
@@ -33,7 +33,7 @@ const chooseShelf=id=>{setCategory(id);setSearch("");setQuery("");};
 const submitSearch=e=>{e.preventDefault();setCategory("for-you");setSearch(query.trim());libraryRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
 useEffect(()=>{const interval=category==="live"?300000:900000;const timer=window.setInterval(()=>{if(document.visibilityState==="visible")load({reset:true,term:search,tab:category,token:""});},interval);return()=>window.clearInterval(timer);},[load,category,search,source]);
 const play=item=>{setSelected({...item,_catalogSource:source});playerRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
-const selectedSource=selected?._catalogSource||source;
+useEffect(()=>{if(videoRef.current)videoRef.current.volume=1;if(audioRef.current)audioRef.current.volume=1;},[selected]);\nconst selectedSource=selected?._catalogSource||source;
 const mediaUrl=selected?directMedia(selected):"";
 const cloudflarePlayer=selectedSource==="cloudflare"&&selected?.playerUrl;
 const youtubeId=selectedSource==="youtube"?youtubeVideoId(selected):"";
@@ -43,7 +43,7 @@ return <main className="qheystv-page">
 <form className="qheystv-search" onSubmit={submitSearch}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search movies, shows, sports, music…"/><button type="submit" aria-label="Search">⌕</button></form><span className="qheystv-powered">QHEYSTV STREAMING</span></header>
 <div className="qheystv-player-ad-wrap"><AdSlot format="banner" className="qheystv-player-ad"/></div>
 <section className="qheystv-hero qheystv-theater"><div ref={playerRef} className="qheystv-hero-screen" aria-label="QheysTV large-screen media player">
-{selected&&mediaUrl?(isAudio(selected)?<div className="qheystv-audio-stage"><div className="qheystv-audio-art">♫</div><b>{selected.title}</b><audio key={selected.id} src={mediaUrl} controls autoPlay preload="auto"/></div>:<video key={selected.id} src={mediaUrl} controls autoPlay playsInline preload="auto" poster={selected.thumbnail||undefined} ref={videoRef}/>)
+{selected&&mediaUrl?(isAudio(selected)?<div className="qheystv-audio-stage"><div className="qheystv-audio-art">♫</div><b>{selected.title}</b><audio key={selected.id} src={mediaUrl} controls autoPlay preload="auto" ref={audioRef} volume={1}/></div>:<video key={selected.id} src={mediaUrl} controls autoPlay playsInline preload="auto" poster={selected.thumbnail||undefined} ref={videoRef} volume={1}/>)
 :selected&&selectedSource==="cloudflare"&&selected.playerUrl?<iframe key={selected.id} src={selected.playerUrl+(selected.playerUrl.includes("?")?"&":"?")+"autoplay=true&muted=false&preload=true"} title={"QheysTV · "+(selected.title||"Video")} allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen/>
 :selected&&selectedSource==="youtube"&&youtubeId?<iframe key={youtubeId} src={"https://www.youtube.com/embed/"+encodeURIComponent(youtubeId)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&modestbranding=1&enablejsapi=1"} title={"QheysTV · "+(selected.title||"Video")} allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen loading="eager" referrerPolicy="strict-origin-when-cross-origin"/>
 :<div className="qheystv-screen-placeholder"><span>Q</span><b>QheysTV</b><small>Select a video or audio title to start playback in this screen.</small></div>}
