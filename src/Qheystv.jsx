@@ -16,7 +16,8 @@ function Qheystv(){
 const [category,setCategory]=useState("for-you"),[items,setItems]=useState([]),[selected,setSelected]=useState(null),[query,setQuery]=useState(""),[search,setSearch]=useState(""),[loading,setLoading]=useState(false),[error,setError]=useState(""),[nextPage,setNextPage]=useState(""),[source,setSource]=useState("youtube");
 const libraryRef=useRef(null);
 const playerRef=useRef(null);
-const videoRef=useRef(null);\nconst audioRef=useRef(null);
+const videoRef=useRef(null);
+const audioRef=useRef(null);
 const activeShelf=shelves.find(s=>s.id===category)||shelves[0];
 const load=useCallback(async({reset=true,term=search,tab=category,token=""}={})=>{
 setLoading(true);setError("");
@@ -33,7 +34,8 @@ const chooseShelf=id=>{setCategory(id);setSearch("");setQuery("");};
 const submitSearch=e=>{e.preventDefault();setCategory("for-you");setSearch(query.trim());libraryRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
 useEffect(()=>{const interval=category==="live"?300000:900000;const timer=window.setInterval(()=>{if(document.visibilityState==="visible")load({reset:true,term:search,tab:category,token:""});},interval);return()=>window.clearInterval(timer);},[load,category,search,source]);
 const play=item=>{setSelected({...item,_catalogSource:source});playerRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
-useEffect(()=>{if(videoRef.current)videoRef.current.volume=1;if(audioRef.current)audioRef.current.volume=1;},[selected]);\nconst selectedSource=selected?._catalogSource||source;
+useEffect(()=>{if(videoRef.current)videoRef.current.volume=1;if(audioRef.current)audioRef.current.volume=1;},[selected]);
+const selectedSource=selected?._catalogSource||source;
 const mediaUrl=selected?directMedia(selected):"";
 const cloudflarePlayer=selectedSource==="cloudflare"&&selected?.playerUrl;
 const youtubeId=selectedSource==="youtube"?youtubeVideoId(selected):"";
