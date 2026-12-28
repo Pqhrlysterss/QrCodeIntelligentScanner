@@ -1486,3 +1486,61 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
   margin:0 auto !important;
   border:0 !important;
 }
+
+
+/* Homepage sponsor strip: use the existing space beneath the header for three visible ad placements. */
+.qscans-site .public-ad-strip{
+  width:100%;
+  min-height:82px;
+  height:82px;
+  box-sizing:border-box;
+  margin:0 !important;
+  padding:10px clamp(10px,3vw,36px) !important;
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:center;
+  justify-items:center;
+  gap:12px;
+  background:#124b91 !important;
+  overflow:hidden;
+}
+.qscans-site .public-ad-strip .public-ad-tile{
+  width:100% !important;
+  max-width:468px !important;
+  height:60px !important;
+  min-height:60px !important;
+  box-sizing:border-box !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  overflow:hidden !important;
+}
+.qscans-site .public-ad-strip .qscans-ad-label{display:none !important;}
+.qscans-site .public-ad-strip .qscans-ad-render{
+  width:100% !important;
+  height:60px !important;
+  min-height:60px !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+}
+.qscans-site .public-ad-strip .qscans-ad-render iframe{
+  display:block !important;
+  width:100% !important;
+  max-width:468px !important;
+  height:60px !important;
+  min-height:60px !important;
+  margin:0 auto !important;
+  border:0 !important;
+}
+@media(max-width:700px){
+  .qscans-site .public-ad-strip{height:82px !important;min-height:82px !important;gap:4px;padding:8px 6px !important;}
+  .qscans-site .public-ad-strip .public-ad-tile{min-width:0 !important;}
+}
