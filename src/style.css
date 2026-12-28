@@ -1320,3 +1320,51 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .public-ad-leaderboard .qscans-ad-render{min-height:60px;display:flex;justify-content:center;align-items:center;}
 .public-ad-leaderboard iframe{width:min(100%,468px) !important;height:60px !important;}
 @media(max-width:520px){.qscans-site .qs-top .qs-brand{gap:10px !important}.qscans-site .qs-top .qs-header-brand-logo{width:44px !important;height:44px !important;min-width:44px !important;flex-basis:44px !important;}}
+
+
+/* Keep both homepage ad placements, but remove the oversized blank gaps around them. */
+.qscans-site .public-header-external-ad,
+.qscans-site .public-ad-leaderboard{
+  display:block !important;
+  width:min(100% - 20px,760px) !important;
+  max-width:760px !important;
+  margin:2px auto !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  min-height:0 !important;
+  height:auto !important;
+  gap:0 !important;
+}
+.qscans-site .public-header-external-ad .qscans-ad-label,
+.qscans-site .public-ad-leaderboard .qscans-ad-label{
+  display:block !important;
+  height:10px !important;
+  line-height:10px !important;
+  margin:0 !important;
+  padding:0 !important;
+  text-align:center !important;
+  font-size:8px !important;
+}
+.qscans-site .public-header-external-ad .qscans-ad-render,
+.qscans-site .public-ad-leaderboard .qscans-ad-render{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  height:60px !important;
+  min-height:60px !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+}
+.qscans-site .public-header-external-ad iframe,
+.qscans-site .public-ad-leaderboard iframe{
+  display:block !important;
+  width:min(100%,468px) !important;
+  height:60px !important;
+  min-height:60px !important;
+  margin:0 auto !important;
+  border:0 !important;
+}
+.qscans-site .public-ad-leaderboard{margin-bottom:4px !important;}
