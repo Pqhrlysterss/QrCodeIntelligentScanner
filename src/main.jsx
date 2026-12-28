@@ -171,8 +171,33 @@ function NetworkStatusNotice() {
   if(online)return null;
   return <div role="status" aria-live="polite" style={{position:"fixed",zIndex:99999,left:12,right:12,bottom:12,maxWidth:680,margin:"0 auto",padding:"13px 16px",borderRadius:12,background:"#182b49",color:"#fff",boxShadow:"0 8px 30px rgba(0,0,0,.22)",font:"600 14px/1.5 system-ui,sans-serif"}}><strong>Connect your network</strong><div style={{fontWeight:400}}>You are offline. Some online tools and cloud saves are paused. Reconnect to continue; your local drafts remain available.</div></div>;
 }
+function InstallAppPrompt() {
+  const [installEvent,setInstallEvent]=useState(null);
+  const [installed,setInstalled]=useState(()=>window.matchMedia?.("(display-mode: standalone)").matches===true||navigator.standalone===true);
+  useEffect(()=>{
+    const onBeforeInstall=e=>{e.preventDefault();setInstallEvent(e);};
+    const onInstalled=()=>{setInstalled(true);setInstallEvent(null);};
+    const media=window.matchMedia?.("(display-mode: standalone)");
+    const onDisplayChange=e=>setInstalled(e.matches||navigator.standalone===true);
+    window.addEventListener("beforeinstallprompt",onBeforeInstall);
+    window.addEventListener("appinstalled",onInstalled);
+    media?.addEventListener?.("change",onDisplayChange);
+    return()=>{window.removeEventListener("beforeinstallprompt",onBeforeInstall);window.removeEventListener("appinstalled",onInstalled);media?.removeEventListener?.("change",onDisplayChange);};
+  },[]);
+  if(installed)return null;
+  const install=async()=>{
+    if(installEvent){
+      await installEvent.prompt();
+      await installEvent.userChoice.catch(()=>null);
+      setInstallEvent(null);
+      return;
+    }
+    window.location.href="/?info=Install%20App";
+  };
+  return <button type="button" onClick={install} aria-label="Install Qr docx Intelligent Technology app" style={{position:"fixed",zIndex:100000,right:18,bottom:76,border:0,borderRadius:999,padding:"12px 18px",background:"#173b67",color:"#fff",font:"700 14px/1.2 system-ui,sans-serif",boxShadow:"0 8px 26px rgba(16,35,63,.28)",cursor:"pointer",display:"flex",alignItems:"center",gap:8}}><Download size={17}/> Install app</button>;
+}
 function App() {
-  useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(registration => registration.update()).catch(error => console.warn("QScans offline installation is unavailable:", error)); }, []);
+  useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(error => console.warn("QScans offline installation is unavailable:", error)); }, []);
   const [session, setSession] = useState(null);
   // QScans has one unrestricted owner. Never trust user-editable metadata or generic admin claims.
   const isOwner = String(session?.user?.email || "").trim().toLowerCase() === "pqhrlysterss766@gmail.com";
@@ -745,4 +770,4 @@ function App() {
     </main>
   </div>;
 }
-createRoot(document.getElementById("root")).render(<AppErrorBoundary><><NetworkStatusNotice/><App/></></AppErrorBoundary>);
+createRoot(document.getElementById("root")).render(<AppErrorBoundary><><NetworkStatusNotice/><InstallAppPrompt/><App/></></AppErrorBoundary>);
