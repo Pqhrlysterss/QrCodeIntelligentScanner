@@ -1605,3 +1605,13 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .qscans-install-note b{font-size:12px}.qscans-install-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}.qscans-install-actions button{border:0;border-radius:9px;padding:11px 15px;background:#173b67;color:#fff;font-weight:800;cursor:pointer}.qscans-install-actions a{color:#315e8c;font-size:11px;font-weight:800;text-decoration:none}
 @media(max-width:900px){.qscans-admin-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.qscans-admin-launchpad{padding:15px}.qscans-admin-launchpad-head{flex-direction:column}.qscans-admin-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qscans-admin-shortcuts>button{padding:13px}.qscans-install-dialog{padding:23px 18px}.qscans-install-dialog h2{font-size:24px}}
+
+
+/* Professional Google and Facebook authentication buttons */
+.auth-social-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.auth-screen .google-submit,.auth-screen .facebook-submit{width:100%;min-height:50px;height:auto;padding:12px 14px;border:1px solid #d9e1ec;border-radius:12px;background:#fff;color:#17243b;display:flex;align-items:center;justify-content:center;gap:10px;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:0;box-shadow:0 2px 5px rgba(20,38,64,.04);transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease,background .18s ease}
+.auth-screen .google-submit:hover,.auth-screen .facebook-submit:hover{border-color:#9eb6d4;box-shadow:0 6px 18px rgba(20,38,64,.10);transform:translateY(-1px);filter:none}
+.auth-screen .google-submit:focus-visible,.auth-screen .facebook-submit:focus-visible{outline:3px solid rgba(45,112,190,.25);outline-offset:2px}
+.auth-screen .google-submit img,.auth-screen .facebook-submit img{width:20px;height:20px;object-fit:contain;flex:0 0 20px}
+.auth-screen .google-submit:disabled,.auth-screen .facebook-submit:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+@media(max-width:460px){.auth-social-buttons{grid-template-columns:1fr;gap:9px}.auth-screen .google-submit,.auth-screen .facebook-submit{min-height:48px}}
