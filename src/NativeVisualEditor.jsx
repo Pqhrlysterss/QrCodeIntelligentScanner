@@ -50,13 +50,23 @@ export default function NativeVisualEditor({supabase,user,page,isOwner,onManageP
 
  useEffect(()=>{
   if(!enabled)return;
-  const onClick=event=>{
-   if(event.target.closest(".qscans-native-editor-panel, .qscans-native-edit-launch"))return;
-   const root=document.querySelector(rootSelector),node=event.target.closest("h1,h2,h3,h4,h5,p,a,button,img,article,section,li,label,div,span,b,strong");
-   if(!root||!node||!root.contains(node))return;
-   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-   const selector=getSelector(node,root,rootSelector),computed=getComputedStyle(node);
-   selectedNode.current=node;initialStyle.current={style:node.getAttribute("style"),text:node.children.length===0?node.textContent:null,src:node.tagName==="IMG"?node.getAttribute("src"):null,alt:node.tagName==="IMG"?node.alt:null,href:node.tagName==="A"?node.getAttribute("href"):null};
+  const selectorList="h1,h2,h3,h4,h5,h6,p,a,button,img,article,section,li,label,input,textarea,select,b,strong,span,div";
+  const onSelect=event=>{
+   const path=typeof event.composedPath==="function"?event.composedPath():[];
+   const target=event.target instanceof Element?event.target:null;
+   if(target?.closest(".qscans-native-editor-panel, .qscans-native-edit-launch"))return;
+   const root=document.querySelector(rootSelector);
+   if(!root)return;
+   let node=path.find(item=>item instanceof Element&&item.matches(selectorList)&&root.contains(item));
+   if(!node&&target)node=target.closest(selectorList);
+   if(!node||!root.contains(node)||node.closest(".qscans-native-editor-panel, .qscans-native-edit-launch"))return;
+   if(node===root)return;
+   event.preventDefault();
+   event.stopPropagation();
+   if(typeof event.stopImmediatePropagation==="function")event.stopImmediatePropagation();
+   const selector=getSelector(node,root,rootSelector),computed=window.getComputedStyle(node);
+   selectedNode.current=node;
+   initialStyle.current={style:node.getAttribute("style"),text:node.children.length===0?node.textContent:null,src:node.tagName==="IMG"?node.getAttribute("src"):null,alt:node.tagName==="IMG"?node.alt:null,href:node.tagName==="A"?node.getAttribute("href"):null};
    const leaf=node.children.length===0&&!["INPUT","TEXTAREA","SELECT","BUTTON"].includes(node.tagName);
    const found=pageOverrides.find(x=>x.selector===selector)||{};
    const next={
@@ -67,11 +77,13 @@ export default function NativeVisualEditor({supabase,user,page,isOwner,onManageP
     styles:found.styles||{},
     currentStyles:{background:computed.backgroundColor,color:computed.color,fontSize:computed.fontSize,fontWeight:computed.fontWeight,textAlign:computed.textAlign,padding:computed.padding,borderRadius:computed.borderRadius,width:computed.width,margin:computed.margin}
    };
-   setSelected(next);setValues(next);setNotice("Selected "+next.tag+" element. Changes are saved only when you choose Save.");
+   setSelected(next);
+   setValues(next);
+   setNotice("Selected "+next.tag+" element. Edit it in this panel, then choose Save changes.");
   };
-  document.addEventListener("click",onClick,true);
-  return()=>document.removeEventListener("click",onClick,true);
- },[enabled,pageOverrides]);
+  document.addEventListener("click",onSelect,true);
+  return()=>document.removeEventListener("click",onSelect,true);
+ },[enabled,pageOverrides,rootSelector]);
 
  useEffect(()=>{
   if(!enabled)return;
