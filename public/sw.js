@@ -1,5 +1,5 @@
-const CACHE_NAME="qscans-shell-v8";
-const APP_SHELL=["/","/manifest.webmanifest","/offline.html"];
+const CACHE_NAME="qscans-shell-v9";
+const APP_SHELL=["/","/manifest.webmanifest","/app-icon.svg","/offline.html"];
 
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
