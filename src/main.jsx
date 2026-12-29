@@ -490,7 +490,13 @@ function App() {
       const redirectTo = getAuthRedirectUrl();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "facebook",
-        options: { redirectTo, scopes: "public_profile,email" }
+        options: {
+          redirectTo,
+          scopes: "public_profile,email",
+          // Ask Facebook to show the permission prompt again when email access
+          // was previously declined, so Supabase can receive the email claim.
+          queryParams: { auth_type: "rerequest" }
+        }
       });
       if (error) throw error;
       window.setTimeout(() => setAuthBusy(false), 10000);
