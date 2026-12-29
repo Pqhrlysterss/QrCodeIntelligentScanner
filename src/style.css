@@ -1615,3 +1615,9 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .auth-screen .google-submit img,.auth-screen .facebook-submit img,.auth-screen .google-submit .google-brand-mark{width:22px;height:22px;object-fit:contain;flex:0 0 22px}
 .auth-screen .google-submit:disabled,.auth-screen .facebook-submit:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
 @media(max-width:460px){.auth-social-buttons{grid-template-columns:1fr;gap:9px}.auth-screen .google-submit,.auth-screen .facebook-submit{min-height:48px}}
+
+
+.auth-screen .github-submit{width:100%;min-height:50px;height:auto;padding:12px 14px;border:1px solid #d9e1ec;border-radius:12px;background:#fff;color:#171717;display:flex;align-items:center;justify-content:center;gap:10px;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:0;box-shadow:0 2px 5px rgba(20,38,64,.04);transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease,background .18s ease}
+.auth-screen .github-submit:hover{border-color:#9eb6d4;box-shadow:0 6px 18px rgba(20,38,64,.10);transform:translateY(-1px)}
+.auth-screen .github-submit:focus-visible{outline:3px solid rgba(45,112,190,.25);outline-offset:2px}
+.auth-screen .github-submit:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
