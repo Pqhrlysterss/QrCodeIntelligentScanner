@@ -1,0 +1,123 @@
+/* Qr docx Intelligent Technology — additive, non-destructive cross-page polish.
+   Deliberately limited to presentation: no route, data, auth, billing or feature logic. */
+:root {
+  color-scheme: light;
+  --qdocx-ink: #172b45;
+  --qdocx-muted: #66778d;
+  --qdocx-line: #e2e9f1;
+  --qdocx-surface: #ffffff;
+  --qdocx-canvas: #f5f8fc;
+  --qdocx-brand: #1d5b91;
+  --qdocx-brand-deep: #153b63;
+  --qdocx-radius: 14px;
+  --qdocx-shadow: 0 8px 28px rgba(25, 48, 77, .055);
+}
+html { scroll-behavior: smooth; }
+body {
+  color: var(--qdocx-ink);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+button, input, select, textarea { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid rgba(42, 119, 181, .3);
+  outline-offset: 2px;
+}
+img, video, canvas, svg { max-width: 100%; }
+main, section, article, aside, header, footer { min-width: 0; }
+p { overflow-wrap: anywhere; }
+a { text-underline-offset: 3px; }
+button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
+button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
+::selection { background: #d8eafb; color: #153b63; }
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select, textarea) {
+  max-width: 100%;
+  border-radius: 9px;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select, textarea):focus {
+  border-color: #80a9cc;
+  box-shadow: 0 0 0 3px rgba(55, 125, 183, .10);
+}
+:where(button, .primary-btn, .secondary-btn, .content-share-btn) {
+  transition: background-color .16s ease, border-color .16s ease,
+    box-shadow .16s ease, transform .16s ease;
+}
+:where(button, .primary-btn, .secondary-btn):active:not(:disabled) {
+  transform: translateY(1px);
+}
+:where(.feature-workspace, .feature-panel, .feature-card, .dashboard-card,
+  .workspace-card, .tool-card, .settings-card, .billing-card) {
+  min-width: 0;
+}
+:where(.feature-workspace, .feature-panel, .dashboard-card, .workspace-card,
+  .settings-card, .billing-card) {
+  overflow-wrap: anywhere;
+}
+:where(.feature-panel, .dashboard-card, .workspace-card, .settings-card,
+  .billing-card, .tool-card) {
+  border-color: var(--qdocx-line);
+}
+:where(table) { width: 100%; border-collapse: collapse; }
+:where(th, td) { overflow-wrap: anywhere; }
+:where(pre, code) { overflow-wrap: anywhere; }
+:where(.feature-workspace img, .feature-panel img) { height: auto; }
+:where(.feature-hero, .feature-info-grid, .feature-workspace) { min-width: 0; }
+:where(.feature-workspace) :where(h1, h2, h3) {
+  text-wrap: balance;
+  letter-spacing: -.018em;
+}
+:where(.feature-workspace) :where(p, li) { line-height: 1.65; }
+:where(.feature-workspace) :where(button, a) { touch-action: manipulation; }
+:where(.feature-workspace) :where(input, select, textarea) { min-width: 0; }
+:where(.feature-workspace) :where(.feature-hero, .feature-panel) { border-radius: var(--qdocx-radius); }
+:where(.feature-workspace) :where(.feature-panel, .feature-card, .tool-card) {
+  box-shadow: var(--qdocx-shadow);
+}
+:where(.feature-workspace) :where(.feature-info-grid, .feature-grid, .tool-grid) {
+  align-items: stretch;
+}
+:where(.feature-workspace) :where(.feature-info-grid > *, .feature-grid > *, .tool-grid > *) {
+  min-width: 0;
+}
+:where(.auth-screen) { min-height: 100dvh; }
+:where(.auth-screen) :where(input, button) { min-height: 44px; }
+:where(.qscans-share-panel) { max-width: min(92vw, 440px); }
+:where(.qscans-share-grid) { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+:where(.office-suite, .creative-workbench, .qscans-document-tools) { min-width: 0; }
+:where(.office-suite) :where(input, select, textarea) { max-width: 100%; }
+:where(.office-suite) :where(.office-tabs, .qscans-office-ribbon-tools) {
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+:where(.admin-dashboard, .qscans-admin-studio) { min-width: 0; }
+:where(.admin-dashboard) :where(table, .table-wrap) { max-width: 100%; }
+@media (hover: hover) and (pointer: fine) {
+  :where(.feature-workspace .tool-card, .feature-workspace .feature-card,
+    .feature-workspace .dashboard-card):hover {
+    border-color: #c6d8e9;
+  }
+}
+@media (max-width: 760px) {
+  html { scroll-padding-top: 12px; }
+  :where(.feature-workspace) { padding-left: clamp(12px, 3vw, 20px); padding-right: clamp(12px, 3vw, 20px); }
+  :where(.feature-workspace) :where(.feature-hero) { gap: 14px; }
+  :where(.feature-workspace) :where(input, select, textarea) { font-size: 16px; }
+  :where(.feature-workspace) :where(table) { display: block; overflow-x: auto; white-space: nowrap; }
+  :where(.feature-workspace) :where(.feature-info-grid, .feature-grid, .tool-grid) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  }
+}
+@media (max-width: 480px) {
+  :where(.feature-workspace) :where(h1) { font-size: clamp(23px, 7vw, 32px); }
+  :where(.feature-workspace) :where(.feature-hero, .feature-panel) { padding: 16px; }
+  :where(.feature-workspace) :where(button, .primary-btn, .secondary-btn) { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
