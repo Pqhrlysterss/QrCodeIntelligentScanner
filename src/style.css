@@ -1625,3 +1625,9 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 
 /* Supabase Auth hCaptcha */
 .auth-captcha-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin:16px 0 12px;padding:14px;border:1px solid #dce5f0;border-radius:14px;background:#f8fbff}.auth-captcha-wrap>label{align-self:flex-start;font-size:13px;font-weight:700;color:#24334b}.auth-captcha-wrap>small{font-size:11px;color:#64748b;text-align:center}
+
+/* LinkedIn OAuth button */
+.auth-social-buttons .linkedin-submit{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:48px;padding:12px 16px;border:1px solid #0a66c2;border-radius:10px;background:#0a66c2;color:#fff;font:600 14px/1.2 inherit;cursor:pointer;transition:background .18s ease,transform .18s ease}
+.auth-social-buttons .linkedin-submit:hover{background:#004182;transform:translateY(-1px)}
+.auth-social-buttons .linkedin-submit:disabled{opacity:.58;cursor:not-allowed;transform:none}
+.auth-social-buttons .linkedin-submit img{width:21px;height:21px;filter:brightness(0) invert(1)}
