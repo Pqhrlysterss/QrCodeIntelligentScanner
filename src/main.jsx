@@ -31,6 +31,15 @@ const HCAPTCHA_SITEKEY = "a1da498e-4360-4570-af60-8272ed02487c";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } }) : null;
+// Keep OAuth failures from leaving long technical error strings in the public URL.
+// The failure remains a provider-side authentication issue; this only restores the clean homepage address.
+if (typeof window !== "undefined") {
+  const callbackUrl = new URL(window.location.href);
+  if (callbackUrl.searchParams.has("error") && (callbackUrl.searchParams.has("error_description") || callbackUrl.searchParams.has("error_code"))) {
+    window.history.replaceState(window.history.state, document.title, "/");
+  }
+}
+
 const getAuthRedirectUrl = () => {
   const configured = import.meta.env.VITE_AUTH_REDIRECT_URL;
   try {
