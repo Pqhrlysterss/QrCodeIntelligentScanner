@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import HCaptcha from "@hcaptcha/react-hcaptcha";
 import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import QRCode from "qrcode";
@@ -26,6 +27,7 @@ import NativeVisualEditor from "./NativeVisualEditor.jsx";
 const DesignStudio = React.lazy(() => import("./DesignStudio.jsx"));
 const DocumentTools = React.lazy(() => import("./DocumentTools.jsx"));
 
+const HCAPTCHA_SITEKEY = "a1da498e-4360-4570-af60-8272ed02487c";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } }) : null;
@@ -273,6 +275,9 @@ function App() {
   const [authFullName, setAuthFullName] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authCode, setAuthCode] = useState("");
+  const [authCaptchaToken, setAuthCaptchaToken] = useState("");
+  const authCaptchaRef = useRef(null);
+  const resetAuthCaptcha = () => { setAuthCaptchaToken(""); authCaptchaRef.current?.resetCaptcha?.(); };
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   useEffect(() => {
@@ -405,6 +410,7 @@ function App() {
     try {
       if (!supabase) throw new Error("Account services are temporarily unavailable. Please contact QScans support.");
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
+      if ((mode === "signup" || mode === "login") && !authCaptchaToken) throw new Error("Complete the hCaptcha challenge before continuing.");
       if (mode === "signup" && authPassword.length < 8) {
         throw new Error("Your password must contain at least 8 characters.");
       }
@@ -414,12 +420,13 @@ function App() {
             password: authPassword,
             options: {
               data: { full_name: authFullName.trim() || email.split("@")[0] },
-              emailRedirectTo: getAuthRedirectUrl()
+              emailRedirectTo: getAuthRedirectUrl(),
+              captchaToken: authCaptchaToken
             }
           })
         : mode === "emailCode"
           ? await supabase.auth.verifyOtp({ email, token: authCode.trim(), type: "email" })
-          : await supabase.auth.signInWithPassword({ email, password: authPassword });
+          : await supabase.auth.signInWithPassword({ email, password: authPassword, options: { captchaToken: authCaptchaToken } });
       if (result.error) throw result.error;
       if (mode === "signup") {
         if (result.data?.user && Array.isArray(result.data.user.identities) && result.data.user.identities.length === 0) {
@@ -458,6 +465,7 @@ function App() {
                     : message
       );
     } finally {
+      resetAuthCaptcha();
       setAuthBusy(false);
     }
   };
@@ -537,12 +545,14 @@ function App() {
     if (!supabase) { setAuthError("Supabase authentication is not configured."); return; }
     setAuthBusy(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: getAuthRedirectUrl() });
+      if (!authCaptchaToken) throw new Error("Complete the hCaptcha challenge before requesting a password reset.");
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: getAuthRedirectUrl(), captchaToken: authCaptchaToken });
       if (error) throw error;
       setAuthError("If this email has a QScans account, a password reset link has been sent.");
     } catch (error) {
       setAuthError(error?.message || "We could not send the reset link. Please try again.");
     } finally {
+      resetAuthCaptcha();
       setAuthBusy(false);
     }
   };
@@ -553,9 +563,10 @@ function App() {
     if (!supabase) { setAuthError("Supabase authentication is not configured."); return; }
     setAuthBusy(true);
     try {
+      if (!authCaptchaToken) throw new Error("Complete the hCaptcha challenge before requesting an email sign-in code.");
       const { error } = await supabase.auth.signInWithOtp({
         email,
-        options: { shouldCreateUser: false, emailRedirectTo: getAuthRedirectUrl() }
+        options: { shouldCreateUser: false, emailRedirectTo: getAuthRedirectUrl(), captchaToken: authCaptchaToken }
       });
       if (error) throw error;
       setAuthMode("emailCode");
@@ -563,6 +574,7 @@ function App() {
     } catch (error) {
       setAuthError(error?.message || "We could not send a sign-in code. Please try again.");
     } finally {
+      resetAuthCaptcha();
       setAuthBusy(false);
     }
   };
@@ -782,7 +794,7 @@ function App() {
   if (accountSuspended && !isOwner) return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:24,background:"#f4f7fb",color:"#17243b",fontFamily:"system-ui,sans-serif"}}><section style={{maxWidth:520,padding:28,borderRadius:18,background:"#fff",border:"1px solid #dce4ef"}}><h1>Account access suspended</h1><p>Your QScans account has been suspended by the platform owner. Contact support if you believe this is a mistake.</p><button type="button" onClick={signOut} style={{border:0,borderRadius:10,padding:"12px 18px",background:"#173b67",color:"#fff",fontWeight:700,cursor:"pointer"}}>Sign out</button></section></main>;
   if (!session && authMode === "home" && publicInfoPages.has(active)) return <div className="public-info-shell"><div className="public-info-toolbar"><button type="button" onClick={()=>setActive("Overview")}>← Back to QScans homepage</button><button type="button" onClick={()=>setAuthMode("login")}>Log in</button></div><ExternalVisitorAds className="public-info-header-external-ad"/><AdSlot format="banner" className="public-ad-info"/><CommercialCompliance supabase={supabase} active={active} onNavigate={setActive} isSignedIn={!!session} onStartFree={()=>setAuthMode("signup")}/><ExternalVisitorAds className="public-info-center-external-ad"/></div>;
   const isPublicCmsPage=cmsPages.some(row=>row.page_slug===pageSlug(active)&&row.published&&["everyone","visitors"].includes(row.audience||"everyone"));
-  if (!session && (authMode !== "home" || (!visitorFreePages.has(active)&&!isPublicCmsPage))) return <div className="auth-screen"><form className="auth-card" onSubmit={handleAuth}><div className="auth-brand"><span><img src={publicBranding?.logo_url||"https://mtwdvuxymeogrpoqcbye.supabase.co/storage/v1/object/public/qscans-site-media/brand/logo-1798386502330-vvdu9m.jpg"} alt="Qr docx Intelligent Technology logo" style={{width:44,height:44,objectFit:"contain"}}/></span><b>Qr docx Intelligent Technology</b></div><div className="auth-kicker">SECURE DIGITAL WORKSPACE</div><h1>{authMode === "login" || authMode === "emailCode" ? "Welcome back" : "Create your account"}</h1><p>Sign in to continue to your Qr docx Intelligent Technology workspace, or create a new account to get started. Use an email address you can access.</p>{authMode==="signup"&&<><label>Full name</label><div className="auth-input"><Users size={17}/><input type="text" value={authFullName} onChange={e=>setAuthFullName(e.target.value)} placeholder="Your full name" autoComplete="name" maxLength={120}/></div></>}<label>Email address</label><div className="auth-input"><Mail size={17}/><input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email"/></div>{authMode === "emailCode" ? <><label>Email sign-in code</label><div className="auth-input"><Mail size={17}/><input inputMode="numeric" autoComplete="one-time-code" value={authCode} onChange={e=>setAuthCode(e.target.value)} placeholder="Enter the code from your email" required/></div></> : <><label>Password</label><div className="auth-input"><LockKeyhole size={17}/><input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder={authMode === "login" ? "Your password" : "At least 8 characters"} minLength={authMode === "signup" ? 8 : undefined} required autoComplete={authMode === "login" ? "current-password" : "new-password"}/></div></>}{authError&&<div className="auth-message">{authError}</div>}<button className="auth-submit" disabled={authBusy||!supabase}><LogIn size={17}/>{authBusy?"Please wait…":authMode==="emailCode"?"Verify code":authMode==="login"?"Sign in":"Create account"}</button><div className="auth-divider"><span>OR CONTINUE WITH</span></div><div className="auth-social-buttons"><button type="button" className="google-submit" disabled={authBusy||!supabase} onClick={signInWithGoogle}><svg className="google-brand-mark" viewBox="0 0 48 48" role="img" aria-label="Google"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12Z"/></svg>Continue with Google</button><button type="button" className="facebook-submit" disabled={authBusy||!supabase} onClick={signInWithFacebook}><img src="https://cdn.simpleicons.org/facebook/1877F2" alt="" aria-hidden="true"/>Continue with Facebook</button><button type="button" className="github-submit" disabled={authBusy||!supabase} onClick={signInWithGitHub}><svg viewBox="0 0 24 24" role="img" aria-label="GitHub" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.08c-3.1.67-3.75-1.32-3.75-1.32-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.26 2.04 3.23 1.45.1-.72.39-1.21.7-1.49-2.47-.28-5.07-1.24-5.07-5.5 0-1.22.44-2.21 1.15-2.99-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.56 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.54.23 2.68.11 2.96.72.78 1.15 1.77 1.15 2.99 0 4.27-2.6 5.22-5.08 5.5.4.35.75 1.02.75 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>Continue with GitHub</button></div>{authMode==="login"&&<button type="button" className="auth-switch" onClick={sendEmailCode}>Email me a sign-in code instead</button>}{authMode==="emailCode"&&<button type="button" className="auth-switch" onClick={()=>{setAuthMode("login");setAuthCode("");setAuthError("");}}>Use password instead</button>}{authMode==="login"&&<button type="button" className="auth-switch" onClick={sendPasswordReset}>Forgot password? Send reset link</button>}<button type="button" className="auth-switch" onClick={()=>{setAuthMode(authMode==="login"?"signup":"login");setAuthError("");}}>{authMode==="login"?"New to QScans? Create an account":"Already registered? Sign in"}</button><button type="button" className="auth-switch back-home" onClick={()=>{setAuthMode("home");setAuthError("");}}>← Back to public homepage</button>{!supabase&&<div className="auth-message">Supabase connection is not configured in this deployment.</div>}<small className="auth-foot">Your account is secured by Supabase authentication.</small></form></div>;
+  if (!session && (authMode !== "home" || (!visitorFreePages.has(active)&&!isPublicCmsPage))) return <div className="auth-screen"><form className="auth-card" onSubmit={handleAuth}><div className="auth-brand"><span><img src={publicBranding?.logo_url||"https://mtwdvuxymeogrpoqcbye.supabase.co/storage/v1/object/public/qscans-site-media/brand/logo-1798386502330-vvdu9m.jpg"} alt="Qr docx Intelligent Technology logo" style={{width:44,height:44,objectFit:"contain"}}/></span><b>Qr docx Intelligent Technology</b></div><div className="auth-kicker">SECURE DIGITAL WORKSPACE</div><h1>{authMode === "login" || authMode === "emailCode" ? "Welcome back" : "Create your account"}</h1><p>Sign in to continue to your Qr docx Intelligent Technology workspace, or create a new account to get started. Use an email address you can access.</p>{authMode==="signup"&&<><label>Full name</label><div className="auth-input"><Users size={17}/><input type="text" value={authFullName} onChange={e=>setAuthFullName(e.target.value)} placeholder="Your full name" autoComplete="name" maxLength={120}/></div></>}<label>Email address</label><div className="auth-input"><Mail size={17}/><input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email"/></div>{authMode === "emailCode" ? <><label>Email sign-in code</label><div className="auth-input"><Mail size={17}/><input inputMode="numeric" autoComplete="one-time-code" value={authCode} onChange={e=>setAuthCode(e.target.value)} placeholder="Enter the code from your email" required/></div></> : <><label>Password</label><div className="auth-input"><LockKeyhole size={17}/><input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder={authMode === "login" ? "Your password" : "At least 8 characters"} minLength={authMode === "signup" ? 8 : undefined} required autoComplete={authMode === "login" ? "current-password" : "new-password"}/></div></>}{(authMode==="home"||authMode==="login"||authMode==="signup")&&<div className="auth-captcha-wrap"><label>Security check</label><HCaptcha ref={authCaptchaRef} sitekey={HCAPTCHA_SITEKEY} onVerify={setAuthCaptchaToken} onExpire={()=>setAuthCaptchaToken("")} onError={()=>{setAuthCaptchaToken("");setAuthError("hCaptcha could not load. Check your connection and try again.");}} reCaptchaCompat={false}/><small>Complete this check to continue securely.</small></div>}{authError&&<div className="auth-message">{authError}</div>}<button className="auth-submit" disabled={authBusy||!supabase}><LogIn size={17}/>{authBusy?"Please wait…":authMode==="emailCode"?"Verify code":authMode==="login"?"Sign in":"Create account"}</button><div className="auth-divider"><span>OR CONTINUE WITH</span></div><div className="auth-social-buttons"><button type="button" className="google-submit" disabled={authBusy||!supabase} onClick={signInWithGoogle}><svg className="google-brand-mark" viewBox="0 0 48 48" role="img" aria-label="Google"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12Z"/></svg>Continue with Google</button><button type="button" className="facebook-submit" disabled={authBusy||!supabase} onClick={signInWithFacebook}><img src="https://cdn.simpleicons.org/facebook/1877F2" alt="" aria-hidden="true"/>Continue with Facebook</button><button type="button" className="github-submit" disabled={authBusy||!supabase} onClick={signInWithGitHub}><svg viewBox="0 0 24 24" role="img" aria-label="GitHub" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.08c-3.1.67-3.75-1.32-3.75-1.32-.5-1.28-1.24-1.62-1.24-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.26 2.04 3.23 1.45.1-.72.39-1.21.7-1.49-2.47-.28-5.07-1.24-5.07-5.5 0-1.22.44-2.21 1.15-2.99-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.56 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.54.23 2.68.11 2.96.72.78 1.15 1.77 1.15 2.99 0 4.27-2.6 5.22-5.08 5.5.4.35.75 1.02.75 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>Continue with GitHub</button></div>{authMode==="login"&&<button type="button" className="auth-switch" onClick={sendEmailCode}>Email me a sign-in code instead</button>}{authMode==="emailCode"&&<button type="button" className="auth-switch" onClick={()=>{setAuthMode("login");setAuthCode("");setAuthError("");}}>Use password instead</button>}{authMode==="login"&&<button type="button" className="auth-switch" onClick={sendPasswordReset}>Forgot password? Send reset link</button>}<button type="button" className="auth-switch" onClick={()=>{setAuthMode(authMode==="login"?"signup":"login");setAuthError("");}}>{authMode==="login"?"New to QScans? Create an account":"Already registered? Sign in"}</button><button type="button" className="auth-switch back-home" onClick={()=>{setAuthMode("home");setAuthError("");}}>← Back to public homepage</button>{!supabase&&<div className="auth-message">Supabase connection is not configured in this deployment.</div>}<small className="auth-foot">Your account is secured by Supabase authentication.</small></form></div>;
   const currentIcon = sections.flatMap(s=>s.items).find(x=>x[0]===active)?.[1] || LayoutDashboard;
   const ActiveIcon = currentIcon;
   return <div className="app-shell">
