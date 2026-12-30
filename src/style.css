@@ -1621,3 +1621,7 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .auth-screen .github-submit:hover{border-color:#9eb6d4;box-shadow:0 6px 18px rgba(20,38,64,.10);transform:translateY(-1px)}
 .auth-screen .github-submit:focus-visible{outline:3px solid rgba(45,112,190,.25);outline-offset:2px}
 .auth-screen .github-submit:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+
+
+/* Supabase Auth hCaptcha */
+.auth-captcha-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin:16px 0 12px;padding:14px;border:1px solid #dce5f0;border-radius:14px;background:#f8fbff}.auth-captcha-wrap>label{align-self:flex-start;font-size:13px;font-weight:700;color:#24334b}.auth-captcha-wrap>small{font-size:11px;color:#64748b;text-align:center}
