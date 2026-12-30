@@ -36,7 +36,7 @@ const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supa
 if (typeof window !== "undefined") {
   const callbackUrl = new URL(window.location.href);
   if (callbackUrl.searchParams.has("error") && (callbackUrl.searchParams.has("error_description") || callbackUrl.searchParams.has("error_code"))) {
-    window.history.replaceState(window.history.state, document.title, "/");
+    window.history.replaceState(window.history.state, document.title, "/home");
   }
 }
 
