@@ -8,6 +8,7 @@ import { LayoutDashboard, QrCode, ScanLine, FileText, Sparkles, ShieldCheck, Set
 import "./style.css";
 import "./HomeImageFix.css";
 import "./professional-upgrade.css";
+import "./qdocx-all-pages-polish.css";
 import SmartScanner from "./SmartScanner.jsx";
 import DocumentManager from "./DocumentManager.jsx";
 import FeatureWorkspace from "./FeatureWorkspace.jsx";
