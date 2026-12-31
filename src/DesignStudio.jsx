@@ -17,6 +17,9 @@ const sizes={
  "A3 portrait · 297 × 420 mm":[3508,4961],"A3 landscape · 420 × 297 mm":[4961,3508],
  "A2 poster · 420 × 594 mm":[4961,7016],"A1 poster · 594 × 841 mm":[7016,9933],
  "A0 large poster · 841 × 1189 mm":[9933,14043],
+ "B5 · 176 × 250 mm":[2079,2953],"B4 · 250 × 353 mm":[2953,4172],"B3 · 353 × 500 mm":[4172,5906],"B2 · 500 × 707 mm":[5906,8350],"B1 · 707 × 1000 mm":[8350,11811],
+ "C5 envelope · 162 × 229 mm":[1913,2705],"C4 envelope · 229 × 324 mm":[2705,3827],"DL envelope · 110 × 220 mm":[1299,2598],
+ "US Executive · 7.25 × 10.5 in":[2175,3150],"US Statement · 5.5 × 8.5 in":[1650,2550],"Arch A · 9 × 12 in":[2700,3600],"Arch B · 12 × 18 in":[3600,5400],
  "Letter · 8.5 × 11 in":[2550,3300],"Legal · 8.5 × 14 in":[2550,4200],"Tabloid · 11 × 17 in":[3300,5100],
  "Square post":[1080,1080],"Instagram portrait":[1080,1350],"Story / Reel":[1080,1920],
  "YouTube thumbnail":[1280,720],"Web banner":[1600,600],"Website hero · 1920 × 640":[1920,640],
@@ -33,6 +36,9 @@ const printSizeMm={
  "A3 portrait · 297 × 420 mm":[297,420],"A3 landscape · 420 × 297 mm":[420,297],
  "A2 poster · 420 × 594 mm":[420,594],"A1 poster · 594 × 841 mm":[594,841],
  "A0 large poster · 841 × 1189 mm":[841,1189],
+ "B5 · 176 × 250 mm":[176,250],"B4 · 250 × 353 mm":[250,353],"B3 · 353 × 500 mm":[353,500],"B2 · 500 × 707 mm":[500,707],"B1 · 707 × 1000 mm":[707,1000],
+ "C5 envelope · 162 × 229 mm":[162,229],"C4 envelope · 229 × 324 mm":[229,324],"DL envelope · 110 × 220 mm":[110,220],
+ "US Executive · 7.25 × 10.5 in":[184.2,266.7],"US Statement · 5.5 × 8.5 in":[139.7,215.9],"Arch A · 9 × 12 in":[228.6,304.8],"Arch B · 12 × 18 in":[304.8,457.2],
  "Letter · 8.5 × 11 in":[215.9,279.4],"Legal · 8.5 × 14 in":[215.9,355.6],"Tabloid · 11 × 17 in":[279.4,431.8],
  "Business card · 90 × 50 mm":[90,50],"US business card · 3.5 × 2 in":[88.9,50.8],
  "Postcard · 6 × 4 in":[152.4,101.6],"DL flyer · 99 × 210 mm":[99,210],
@@ -52,6 +58,9 @@ const presets=[
  {name:"Web Banner",category:"Digital",title:"Build your next chapter",subtitle:"Explore the tools and services to move forward.",size:"Web banner",layout:"banner"},
  {name:"Product Promotion",category:"Marketing",title:"Meet your new favourite",subtitle:"Designed for everyday excellence.",size:"Square post",layout:"product"}
 ];
+const designIndustries=["Agriculture","Banking","Construction","Education","Healthcare","Hospitality","Manufacturing","Mining","Retail","Transport","Logistics","Technology","Telecommunications","Energy","Real Estate","Professional Services","Nonprofit","Government","Media","Entertainment","Tourism","Food Services","Insurance","Legal Services","Financial Services","Beauty & Wellness","Automotive","Sports","Events","Fashion","E-commerce","Security","Engineering","Architecture","Research","Human Resources","Marketing","Consulting","Property Management","Community Development","Water & Sanitation","Renewable Energy","Pharmaceuticals","Creative Agencies","Software","Wholesale","Public Utilities","Faith Organisations","Small Business","Export & Trade"];
+const designGoals=["Brand launch","Product promotion","Service awareness","Event invitation","Seasonal campaign","Customer appreciation","New location opening","Recruitment campaign","Community announcement","Sales offer","Educational campaign","Portfolio showcase","Corporate announcement","Fundraising appeal","Digital campaign","Menu promotion","Property listing","Conference programme","Webinar promotion","Newsletter feature"];
+const designVariants=Array.from({length:10000},(_,i)=>{const base=presets[i%presets.length],industry=designIndustries[Math.floor(i/presets.length)%designIndustries.length],goal=designGoals[Math.floor(i/(presets.length*designIndustries.length))%designGoals.length],edition=Math.floor(i/(presets.length*designIndustries.length*designGoals.length))+1;return {...base,name:industry+" "+goal+" "+base.name+(edition>1?" · "+edition:""),title:industry+" "+goal,subtitle:"A professional "+goal.toLowerCase()+" design for "+industry.toLowerCase()+" audiences. Add your verified details, offer and call to action.",category:industry,size:base.size,layout:base.layout,variantIndex:i};});
 const safeName=value=>String(value||"qscans-design").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"qscans-design";
 const makeId=()=> "layer-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
 const defaultLayers=(preset,colors)=>[
@@ -87,6 +96,7 @@ export default function DesignStudio({initialTemplate=null,initialImage=null,sup
  const [notice,setNotice]=useState("Your editable design is saved in this browser.");
  const [exportBusy,setExportBusy]=useState("");
  const [activeCategory,setActiveCategory]=useState("All");
+ const [templateSearch,setTemplateSearch]=useState("");
  const [showGrid,setShowGrid]=useState(false);
  const [brandFont,setBrandFont]=useState(saved?.brandFont||"Arial");
  const [logoMark,setLogoMark]=useState(saved?.logoMark||"circle");
@@ -131,7 +141,7 @@ export default function DesignStudio({initialTemplate=null,initialImage=null,sup
   setLayers(p=>[...p,item]);setSelected(id);setNotice(type==="text"?"Editable text layer added.":"Editable vector shape added.");
  };
  const applyPreset=preset=>{
-  const index=Math.max(0,presets.findIndex(x=>x.name===preset.name));
+  const index=Number.isInteger(preset.variantIndex)?preset.variantIndex:Math.max(0,presets.findIndex(x=>x.name===preset.name));
   const selectedColors=palettes[(index+palette)%palettes.length];
   setTemplate(preset.name);setTitle(preset.title);setSubtitle(preset.subtitle);setSizeName(preset.size);setBackground(selectedColors[0]);setAccent(selectedColors[1]);setPalette((index+palette)%palettes.length);
   setLayers(defaultLayers(preset,selectedColors));setSelected("headline");setTransparent(false);setNotice(preset.name+" loaded as an editable design. Change every text and vector element.");
@@ -171,8 +181,8 @@ export default function DesignStudio({initialTemplate=null,initialImage=null,sup
  const exportPng=async()=>{setExportBusy("png");try{const blob=await renderPng();downloadBlob(blob,safeName(template)+(transparent?"-transparent":"")+".png");setNotice("High-resolution "+(transparent?"transparent ":"")+"PNG exported at "+width+" × "+height+".");}catch(error){setNotice(error.message||"PNG export failed.");}finally{setExportBusy("");}};
  const exportPdf=async()=>{setExportBusy("pdf");try{const png=await renderPng(),bytes=await png.arrayBuffer(),pdf=await PDFDocument.create(),image=await pdf.embedPng(bytes),known=printSizeMm[sizeName],mm=known||(sizeName==="Custom size"?[printWidthMm,printHeightMm]:[width/300*25.4,height/300*25.4]),bleed=printBleedMm,scale=72/25.4,pageWidth=(mm[0]+bleed*2)*scale,pageHeight=(mm[1]+bleed*2)*scale,page=pdf.addPage([pageWidth,pageHeight]);page.drawImage(image,{x:bleed*scale,y:bleed*scale,width:mm[0]*scale,height:mm[1]*scale});const output=await pdf.save();downloadBlob(new Blob([output],{type:"application/pdf"}),safeName(template)+"-print.pdf");setNotice("Print-ready PDF exported at "+mm[0].toFixed(1)+" × "+mm[1].toFixed(1)+" mm with "+bleed+" mm bleed. Select final paper and scaling in the printer driver.");}catch(error){setNotice(error.message||"PDF export failed.");}finally{setExportBusy("");}};
  const saveBrandKit=async()=>{setBrandKit(true);const colorsToSave=[background,accentColor,colors[2]];const settings={palette,accent:accentColor,background,transparent};if(!supabase||!user?.id){setNotice("Brand kit saved in this browser. Sign in to sync it across devices.");return;}setBrandBusy(true);try{const payload={user_id:user.id,name:brandKitName.trim()||"My brand kit",brand_name:brand,colors:colorsToSave,font_family:brandFont,logo_mark:logoMark,settings,updated_at:new Date().toISOString()};let result;if(brandKitId)result=await supabase.from("qscans_brand_kits").update(payload).eq("id",brandKitId).eq("user_id",user.id).select("id").single();else result=await supabase.from("qscans_brand_kits").insert(payload).select("id").single();if(result.error)throw result.error;setBrandKitId(result.data.id);const {data,error}=await supabase.from("qscans_brand_kits").select("id,name,brand_name,colors,font_family,logo_mark,settings,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false}).limit(20);if(error)throw error;setBrandKits(data||[]);setNotice("Brand kit saved securely to your QScans account and is available for reuse on this device.");}catch(error){setNotice("Brand kit could not sync: "+(error.message||"Please try again."));}finally{setBrandBusy(false);}};
- const categories=["All",...new Set(presets.map(x=>x.category))];
- const visiblePresets=presets.filter(p=>activeCategory==="All"||p.category===activeCategory);
+ const categories=["All",...new Set(designVariants.map(x=>x.category))];
+ const visiblePresets=designVariants.filter(p=>(activeCategory==="All"||p.category===activeCategory)&&(!templateSearch||[p.name,p.title,p.subtitle,p.category].join(" ").toLowerCase().includes(templateSearch.toLowerCase()))).slice(0,250);
  const renderLayer=layer=>{
   const common={key:layer.id,opacity:layer.opacity??1,onPointerDown:e=>onPointerDown(e,layer),style:{cursor:"move",touchAction:"none"}};
   const selectedBox=selected===layer.id?<rect className="qscans-selection" x={(layer.x||0)-8} y={(layer.y||0)-8} width={(layer.width||Math.max(160,(layer.fontSize||42)*5))+16} height={(layer.height||Math.max(70,(layer.fontSize||42)*1.6))+16} fill="none" stroke="#2563eb" strokeWidth="3" strokeDasharray="9 7" pointerEvents="none"/>:null;
@@ -199,7 +209,7 @@ export default function DesignStudio({initialTemplate=null,initialImage=null,sup
   <div className="creative-workbench">
    <aside className="creative-sidebar">
     <section className="creative-panel"><button className="creative-panel-toggle" onClick={()=>setShowTemplatePanel(p=>!p)}><LayoutTemplate size={16}/> Templates <span>{showTemplatePanel?"−":"+"}</span></button>
-     {showTemplatePanel&&<><div className="creative-category-list">{categories.map(c=><button key={c} className={activeCategory===c?"active":""} onClick={()=>setActiveCategory(c)}>{c}</button>)}</div><div className="creative-template-list">{visiblePresets.map(p=><button key={p.name} className={template===p.name?"active":""} onClick={()=>applyPreset(p)}><b>{p.name}</b><small>{p.category} · {p.size}</small></button>)}</div></>}
+     {showTemplatePanel&&<><div className="creative-template-count">10,000 editable design variations · showing up to 250 matching designs</div><input className="creative-template-search" value={templateSearch} onChange={e=>setTemplateSearch(e.target.value)} placeholder="Search designs, industries or goals…"/><div className="creative-category-list">{categories.map(c=><button key={c} className={activeCategory===c?"active":""} onClick={()=>setActiveCategory(c)}>{c}</button>)}</div><div className="creative-template-list">{visiblePresets.map(p=><button key={p.name} className={template===p.name?"active":""} onClick={()=>applyPreset(p)}><b>{p.name}</b><small>{p.category} · {p.size}</small></button>)}</div></>}
     </section>
     <section className="creative-panel"><b className="creative-panel-title"><Shapes size={16}/> Add elements</b><div className="creative-add-grid"><button onClick={()=>addLayer("text")}><Type size={17}/> Text</button><button onClick={()=>addLayer("rect")}><Square size={17}/> Rectangle</button><button onClick={()=>addLayer("circle")}><Circle size={17}/> Circle</button><button onClick={()=>addLayer("line")}><Minus size={17}/> Line</button><button onClick={()=>addLayer("path")}><Shapes size={17}/> Path</button><button onClick={()=>addLayer("star")}><Star size={17}/> Star</button><button onClick={()=>fileRef.current?.click()}><ImageIcon size={17}/> Image</button></div><input ref={fileRef} hidden type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={importImage}/></section>
     <section className="creative-panel"><button className="creative-panel-toggle" onClick={()=>setShowLayerPanel(p=>!p)}><Layers size={16}/> Layers ({layers.length}) <span>{showLayerPanel?"−":"+"}</span></button>
