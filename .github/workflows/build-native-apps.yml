@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   windows:
-    name: Windows installer (EXE and MSIX)
+    name: Windows desktop installers (EXE and MSIX)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,8 +36,50 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  macos:
+    name: macOS desktop app (DMG and ZIP)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install
+      - run: npm run build
+      - run: npx electron-builder --mac dmg zip --universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Qr-Docxit-macOS
+          path: |
+            release/*.dmg
+            release/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  linux:
+    name: Linux desktop app (AppImage and DEB)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install
+      - run: npm run build
+      - run: npx electron-builder --linux AppImage deb --x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Qr-Docxit-Linux
+          path: |
+            release/*.AppImage
+            release/*.deb
+          if-no-files-found: error
+          retention-days: 30
+
   android:
-    name: Android APK
+    name: Android installable APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +96,7 @@ jobs:
       - run: npm run build
       - run: npx cap add android
       - run: npx cap sync android
-      - name: Build APK
+      - name: Build installable APK
         working-directory: android
         run: |
           chmod +x gradlew
@@ -63,5 +105,28 @@ jobs:
         with:
           name: Qr-Docxit-Android-APK
           path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  ios-simulator:
+    name: iOS simulator build (device signing required for iPhone/iPad release)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install
+      - run: npm run build
+      - run: npx cap add ios
+      - run: npx cap sync ios
+      - name: Build iOS simulator app
+        working-directory: ios/App
+        run: xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Qr-Docxit-iOS-Simulator
+          path: ios/App/build/Build/Products/Release-iphonesimulator/App.app
           if-no-files-found: error
           retention-days: 30
