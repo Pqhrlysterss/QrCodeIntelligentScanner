@@ -266,3 +266,17 @@ select, textarea):focus {
  .team-template-grid{grid-template-columns:1fr}
  .team-template-toolbar>*{width:100%}
 }
+
+
+/* Category navigation: show the actual template and creation types, not just the first industry batch. */
+.team-template-categories,.creative-category-list{display:flex;flex-wrap:wrap;gap:8px;max-height:none;overflow:visible;padding:5px 0 10px}
+.team-template-categories button,.creative-category-list button{flex:0 0 auto;min-height:36px;padding:7px 12px;border:1px solid #d5dfeb;border-radius:999px;background:#fff;color:#35516f;font-size:12px;font-weight:700;white-space:nowrap}
+.team-template-categories button.active,.creative-category-list button.active{background:#173e68;color:#fff;border-color:#173e68}
+.team-template-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.team-template-info{display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.team-template-info .template-use-button{margin-top:auto}
+.creative-template-list{max-height:68vh;overflow:auto}
+.creative-template-list>button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:12px}
+.creative-template-list>button b{font-size:13px;line-height:1.35}
+.creative-template-list>button small{font-size:11px;color:#64748b}
+@media(max-width:760px){.team-template-categories,.creative-category-list{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:12px}.team-template-categories button,.creative-category-list button{flex:0 0 auto}}
