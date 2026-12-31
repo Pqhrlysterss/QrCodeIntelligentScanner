@@ -88,13 +88,36 @@ function TemplateThumb({item}){
   </div>
  </div>;
 }
+const templateIndustries=["Agriculture","Banking","Construction","Education","Healthcare","Hospitality","Manufacturing","Mining","Retail","Transport","Logistics","Technology","Telecommunications","Energy","Real Estate","Professional Services","Nonprofit","Government","Media","Entertainment","Tourism","Food Services","Insurance","Legal Services","Financial Services","Beauty & Wellness","Automotive","Sports","Events","Fashion","E-commerce","Security","Engineering","Architecture","Research","Human Resources","Marketing","Consulting","Property Management","Community Development","Water & Sanitation","Renewable Energy","Pharmaceuticals","Creative Agencies","Software","Wholesale","Public Utilities","Faith Organisations","Small Business","Export & Trade"];
+const templateWorkflows=["Startup launch","Growth planning","Annual operations","Quarterly review","Client onboarding","Project delivery","Compliance review","Team management","Customer retention","Sales enablement","Financial control","Performance reporting","Procurement","Risk management","Service improvement","Product launch","Community programme","Investor relations","Digital transformation","Business continuity"];
+function buildExpandedTemplateLibrary(seed){
+ const unique=[];const seen=new Set();
+ for(const item of seed){const key=String(item.slug||item.id||item.title||item.name);if(!seen.has(key)){seen.add(key);unique.push(item);}}
+ if(!unique.length)return [];
+ const expanded=[];const target=10000;
+ for(let i=0;i<target;i++){
+  const base=unique[i%unique.length],industry=templateIndustries[Math.floor(i/unique.length)%templateIndustries.length],workflow=templateWorkflows[Math.floor(i/(unique.length*templateIndustries.length))%templateWorkflows.length],edition=Math.floor(i/(unique.length*templateIndustries.length*templateWorkflows.length))+1;
+  const baseTitle=base.title||base.name||"Professional template",editor=base.editor||base.kind||"word",data=base.template_data||{};
+  const title=industry+" "+workflow+" — "+baseTitle+(edition>1?" · Edition "+edition:"");
+  const context="Industry context: "+industry+". Workflow: "+workflow+". Adapt this editable starter to the organisation's verified policies, local requirements, figures and approval process.";
+  const sections=(data.sections||base.sections||[]).map((x,n)=>x+" — "+industry);
+  const sectionContent=(data.sectionContent||base.content||[]).map(x=>String(x)+" "+context);
+  const columns=(data.columns||base.columns||[]).slice();
+  const slides=(data.slides||base.slides||[]).map(x=>x+" | "+industry);
+  const slideContent=(data.slideContent||base.slideContent||[]).map(x=>String(x)+" "+context);
+  const rows=(data.sampleRows||base.rows||[]).map(row=>Array.isArray(row)?row.slice():row);
+  const tone=(Number(base.tone)||0+i)%palettes.length;
+  expanded.push({...base,id:"qdocx-expanded-"+String(i+1).padStart(5,"0"),slug:"qdocx-expanded-"+String(i+1).padStart(5,"0"),name:title,title,category:industry,editor,kind:editor,style:workflow,tone,description:"Editable "+editor+" starter for "+industry.toLowerCase()+" teams: "+workflow.toLowerCase()+". Includes structured "+(editor==="spreadsheet"?"workbook fields and sample rows":editor==="slides"?"presentation sections":"document sections")+" to customise.",tags:[industry,workflow,editor,"professional","editable"],template_data:{...data,industry,workflow,sections,sectionContent,columns,sampleRows:rows,slides,slideContent,variation:{industry,workflow,edition,baseTemplate:baseTitle}}});
+ }
+ return expanded;
+}
 export default function TeamWorkspace({supabase,user,setActive,setSelectedTemplate,initialQuery=""}){
  const [tab,setTab]=useState("Templates"),[query,setQuery]=useState(""),[category,setCategory]=useState("All"),[selected,setSelected]=useState(null),[catalogTemplates,setCatalogTemplates]=useState([]),[visibleCount,setVisibleCount]=useState(72);
  const workspaceChannel=useRef(null);
  const [workspaces,setWorkspaces]=useState([]),[members,setMembers]=useState([]),[projects,setProjects]=useState([]),[activity,setActivity]=useState([]),[onlineUsers,setOnlineUsers]=useState([]),[sharedDocs,setSharedDocs]=useState([]),[shareLinks,setShareLinks]=useState({}),[shareBusy,setShareBusy]=useState(""),[name,setName]=useState(""),[invite,setInvite]=useState(""),[inviteRole,setInviteRole]=useState("member"),[projectName,setProjectName]=useState(""),[current,setCurrent]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  useEffect(()=>{let alive=true;const loadCatalog=async()=>{if(!supabase)return;const {data}=await supabase.from("qscans_template_catalog").select("id,slug,title,category,editor,description,tags,template_data").eq("is_published",true).order("category").order("title");if(alive&&data)setCatalogTemplates(data.map((x,i)=>({...x,id:"catalog-"+x.id,name:x.title,style:"Original",kind:x.editor,tone:i%palettes.length})));};loadCatalog();return()=>{alive=false;};},[supabase]);
  useEffect(()=>{if(initialQuery){setQuery(initialQuery);setTab("Templates");}},[initialQuery]);
- const templateLibrary=useMemo(()=>{const merged=[...templates,...catalogTemplates];const seen=new Set();return merged.filter(item=>{const key=String(item.slug||item.id);if(seen.has(key))return false;seen.add(key);return true;}).slice(0,10000);},[catalogTemplates]);
+ const templateLibrary=useMemo(()=>buildExpandedTemplateLibrary([...templates,...catalogTemplates]),[catalogTemplates]);
  const categories=useMemo(()=>["All",...new Set(templateLibrary.map(x=>x.category))],[templateLibrary]);
  const filtered=useMemo(()=>templateLibrary.filter(t=>(category==="All"||t.category===category)&&(!query||[t.name,t.category,t.description,...(t.tags||[]),...(t.template_data?.sections||[]),...(t.template_data?.columns||[]),...(t.template_data?.slides||[]),...(t.template_data?.artboards||[])].join(" ").toLowerCase().includes(query.toLowerCase()))),[templateLibrary,category,query]);
  useEffect(()=>setVisibleCount(72),[query,category]);
