@@ -60,15 +60,33 @@ const presets=[
 ];
 const designIndustries=["Agriculture","Banking","Construction","Education","Healthcare","Hospitality","Manufacturing","Mining","Retail","Transport","Logistics","Technology","Telecommunications","Energy","Real Estate","Professional Services","Nonprofit","Government","Media","Entertainment","Tourism","Food Services","Insurance","Legal Services","Financial Services","Beauty & Wellness","Automotive","Sports","Events","Fashion","E-commerce","Security","Engineering","Architecture","Research","Human Resources","Marketing","Consulting","Property Management","Community Development","Water & Sanitation","Renewable Energy","Pharmaceuticals","Creative Agencies","Software","Wholesale","Public Utilities","Faith Organisations","Small Business","Export & Trade"];
 const designGoals=["Brand launch","Product promotion","Service awareness","Event invitation","Seasonal campaign","Customer appreciation","New location opening","Recruitment campaign","Community announcement","Sales offer","Educational campaign","Portfolio showcase","Corporate announcement","Fundraising appeal","Digital campaign","Menu promotion","Property listing","Conference programme","Webinar promotion","Newsletter feature"];
-const designVariants=Array.from({length:10000},(_,i)=>{const base=presets[i%presets.length],industry=designIndustries[Math.floor(i/(10000/designIndustries.length))%designIndustries.length],goal=designGoals[Math.floor(i/(10000/designGoals.length))%designGoals.length],edition=1;return {...base,name:industry+" "+goal+" "+base.name+(edition>1?" · "+edition:""),title:industry+" "+goal,subtitle:"A professional "+goal.toLowerCase()+" design for "+industry.toLowerCase()+" audiences. Add your verified details, offer and call to action.",category:industry,size:base.size,layout:base.layout,variantIndex:i};});
+const designVariants=Array.from({length:10000},(_,i)=>{const base=presets[i%presets.length],industry=designIndustries[Math.floor(i/(10000/designIndustries.length))%designIndustries.length],goal=designGoals[Math.floor(i/(10000/designGoals.length))%designGoals.length],styleIndex=Math.floor(i/presets.length)%12;return {...base,name:industry+" · "+goal+" · "+base.name,title:industry+" "+goal,subtitle:"A "+base.category.toLowerCase()+" design for "+industry.toLowerCase()+" audiences: "+goal.toLowerCase()+". Replace the sample copy with approved details, brand assets and a clear call to action.",category:base.category,industry,goal,styleIndex,size:base.size,layout:base.layout,variantIndex:i};});
 const safeName=value=>String(value||"qscans-design").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"qscans-design";
 const makeId=()=> "layer-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
-const defaultLayers=(preset,colors)=>[
- {id:"brand",type:"text",name:"Brand name",text:"YOUR BRAND",x:100,y:150,fontSize:28,color:colors[1],weight:700,letterSpacing:5},
- {id:"headline",type:"text",name:"Headline",text:preset.title,x:100,y:420,fontSize:76,color:colors[2],weight:800,letterSpacing:0},
- {id:"subtitle",type:"text",name:"Supporting copy",text:preset.subtitle,x:100,y:560,fontSize:30,color:colors[2],weight:400,letterSpacing:0},
- {id:"accent-shape",type:"circle",name:"Accent circle",x:900,y:180,width:230,height:230,fill:colors[1],opacity:.18,stroke:"none",strokeWidth:0}
-];
+const defaultLayers=(preset,colors)=>{
+ const i=Number(preset.variantIndex)||0,layout=(preset.layout||"editorial"),mode=i%12,accent=colors[1],ink=colors[2];
+ const brand={id:"brand",type:"text",name:"Brand name",text:"YOUR BRAND",x:100,y:145,fontSize:28,color:accent,weight:700,letterSpacing:5};
+ const headline={id:"headline",type:"text",name:"Headline",text:preset.title,x:100,y:mode%3===0?390:430,fontSize:mode%4===0?88:mode%4===1?68:76,color:ink,weight:800,letterSpacing:mode%3===0?1:0};
+ const subtitle={id:"subtitle",type:"text",name:"Supporting copy",text:preset.subtitle,x:100,y:560,fontSize:30,color:ink,weight:400,letterSpacing:0};
+ const blocks=[
+  {id:"accent-shape",type:"circle",name:"Accent circle",x:850,y:130,width:270,height:270,fill:accent,opacity:.2,stroke:"none",strokeWidth:0},
+  {id:"accent-panel",type:"rect",name:"Colour panel",x:0,y:760,width:1240,height:320,fill:accent,opacity:.94,rx:0},
+  {id:"side-bar",type:"rect",name:"Editorial side bar",x:0,y:0,width:34,height:1240,fill:accent,opacity:1,rx:0},
+  {id:"frame",type:"rect",name:"Fine frame",x:55,y:55,width:1120,height:1030,fill:"none",stroke:accent,strokeWidth:8,rx:12},
+  {id:"top-rule",type:"line",name:"Top rule",x:100,y:245,x2:1100,y2:245,stroke:accent,strokeWidth:9},
+  {id:"badge",type:"star",name:"Feature badge",x:930,y:760,width:170,height:170,fill:accent,opacity:.95,stroke:"none",strokeWidth:0},
+  {id:"corner",type:"path",name:"Corner flourish",x:820,y:780,d:"M 0 180 Q 140 0 320 0",fill:"none",stroke:accent,strokeWidth:18},
+  {id:"double-rule",type:"line",name:"Double rule",x:100,y:690,x2:850,y2:690,stroke:accent,strokeWidth:4},
+  {id:"circle-outline",type:"circle",name:"Outline motif",x:820,y:160,width:300,height:300,fill:"none",stroke:accent,strokeWidth:10},
+  {id:"bottom-band",type:"rect",name:"Bottom band",x:0,y:920,width:1240,height:160,fill:accent,opacity:.9,rx:0},
+  {id:"vertical-rule",type:"line",name:"Vertical divider",x:720,y:280,x2:720,y2:940,stroke:accent,strokeWidth:8},
+  {id:"decor-star",type:"star",name:"Decorative star",x:920,y:210,width:190,height:190,fill:accent,opacity:.9,stroke:"none",strokeWidth:0}
+ ];
+ const motif=blocks[mode];
+ const copy={id:"detail",type:"text",name:"Supporting detail",text:mode%2===0?"DISCOVER · CREATE · GROW":"QUALITY  /  PURPOSE  /  RESULTS",x:100,y:mode%3===1?760:680,fontSize:24,color:mode%3===1?"#ffffff":accent,weight:700,letterSpacing:3};
+ const layoutLayer=layout==="banner"?{...motif,x:720,y:120}:layout==="card"?{...motif,x:780,y:650}:layout==="product"?{...motif,x:760,y:180}:motif;
+ return [brand,headline,subtitle,layoutLayer,copy];
+};
 function readDraft(){try{return JSON.parse(localStorage.getItem("qscans:design:studio-v2")||"null");}catch{return null;}}
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500);}
 function StarPoints(cx,cy,outer,inner,count=5){const points=[];for(let i=0;i<count*2;i++){const r=i%2?inner:outer,a=-Math.PI/2+i*Math.PI/count;points.push((cx+Math.cos(a)*r)+","+(cy+Math.sin(a)*r));}return points.join(" ");}
