@@ -98,6 +98,13 @@ export default function OfficeSuite({initialTab="Word Studio",initialTemplate=nu
  const [tab,setTab]=useState(initialTab);
  const [generatedImageAsset,setGeneratedImageAsset]=useState(null);
  const [wordZoom,setWordZoom]=useState(100);
+ const [printFormat,setPrintFormat]=useState("A4");
+ const [printOrientation,setPrintOrientation]=useState("portrait");
+ const [printWidth,setPrintWidth]=useState(210);
+ const [printHeight,setPrintHeight]=useState(297);
+ const [printMargin,setPrintMargin]=useState(10);
+ const printPageSize=printFormat==="Custom"?`${Math.max(10,Number(printWidth)||210)}mm ${Math.max(10,Number(printHeight)||297)}mm`:printFormat+` ${printOrientation}`;
+
  const documentImportRef=useRef(null),backupRestoreRef=useRef(null);
  useEffect(()=>{if(initialTab)setTab(initialTab);},[initialTab]);
  const [docTitle,setDocTitle]=useState(()=>readDraft("wordTitle","Untitled document"));
@@ -416,6 +423,14 @@ const runRibbonAction=action=>{
  return <div className="office-suite">
   <div className="office-hero office-command-header"><div className="office-command-brand"><span className="office-brand-mark">Q</span><div><span className="eyebrow">QSCANS · PRODUCTIVITY WORKSPACE</span><h1>Office Suite</h1><p>One workspace for documents, spreadsheets, presentations and PDF workflows.</p></div></div><div className="office-hero-actions"><button className="secondary-btn" type="button" onClick={()=>documentImportRef.current?.click()}><Upload size={15}/> Open / Import</button><button className="secondary-btn" type="button" disabled={cloudBusy} onClick={loadCloudDocs}><FolderOpen size={15}/>{cloudBusy?"Loading…":"My documents"}</button><button className="primary-btn" type="button" disabled={cloudBusy} onClick={saveCloud}><Save size={15}/>{cloudBusy?"Saving…":"Save to cloud"}</button></div></div>
 
+  <style>{`@page{size:${printPageSize};margin:${Math.max(0,Math.min(50,Number(printMargin)||0))}mm}`}</style>
+  <section className="office-print-studio" aria-label="Print setup for the active Office Studio">
+   <div className="office-print-studio-copy"><b>Print & page setup</b><span>Applies to the active Word, PDF, spreadsheet or presentation workspace.</span></div>
+   <label>Paper / format<select value={printFormat} onChange={e=>setPrintFormat(e.target.value)}>{["A0","A1","A2","A3","A4","A5","A6","B1","B2","B3","B4","B5","Letter","Legal","Tabloid","Executive","Statement","C4","C5","DL","Custom"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+   {printFormat==="Custom"?<><label>Width (mm)<input type="number" min="10" max="2000" value={printWidth} onChange={e=>setPrintWidth(e.target.value)}/></label><label>Height (mm)<input type="number" min="10" max="3000" value={printHeight} onChange={e=>setPrintHeight(e.target.value)}/></label></>:<label>Orientation<select value={printOrientation} onChange={e=>setPrintOrientation(e.target.value)}><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>}
+   <label>Margins (mm)<input type="number" min="0" max="50" value={printMargin} onChange={e=>setPrintMargin(e.target.value)}/></label>
+   <button type="button" className="primary-btn" onClick={()=>window.print()}>Print active page / Save PDF</button>
+  </section>
   {<section className="qscans-office-ribbon">
    <div className="qscans-office-ribbon-tabs">{[["Home","Home"],["Insert","Insert"],["Layout","Page Layout"],["Review","Review"],["Templates","References"],["File","File"],["More tools","Tools"]].map(([label,name])=><button type="button" key={label} className={ribbonTab===name?"active":""} onClick={()=>setRibbonTab(name)}>{label}</button>)}</div>
    <div className="qscans-office-ribbon-tools">{(ribbonGroups[ribbonTab]||[]).map(([label,fn])=><button type="button" key={label} onClick={fn}><span>{label}</span></button>)}</div>
