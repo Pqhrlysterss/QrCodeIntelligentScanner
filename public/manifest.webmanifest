@@ -21,16 +21,10 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/app-icon.svg",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml",
+      "src": "https://mtwdvuxymeogrpoqcbye.supabase.co/storage/v1/object/public/qscans-site-media/brand/logo-1798386502330-vvdu9m.jpg?v=20261231",
+      "sizes": "any",
+      "type": "image/jpeg",
       "purpose": "any"
-    },
-    {
-      "src": "/app-icon.svg",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
     }
   ]
 }
