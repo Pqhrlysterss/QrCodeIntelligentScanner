@@ -203,3 +203,66 @@ select, textarea):focus {
  .office-print-studio,.qscans-office-ribbon,.office-command-header{display:none!important}
  .office-suite,.office-paper{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
 }
+
+
+/* Full-app workspace redesign: consistent scale, spacing and responsive navigation. */
+.app-shell{min-height:100vh;background:#f4f7fb}
+.app-shell>.main{min-width:0;width:calc(100% - 286px);max-width:none;padding:0 clamp(16px,2.2vw,34px) 42px}
+.app-shell>.main>.content{width:100%;max-width:none;min-width:0;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.app-shell .welcome-row{width:100%;min-height:150px;padding:clamp(18px,2.5vw,30px);border:1px solid #e0e8f2;border-radius:18px;background:linear-gradient(125deg,#fff 0%,#f7faff 70%,#edf4fc 100%);box-shadow:0 8px 24px rgba(29,53,87,.045)}
+.app-shell .welcome-row h1{font-size:clamp(26px,2.4vw,38px);line-height:1.15;letter-spacing:-.8px}
+.app-shell .welcome-row .subtitle{font-size:14px;line-height:1.6}
+.app-shell .content :where(.feature-workspace,.cms-route-copy,.feature-panel,.stats,.office-suite,.qscans-creative-suite){width:100%;max-width:none;min-width:0}
+.app-shell .content :where(.feature-workspace,.cms-route-copy,.feature-panel){margin:0}
+.app-shell .content :where(.feature-card,.feature-panel,.feature-hero,.feature-info-grid>div){border-radius:15px}
+.app-shell .content :where(h1){font-size:clamp(25px,2.1vw,36px);line-height:1.18}
+.app-shell .content :where(h2){font-size:clamp(19px,1.55vw,26px);line-height:1.25}
+.app-shell .content :where(p,li){line-height:1.65}
+.app-shell .content :where(button,input,select,textarea){font-size:14px}
+.app-shell .content :where(button){min-height:40px}
+.app-shell .content :where(input,select,textarea){min-height:42px}
+.app-shell .content :where(.feature-info-grid,.feature-card-grid,.cms-route-sections){gap:16px}
+.app-shell .content :where(.feature-info-grid,.feature-card-grid){grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.app-shell .sidebar{width:248px}
+.app-shell .pages-rail{width:38px;transition:width .2s ease}
+.app-shell .pages-rail:hover,.app-shell .pages-rail:focus-within{width:230px}
+.app-shell .topbar{min-height:68px;gap:14px}
+.app-shell .workspace-ad-header,.app-shell .workspace-ad-mid{width:100%;max-width:100%;margin:0}
+.app-shell .content :where(.feature-workspace){padding:clamp(14px,1.8vw,24px)}
+.app-shell .content :where(.feature-hero){gap:20px;padding:clamp(20px,2.5vw,34px)}
+.app-shell .content :where(.feature-hero p){max-width:78ch}
+.team-template-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:16px}
+.team-template-card{min-width:0;border-radius:14px;overflow:hidden}
+.team-template-preview{min-height:160px}
+.team-template-info{padding:15px}
+.team-template-info>b{font-size:14px;line-height:1.4}
+.team-template-info>p{font-size:12px;line-height:1.55}
+.team-template-toolbar{gap:12px;flex-wrap:wrap}
+.team-template-toolbar label{min-width:min(100%,280px);flex:1}
+.creative-load-more{width:100%;margin-top:10px;padding:11px 14px;border:1px solid #cbd8e7;border-radius:9px;background:#f6f9fd;color:#24466d;font-weight:750;cursor:pointer}
+.creative-workbench{width:100%;max-width:none;grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(250px,300px);gap:16px}
+.creative-sidebar,.creative-panel{min-width:0}
+.creative-template-list{max-height:64vh;overflow:auto}
+.creative-template-list>button{min-height:58px;text-align:left;white-space:normal}
+@media(max-width:1250px){
+ .app-shell>.main{width:calc(100% - 248px)}
+ .creative-workbench{grid-template-columns:minmax(220px,260px) minmax(0,1fr)}
+ .creative-workbench>.creative-sidebar:last-child{grid-column:1/-1}
+}
+@media(max-width:900px){
+ .app-shell>.main{width:100%;padding:0 14px 28px}
+ .app-shell .sidebar{width:min(300px,86vw)}
+ .app-shell .pages-rail{display:none}
+ .app-shell .topbar{padding-inline:12px}
+ .app-shell .content{gap:15px}
+ .creative-workbench{grid-template-columns:minmax(0,1fr)}
+ .creative-workbench>.creative-sidebar:last-child{grid-column:auto}
+ .team-template-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+}
+@media(max-width:560px){
+ .app-shell>.main{padding-inline:9px}
+ .app-shell .welcome-row{padding:16px}
+ .app-shell .content :where(.feature-workspace){padding:12px}
+ .team-template-grid{grid-template-columns:1fr}
+ .team-template-toolbar>*{width:100%}
+}
