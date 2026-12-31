@@ -23,7 +23,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
       - run: npm install
       - run: npm run build
       - run: npx electron-builder --win nsis appx --x64
@@ -44,7 +43,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
       - run: npm install
       - run: npm run build
       - run: npx electron-builder --mac dmg zip --universal
@@ -65,7 +63,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
       - run: npm install
       - run: npm run build
       - run: npx electron-builder --linux AppImage deb --x64
@@ -86,7 +83,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -116,7 +112,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
       - run: npm install
       - run: npm run build
       - run: npx cap add ios
