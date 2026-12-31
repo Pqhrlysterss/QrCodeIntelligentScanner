@@ -90,6 +90,20 @@ function TemplateThumb({item}){
 }
 const templateIndustries=["Agriculture","Banking","Construction","Education","Healthcare","Hospitality","Manufacturing","Mining","Retail","Transport","Logistics","Technology","Telecommunications","Energy","Real Estate","Professional Services","Nonprofit","Government","Media","Entertainment","Tourism","Food Services","Insurance","Legal Services","Financial Services","Beauty & Wellness","Automotive","Sports","Events","Fashion","E-commerce","Security","Engineering","Architecture","Research","Human Resources","Marketing","Consulting","Property Management","Community Development","Water & Sanitation","Renewable Energy","Pharmaceuticals","Creative Agencies","Software","Wholesale","Public Utilities","Faith Organisations","Small Business","Export & Trade"];
 const templateWorkflows=["Startup launch","Growth planning","Annual operations","Quarterly review","Client onboarding","Project delivery","Compliance review","Team management","Customer retention","Sales enablement","Financial control","Performance reporting","Procurement","Risk management","Service improvement","Product launch","Community programme","Investor relations","Digital transformation","Business continuity"];
+const templateVisuals=[
+ {match:/brand|logo|identity|stationery/i,image:"https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1200&q=88"},
+ {match:/marketing|campaign|social|advert|flyer|poster/i,image:"https://images.unsplash.com/photo-1558655146-9f40138edfeb?auto=format&fit=crop&w=1200&q=88"},
+ {match:/event|invitation|conference|wedding/i,image:"https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=88"},
+ {match:/food|menu|restaurant|hospitality/i,image:"https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=88"},
+ {match:/property|real estate|architecture|construction/i,image:"https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=88"},
+ {match:/education|training|school|course/i,image:"https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=88"},
+ {match:/health|medical|clinic|wellness/i,image:"https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=88"},
+ {match:/finance|budget|invoice|account|bank/i,image:"https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=88"},
+ {match:/travel|tourism|hotel/i,image:"https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=88"},
+ {match:/fashion|beauty|salon/i,image:"https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=88"}
+];
+const templateImageFor=(base,industry)=>{const label=[base.name,base.title,base.category,industry].join(" ");return (templateVisuals.find(item=>item.match.test(label))||{image:"https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=88"}).image;};
+
 function buildExpandedTemplateLibrary(seed){
  const unique=[];const seen=new Set();
  for(const item of seed){const key=String(item.slug||item.id||item.title||item.name);if(!seen.has(key)){seen.add(key);unique.push(item);}}
@@ -98,7 +112,7 @@ function buildExpandedTemplateLibrary(seed){
  for(let i=0;i<target;i++){
   const base=unique[i%unique.length],industry=templateIndustries[i%templateIndustries.length],workflow=templateWorkflows[Math.floor(i/templateIndustries.length)%templateWorkflows.length],edition=1;
   const baseTitle=base.title||base.name||"Professional template",editor=base.editor||base.kind||"word",data=base.template_data||{};
-  const title=industry+" "+workflow+" — "+baseTitle+(edition>1?" · Edition "+edition:"");
+  const title=baseTitle+" · "+industry+" "+workflow;
   const context="Industry context: "+industry+". Workflow: "+workflow+". Adapt this editable starter to the organisation's verified policies, local requirements, figures and approval process.";
   const sections=(data.sections||base.sections||[]).map((x,n)=>x+" — "+industry);
   const sectionContent=(data.sectionContent||base.content||[]).map(x=>String(x)+" "+context);
@@ -107,7 +121,7 @@ function buildExpandedTemplateLibrary(seed){
   const slideContent=(data.slideContent||base.slideContent||[]).map(x=>String(x)+" "+context);
   const rows=(data.sampleRows||base.rows||[]).map(row=>Array.isArray(row)?row.slice():row);
   const tone=((Number(base.tone)||0)+i)%palettes.length;
-  expanded.push({...base,id:"qdocx-expanded-"+String(i+1).padStart(5,"0"),slug:"qdocx-expanded-"+String(i+1).padStart(5,"0"),name:title,title,category:base.category||industry,industry,workflow,editor,kind:editor,style:workflow,tone,description:"Ready-to-customise "+editor+" for "+industry.toLowerCase()+" teams handling "+workflow.toLowerCase()+". Includes an industry-specific brief, editable content structure and practical starting guidance; replace sample details with your own approved information.",tags:[base.category||"General",industry,workflow,editor,"professional","editable"],template_data:{...data,industry,workflow,sections,sectionContent,columns,sampleRows:rows,slides,slideContent,variation:{industry,workflow,edition,baseTemplate:baseTitle}}});
+  expanded.push({...base,id:"qdocx-expanded-"+String(i+1).padStart(5,"0"),slug:"qdocx-expanded-"+String(i+1).padStart(5,"0"),name:title,title,category:base.category||industry,industry,workflow,editor,kind:editor,style:workflow,image:base.image||templateImageFor(base,industry),description:"Ready-to-customise "+editor+" for "+industry.toLowerCase()+" teams handling "+workflow.toLowerCase()+". Includes an industry-specific brief, editable content structure and practical starting guidance; replace sample details with your own approved information.",tags:[base.category||"General",industry,workflow,editor,"professional","editable"],template_data:{...data,industry,workflow,sections,sectionContent,columns,sampleRows:rows,slides,slideContent,variation:{industry,workflow,edition,baseTemplate:baseTitle}}});
  }
  return expanded;
 }
