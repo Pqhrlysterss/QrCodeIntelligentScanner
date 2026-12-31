@@ -1,7 +1,7 @@
 const { app, BrowserWindow, shell } = require("electron");
 
 const APP_URL = "https://www.qscans.top";
-const APP_HOSTS = new Set(["www.qscans.top", "qscans.top"]);
+const APP_HOSTS = new Set(["www.qscans.top", "qscans.top", "www.qheystv.co.uk", "qheystv.co.uk"]);
 
 function isAppUrl(value) {
   try {
@@ -18,7 +18,7 @@ function createWindow() {
     height: 920,
     minWidth: 900,
     minHeight: 650,
-    title: "QScans — Intelligent Workspace",
+    title: "Qr Docxit — Qr docx Intelligent Technology",
     backgroundColor: "#0b1220",
     autoHideMenuBar: true,
     webPreferences: {
