@@ -177,3 +177,29 @@ select, textarea):focus {
 @media (max-width: 1100px) {
   :where(.creative-workbench) { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Cross-suite print setup and genuinely wider, readable workspace surfaces. */
+.office-suite{width:100%;max-width:none;min-width:0;gap:18px}
+.office-hero{width:100%;min-width:0;flex-wrap:wrap;gap:16px}
+.office-print-studio{display:flex;align-items:end;gap:12px;flex-wrap:wrap;width:100%;padding:17px 19px;border:1px solid #d5e1ee;border-radius:14px;background:linear-gradient(120deg,#f6faff,#edf4fc)}
+.office-print-studio-copy{display:flex;flex:1 1 100%;flex-direction:column;gap:4px}
+.office-print-studio-copy b{font-size:16px;color:#1d3557}
+.office-print-studio-copy span{font-size:12px;color:#64748b;line-height:1.5}
+.office-print-studio>label{display:grid;gap:6px;flex:1 1 125px;min-width:110px;color:#405570;font-size:12px;font-weight:700}
+.office-print-studio>label input,.office-print-studio>label select{width:100%;min-height:42px;padding:8px 10px;border:1px solid #cbd8e7;border-radius:8px;background:#fff;color:#203652;font-size:14px}
+.office-print-studio>button{min-height:42px;flex:0 1 auto}
+.office-suite .office-paper{width:100%;max-width:none;min-width:0}
+.office-suite .office-word-page{width:100%;max-width:1000px;min-height:700px;padding:clamp(24px,4vw,64px);font-size:16px;line-height:1.8}
+.office-suite .office-tabs button,.office-suite .qscans-office-ribbon-tabs button{min-height:42px;font-size:13px}
+.office-suite .office-tool-button,.office-suite .office-actions button{min-height:42px;font-size:13px}
+@media(max-width:760px){
+ .office-print-studio{align-items:stretch;padding:14px}
+ .office-print-studio>label{flex:1 1 calc(50% - 8px)}
+ .office-print-studio>button{width:100%;flex:1 1 100%}
+ .office-suite .office-word-page{min-height:560px;padding:22px;font-size:15px}
+}
+@media print{
+ .office-print-studio,.qscans-office-ribbon,.office-command-header{display:none!important}
+ .office-suite,.office-paper{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+}
