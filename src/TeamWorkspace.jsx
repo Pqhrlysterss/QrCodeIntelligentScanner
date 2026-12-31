@@ -96,7 +96,7 @@ function buildExpandedTemplateLibrary(seed){
  if(!unique.length)return [];
  const expanded=[];const target=10000;
  for(let i=0;i<target;i++){
-  const base=unique[i%unique.length],industry=templateIndustries[Math.floor(i/unique.length)%templateIndustries.length],workflow=templateWorkflows[Math.floor(i/(unique.length*templateIndustries.length))%templateWorkflows.length],edition=Math.floor(i/(unique.length*templateIndustries.length*templateWorkflows.length))+1;
+  const base=unique[i%unique.length],industry=templateIndustries[Math.floor(i/(target/templateIndustries.length))%templateIndustries.length],workflow=templateWorkflows[Math.floor(i/(target/templateWorkflows.length))%templateWorkflows.length],edition=1;
   const baseTitle=base.title||base.name||"Professional template",editor=base.editor||base.kind||"word",data=base.template_data||{};
   const title=industry+" "+workflow+" — "+baseTitle+(edition>1?" · Edition "+edition:"");
   const context="Industry context: "+industry+". Workflow: "+workflow+". Adapt this editable starter to the organisation's verified policies, local requirements, figures and approval process.";
@@ -106,7 +106,7 @@ function buildExpandedTemplateLibrary(seed){
   const slides=(data.slides||base.slides||[]).map(x=>x+" | "+industry);
   const slideContent=(data.slideContent||base.slideContent||[]).map(x=>String(x)+" "+context);
   const rows=(data.sampleRows||base.rows||[]).map(row=>Array.isArray(row)?row.slice():row);
-  const tone=(Number(base.tone)||0+i)%palettes.length;
+  const tone=((Number(base.tone)||0)+i)%palettes.length;
   expanded.push({...base,id:"qdocx-expanded-"+String(i+1).padStart(5,"0"),slug:"qdocx-expanded-"+String(i+1).padStart(5,"0"),name:title,title,category:industry,editor,kind:editor,style:workflow,tone,description:"Ready-to-customise "+editor+" for "+industry.toLowerCase()+" teams handling "+workflow.toLowerCase()+". Includes an industry-specific brief, editable content structure and practical starting guidance; replace sample details with your own approved information.",tags:[industry,workflow,editor,"professional","editable"],template_data:{...data,industry,workflow,sections,sectionContent,columns,sampleRows:rows,slides,slideContent,variation:{industry,workflow,edition,baseTemplate:baseTitle}}});
  }
  return expanded;
