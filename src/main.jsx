@@ -575,7 +575,6 @@ function App() {
     } catch (error) {
       setAuthError(error?.message || "We could not send the reset link. Please try again.");
     } finally {
-      resetAuthCaptcha();
       setAuthBusy(false);
     }
   };
@@ -596,7 +595,6 @@ function App() {
     } catch (error) {
       setAuthError(error?.message || "We could not send a sign-in code. Please try again.");
     } finally {
-      resetAuthCaptcha();
       setAuthBusy(false);
     }
   };
