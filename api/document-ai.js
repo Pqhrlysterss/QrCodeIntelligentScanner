@@ -311,10 +311,13 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
     const haystack=[video.snippet.title,video.snippet.description,video.snippet.channelTitle].join(" ").toLowerCase();
     return terms.some(term=>haystack.includes(term));
   });
-  const selected=matches.length?matches:raw.filter(video=>{
+  const categoryMatches=raw.filter(video=>{
     const cat=String(video.snippet.categoryId||"");
     return shelf.ids.includes(cat);
   });
+  // Do not let a single short title match hide the rest of the regional
+  // category chart. The caller applies the one-hour rule after this merge.
+  const selected=[...new Map([...matches,...categoryMatches].map(video=>[video.id,video])).values()];
   const items=selected.map(video=>{
     const iso=video.contentDetails?.duration||"";
     const match=iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
