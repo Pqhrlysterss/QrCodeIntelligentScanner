@@ -339,7 +339,7 @@ async function youtubeSearch(req,res){
     // API filters guarantee long-form results even if videos.list metadata
     // is temporarily unavailable.
     if(!items.length&&!pageToken&&!wantsShorts){
-      const retryTerm=q||defaults[category]||("latest "+category+" videos");
+      const retryTerm=q||defaults[category]||"";
       const retryParams=["medium","long"].map(duration=>{
         const params=buildParams(retryTerm);
         params.delete("videoCategoryId");
