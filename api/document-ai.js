@@ -409,7 +409,7 @@ async function youtubeSearch(req,res){
     // Ordinary catalogue shelves intentionally contain videos of at least one
     // hour. YouTube's "long" filter starts at 20 minutes, so runtime metadata
     // is checked before a result is admitted. Shorts have a separate shelf.
-    const variants=q?[q]:(category==="shorts"?[defaults.shorts]:({
+    const variants=q?[q,q+" full length",q+" complete video",q+" one hour",q+" full event"]:(category==="shorts"?[defaults.shorts]:({
       "for-you":["trending full length videos","popular full length videos","complete long videos"],
       nollywood:["Nollywood full movies","Nigerian full length movies","Ghanaian full movies"],
       bollywood:["Bollywood full movies","Hindi full length movies","Indian full movies"],
