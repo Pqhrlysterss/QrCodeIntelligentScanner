@@ -333,7 +333,7 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
 }
 
 async function youtubeSearch(req,res){
-  res.setHeader("Cache-Control","s-maxage=300, stale-while-revalidate=900");
+  res.setHeader("Cache-Control","s-maxage=45, stale-while-revalidate=180");
   const key=String(process.env.YOUTUBE_API_KEY||"").trim();
   if(!key)return res.status(503).json({error:"YouTube API is not configured on the QScans production server."});
   const allowed=new Set(["for-you","nollywood","bollywood","series","shows","documentaries","action","wwe","boxing","live","movies","sports","music","news","autos","animals","travel","gaming","people","comedy","entertainment","howto","education","science","nonprofits","cartoons","nickelodeon","football","netball","basketball","rugby","cricket","tennis","athletics","motorsports","trailers","shorts"]);
@@ -418,7 +418,7 @@ async function youtubeSearch(req,res){
     let items=mapItems(body);
     let nextPageToken=body.nextPageToken||null;
     let fallbackUsed=false;
-    if(!pageToken){
+    if(!pageToken&&category!=="shorts"){
       const longFormParams=buildParams(term);
       longFormParams.set("videoDuration","long");
       longFormParams.set("order","relevance");
@@ -487,7 +487,7 @@ async function youtubeSearch(req,res){
     }
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
-    if(String(error?.message||"").toLowerCase().includes("quota") && !q){
+    if(String(error?.message||"").toLowerCase().includes("quota") && !q && category!=="shorts"){
       try{
         const fallback=await youtubePopularFallback({key,category,q,pageToken});
         if(fallback)return res.status(200).json(fallback);
