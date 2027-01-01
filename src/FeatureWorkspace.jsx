@@ -195,6 +195,12 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
         <p style={{margin:"0 0 18px",color:"var(--muted,#6b7280)"}}>Hold your device near the music. It listens for 10 seconds.</p>
         <button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Mic size={16}/>{soundBusy?"Working…":"Tap to listen"}</button>
         <div className={"sound-identification-status "+(soundBusy?"is-active":soundProgress.includes("could not")||soundProgress.includes("failed")||soundProgress.includes("not supported")?"has-error":soundProgress.includes("Identified by")?"is-success":"")} role="status" aria-live="polite"><span className={soundBusy?"sound-status-spinner":"sound-status-dot"}/><span><b>{soundBusy?(soundProgress.startsWith("Listening")?"Listening for music…":"QheysTV is identifying…"):soundProgress.includes("Identified by")?"Identified by QheysTV":soundProgress?"QheysTV status":"Ready to identify"}</b><small>{soundProgress||"Song identification status will appear here."}</small></span></div>
+
+        {recognizedSong&&<div className="feature-panel sound-match-result" style={{width:"100%",maxWidth:390,boxSizing:"border-box",marginTop:14,textAlign:"left"}}>
+      <small>IDENTIFIED BY QHEYSTV</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b>
+      {recognizedSong.album&&<p>Album: {recognizedSong.album}</p>}{recognizedSong.release_date&&<p>Release date: {recognizedSong.release_date}</p>}
+      <div className="feature-actions">{recognizedSong.song_link&&<a href={recognizedSong.song_link} target="_blank" rel="noreferrer">Song details</a>}{recognizedSong.apple_music&&<a href={recognizedSong.apple_music} target="_blank" rel="noreferrer">Apple Music</a>}{recognizedSong.spotify&&<a href={recognizedSong.spotify} target="_blank" rel="noreferrer">Spotify</a>}</div>
+    </div>}
       </section>
       <section className="feature-panel" style={{minHeight:300,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",padding:28}}>
         <div style={{width:118,height:118,borderRadius:"50%",background:"#e7eef8",color:"#124d9b",display:"grid",placeItems:"center",marginBottom:18}}><FileAudio2 size={44}/></div>
@@ -255,11 +261,6 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
         </div>}
       </section>
     </div>
-    {recognizedSong&&<div className="feature-panel sound-match-result" style={{marginTop:16}}>
-      <small>IDENTIFIED BY QHEYSTV</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b>
-      {recognizedSong.album&&<p>Album: {recognizedSong.album}</p>}{recognizedSong.release_date&&<p>Release date: {recognizedSong.release_date}</p>}
-      <div className="feature-actions">{recognizedSong.song_link&&<a href={recognizedSong.song_link} target="_blank" rel="noreferrer">Song details</a>}{recognizedSong.apple_music&&<a href={recognizedSong.apple_music} target="_blank" rel="noreferrer">Apple Music</a>}{recognizedSong.spotify&&<a href={recognizedSong.spotify} target="_blank" rel="noreferrer">Spotify</a>}</div>
-    </div>}
     <p className="feature-message">Song identification is provided inside QheysTV and requires an internet connection. Song identification may not work for speech, background noise, unsupported codecs or unclear recordings.</p>
   </div>;
 
