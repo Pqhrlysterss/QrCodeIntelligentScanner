@@ -270,7 +270,7 @@ async function youtubeSearch(req,res){
     if(category==="for-you"&&!q&&!pageToken){
       // Use YouTube's official most-popular chart for the home shelf instead
       // of an unfiltered search request, which can return an empty result set.
-      const params=new URLSearchParams({key,part:"snippet,contentDetails,status",chart:"mostPopular",regionCode:"ZM",maxResults:"50"});
+      const params=new URLSearchParams({key,part:"snippet,contentDetails,status",chart:"mostPopular",maxResults:"50"});
       const upstream=await fetch("https://www.googleapis.com/youtube/v3/videos?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)});
       const chart=await upstream.json().catch(()=>({}));
       if(!upstream.ok){const error=new Error(chart?.error?.message||"YouTube could not load popular videos.");error.status=upstream.status;throw error;}
