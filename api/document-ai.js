@@ -399,19 +399,20 @@ async function youtubeSearch(req,res){
       const term=q||defaults.live;
       const body=await request(buildParams(term,"",pageToken));
       const items=await addVideoDurations(mapItems(body));
+      // Preserve actual live/upcoming broadcasts, but keep archive shelves focused on full events.
+      const eventItems=items.filter(item=>item.live||item.upcoming||item.durationSeconds>=1200);
       return res.status(200).json({
-        items:items.map(item=>({...item,live:item.live===true,upcoming:item.upcoming===true})),
+        items:eventItems.map(item=>({...item,live:item.live===true,upcoming:item.upcoming===true,archive:!item.live&&!item.upcoming})),
         nextPageToken:body.nextPageToken||null,
         refreshedAt:new Date().toISOString(),
-        liveCount:items.filter(item=>item.live).length,
-        upcomingCount:items.filter(item=>item.upcoming).length,
-        archiveCount:items.filter(item=>!item.live&&!item.upcoming).length
+        liveCount:eventItems.filter(item=>item.live).length,
+        upcomingCount:eventItems.filter(item=>item.upcoming).length,
+        archiveCount:eventItems.filter(item=>item.archive).length
       });
     }
 
-    // Ordinary catalogue shelves intentionally contain videos of at least one
-    // hour. YouTube's "long" filter starts at 20 minutes, so runtime metadata
-    // is checked before a result is admitted. Shorts have a separate shelf.
+    // Ordinary catalogue shelves keep full-length videos of at least 20 minutes.
+    // Shorts are only returned for an explicit Shorts search.
     const variants=q?[q,q+" full length",q+" complete video",q+" one hour",q+" full event"]:(category==="shorts"?[defaults.shorts]:({
       "for-you":["trending full length videos","popular full length videos","complete long videos"],
       nollywood:["Nollywood full movies","Nigerian full length movies","Ghanaian full movies"],
@@ -485,8 +486,9 @@ async function youtubeSearch(req,res){
         const fallbackCursor=pageToken.startsWith("qheyp2.")?"":pageToken;
         const fallback=await youtubePopularFallback({key,category,q,pageToken:fallbackCursor});
         if(fallback){
-          if(category!=="live")fallback.items=fallback.items.filter(item=>item.durationSeconds>=1200);
-          else fallback.items=fallback.items.map(item=>({...item,live:false,upcoming:false,archive:true}));
+          // Keep short clips out of every long-form shelf, including event replays.
+          fallback.items=fallback.items.filter(item=>item.durationSeconds>=1200);
+          if(category==="live")fallback.items=fallback.items.map(item=>({...item,live:false,upcoming:false,archive:true}));
           return res.status(200).json(fallback);
         }
       }catch{}
