@@ -393,18 +393,11 @@ async function youtubeSearch(req,res){
   };
   try{
     if(category==="live"){
-      // One broad search returns current, scheduled and archived broadcasts.
-      // This avoids three quota-heavy search.list calls on every live refresh.
       const term=q||defaults.live;
       const body=await request(buildParams(term,"",pageToken));
-      const items=(await addVideoDurations(mapItems(body)))
-        .map(item=>({
-          ...item,
-          live:item.live===true,
-          upcoming:item.upcoming===true
-        }));
+      const items=await addVideoDurations(mapItems(body));
       return res.status(200).json({
-        items,
+        items:items.map(item=>({...item,live:item.live===true,upcoming:item.upcoming===true})),
         nextPageToken:body.nextPageToken||null,
         refreshedAt:new Date().toISOString(),
         liveCount:items.filter(item=>item.live).length,
@@ -412,71 +405,77 @@ async function youtubeSearch(req,res){
         archiveCount:items.filter(item=>!item.live&&!item.upcoming).length
       });
     }
-    const term=q||defaults[category];
-    // Ordinary shelves contain hour-long and longer uploads only. Shorts have
-    // their own shelf; live/upcoming broadcasts remain in the Events shelf.
-    const body=await request(buildParams(term,"",pageToken));
-    let items=mapItems(body);
-    let nextPageToken=body.nextPageToken||null;
-    let fallbackUsed=false;
-    if(!items.length&&!pageToken){
-      // First retry without the YouTube category filter: some categories are
-      // inconsistently assigned by YouTube even when matching videos exist.
-      const broad=buildParams(term);
-      broad.delete("videoCategoryId");
-      const broadBody=await request(broad);
-      items=mapItems(broadBody);
-      nextPageToken=broadBody.nextPageToken||null;
-      fallbackUsed=true;
-    }
-    if(!items.length&&!pageToken){
-      // A second, deliberately broad fallback prevents an empty For You shelf
-      // merely because a long compound search phrase has no exact matches.
-      const fallbackTerm=category==="for-you"?"trending videos":({
-        nollywood:"Nollywood movies",bollywood:"Bollywood movies",series:"web series",
-        shows:"TV shows",documentaries:"documentaries",action:"action movies",
-        wwe:"WWE",boxing:"boxing",live:"live sports",football:"football highlights",
-        netball:"netball",cartoons:"cartoons",nickelodeon:"Nickelodeon shows"
-      }[category]||"latest "+category+" videos");
-      const fallback=buildParams(fallbackTerm);
-      fallback.delete("videoCategoryId");
-      const fallbackBody=await request(fallback);
-      items=mapItems(fallbackBody);
-      nextPageToken=fallbackBody.nextPageToken||null;
-      fallbackUsed=true;
-    }
-    items=await addVideoDurations(items);
-    // Keep legitimate short-duration regular videos. YouTube does not expose a
-    // dedicated Shorts boolean, so use explicit Shorts markers on ordinary shelves.
-    const isMarkedShort=item=>/#shorts?\b/i.test(item.title+" "+item.description)||item.tags?.some(tag=>/^shorts?$/i.test(tag));
-    if(category!=="shorts")items=items.filter(item=>!isMarkedShort(item)&&item.durationSeconds>=3600);
-    // A common empty-shelf failure is that YouTube's date-ranked first page
-    // contains only Shorts. Retry with YouTube's medium and long duration
-    // filters before telling viewers that a category has no media. Those
-    // API filters guarantee long-form results even if videos.list metadata
-    // is temporarily unavailable.
-    if(!items.length&&!pageToken&&category!=="shorts"){
-      const retryTerm=q||defaults[category]||("latest "+category+" videos");
-      const retryParams=["long"].map(duration=>{
-        const params=buildParams(retryTerm);
-        params.delete("videoCategoryId");
-        params.set("videoDuration",duration);
-        params.set("order","relevance");
-        return params;
-      });
-      const retryBodies=await Promise.all(retryParams.map(request));
-      const retryMap=new Map();
-      for(const retryBody of retryBodies){
-        for(const item of mapItems(retryBody))if(!retryMap.has(item.id))retryMap.set(item.id,item);
+
+    // Ordinary catalogue shelves intentionally contain videos of at least one
+    // hour. YouTube's "long" filter starts at 20 minutes, so runtime metadata
+    // is checked before a result is admitted. Shorts have a separate shelf.
+    const variants=q?[q]:({
+      "for-you":["trending full length videos","popular full length videos","complete long videos"],
+      nollywood:["Nollywood full movies","Nigerian full length movies","Ghanaian full movies"],
+      bollywood:["Bollywood full movies","Hindi full length movies","Indian full movies"],
+      series:["full episodes complete series","complete TV series episodes","full length web series episodes"],
+      shows:["full TV show episodes","complete reality show episodes","full length talk show episodes"],
+      documentaries:["full length documentaries","complete documentary films","one hour documentaries"],
+      action:["full length action movies","complete action films","one hour action movies"],
+      wwe:["full WWE matches","complete WWE events","WWE full show"],
+      boxing:["full boxing matches","complete boxing events","boxing full fight replay"],
+      movies:["full length movies","complete films full movie","one hour full movies"],
+      sports:["full sports matches","complete sports events replay","full length sports games"],
+      music:["full length music concerts","complete live music concerts","full music performances"],
+      news:["full news broadcasts","complete news programs","one hour news live replay"],
+      autos:["full automotive documentaries","complete car shows","one hour vehicle documentaries"],
+      animals:["full wildlife documentaries","complete animal documentaries","one hour nature films"],
+      travel:["full travel documentaries","complete travel episodes","one hour travel films"],
+      gaming:["full gameplay walkthrough","complete gaming streams","long gameplay videos"],
+      people:["full length interviews","complete podcasts video","one hour interviews"],
+      comedy:["full comedy shows","complete stand up comedy","one hour comedy specials"],
+      entertainment:["full entertainment shows","complete celebrity interviews","full length entertainment programs"],
+      howto:["full length tutorials","complete how to courses","one hour tutorials"],
+      education:["full lectures","complete educational courses","one hour lessons"],
+      science:["full science documentaries","complete science lectures","one hour technology documentaries"],
+      nonprofits:["full length nonprofit documentaries","complete awareness programs","one hour activism documentaries"],
+      cartoons:["full cartoon episodes","complete animated movies","one hour cartoons"],
+      nickelodeon:["full Nickelodeon episodes","complete Nickelodeon shows","full kids cartoon episodes"],
+      football:["full football matches","complete soccer games replay","full football event"],
+      netball:["full netball matches","complete netball games replay","full netball event"],
+      basketball:["full basketball games","complete NBA matches replay","full basketball event"],
+      rugby:["full rugby matches","complete rugby games replay","full rugby event"],
+      cricket:["full cricket matches","complete cricket games replay","full cricket event"],
+      tennis:["full tennis matches","complete tennis games replay","full tennis event"],
+      athletics:["full athletics events","complete track and field meets","full athletics competition"],
+      motorsports:["full motorsport races","complete Formula 1 races replay","full racing events"],
+      trailers:["full length movie previews","complete film showcases","long movie featurettes"]
+    }[category]||["full length "+category+" videos","complete "+category+" videos","one hour "+category+" videos"]);
+    let variantIndex=0,variantToken="";
+    if(pageToken.startsWith("qheyp2.")){
+      try{const cursor=JSON.parse(Buffer.from(pageToken.slice(7),"base64url").toString("utf8"));variantIndex=Math.max(0,Math.min(variants.length,Number(cursor.i)||0));variantToken=String(cursor.t||"");}catch{}
+    }else if(pageToken){variantToken=pageToken;}
+    let items=[],nextPageToken=null,attempts=0;
+    while(variantIndex<variants.length&&attempts<variants.length){
+      const params=buildParams(variants[variantIndex]);
+      params.set("videoDuration","long");
+      params.set("order",q?"relevance":"viewCount");
+      if(variantToken)params.set("pageToken",variantToken);
+      const body=await request(params);
+      const enriched=await addVideoDurations(mapItems(body));
+      const accepted=category==="shorts"
+        ?enriched
+        :enriched.filter(item=>!/#shorts?\\b/i.test(item.title+" "+item.description)&&!item.tags?.some(tag=>/^shorts?$/i.test(tag))&&item.durationSeconds>=3600);
+      const seen=new Set(items.map(item=>item.id));
+      for(const item of accepted)if(!seen.has(item.id)){items.push(item);seen.add(item.id);}
+      if(body.nextPageToken){
+        nextPageToken="qheyp2."+Buffer.from(JSON.stringify({i:variantIndex,t:body.nextPageToken}),"utf8").toString("base64url");
+        break;
       }
-      const retryItems=await addVideoDurations([...retryMap.values()]);
-      items=retryItems.filter(item=>!isMarkedShort(item)&&(category==="shorts"||item.durationSeconds>=3600));
-      if(items.length){
-        nextPageToken=retryBodies.find(body=>body.nextPageToken)?.nextPageToken||null;
-        fallbackUsed=true;
-      }
+      variantIndex++;
+      variantToken="";
+      attempts++;
+      if(items.length>=40)break;
     }
-    return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
+    if(!nextPageToken&&variantIndex<variants.length){
+      nextPageToken="qheyp2."+Buffer.from(JSON.stringify({i:variantIndex,t:""}),"utf8").toString("base64url");
+    }
+    return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:variantIndex>0,source:"youtube-long-form"});
   }catch(error){
     if(String(error?.message||"").toLowerCase().includes("quota") && !q && category!=="shorts"){
       try{
