@@ -200,7 +200,7 @@ async function cloudflareStreamSearch(req,res){
         const base=customerCode
           ?"https://"+customerCode+".cloudflarestream.com/"+encodeURIComponent(uid)
           :"https://videodelivery.net/"+encodeURIComponent(uid);
-        return {id:uid,title,description:String(video.meta?.description||""),publishedAt:video.created||"",live:video.status?.state==="inprogress",thumbnail:video.thumbnail||base+"/thumbnails/thumbnail.jpg",playerUrl:base+"/iframe",source:"cloudflare"};
+        return {id:uid,title,description:String(video.meta?.description||""),publishedAt:video.created||"",durationSeconds:Number(video.duration)||null,live:video.status?.state==="inprogress",thumbnail:video.thumbnail||base+"/thumbnails/thumbnail.jpg",playerUrl:base+"/iframe",source:"cloudflare"};
       });
     return res.status(200).json({items});
   }catch(error){
@@ -238,13 +238,24 @@ async function youtubeSearch(req,res){
     live:x.snippet?.liveBroadcastContent==="live",upcoming:x.snippet?.liveBroadcastContent==="upcoming",
     thumbnail:x.snippet?.thumbnails?.high?.url||x.snippet?.thumbnails?.medium?.url||x.snippet?.thumbnails?.default?.url||""
   }));
+  const addVideoDurations=async items=>{
+    const ids=items.map(item=>item.id).filter(Boolean);
+    if(!ids.length)return items;
+    try{
+      const response=await fetch("https://www.googleapis.com/youtube/v3/videos?"+new URLSearchParams({part:"contentDetails",id:ids.join(","),key}),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)return items;
+      const durations=new Map((data.items||[]).map(video=>[video.id,video.contentDetails?.duration||null]));
+      return items.map(item=>({...item,duration:durations.get(item.id)||null}));
+    }catch{return items;}
+  };
   try{
     if(category==="live"){
       // One broad search returns current, scheduled and archived broadcasts.
       // This avoids three quota-heavy search.list calls on every live refresh.
       const term=q||defaults.live;
       const body=await request(buildParams(term,"",pageToken));
-      const items=mapItems(body).map(item=>({
+      const items=(await addVideoDurations(mapItems(body))).map(item=>({
         ...item,
         live:item.live===true,
         upcoming:item.upcoming===true
