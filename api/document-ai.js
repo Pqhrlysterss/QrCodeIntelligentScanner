@@ -460,7 +460,7 @@ async function youtubeSearch(req,res){
       const enriched=await addVideoDurations(mapItems(body));
       const accepted=category==="shorts"
         ?enriched
-        :enriched.filter(item=>!/#shorts?\\b/i.test(item.title+" "+item.description)&&!item.tags?.some(tag=>/^shorts?$/i.test(tag))&&item.durationSeconds>=3600);
+        :enriched.filter(item=>!/#shorts?\b/i.test(item.title+" "+item.description)&&!item.tags?.some(tag=>/^shorts?$/i.test(tag))&&item.durationSeconds>=3600);
       const seen=new Set(items.map(item=>item.id));
       for(const item of accepted)if(!seen.has(item.id)){items.push(item);seen.add(item.id);}
       if(body.nextPageToken){
