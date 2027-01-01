@@ -409,7 +409,7 @@ async function youtubeSearch(req,res){
     // Ordinary catalogue shelves intentionally contain videos of at least one
     // hour. YouTube's "long" filter starts at 20 minutes, so runtime metadata
     // is checked before a result is admitted. Shorts have a separate shelf.
-    const variants=q?[q]:({
+    const variants=q?[q]:(category==="shorts"?[defaults.shorts]:({
       "for-you":["trending full length videos","popular full length videos","complete long videos"],
       nollywood:["Nollywood full movies","Nigerian full length movies","Ghanaian full movies"],
       bollywood:["Bollywood full movies","Hindi full length movies","Indian full movies"],
@@ -445,7 +445,7 @@ async function youtubeSearch(req,res){
       athletics:["full athletics events","complete track and field meets","full athletics competition"],
       motorsports:["full motorsport races","complete Formula 1 races replay","full racing events"],
       trailers:["full length movie previews","complete film showcases","long movie featurettes"]
-    }[category]||["full length "+category+" videos","complete "+category+" videos","one hour "+category+" videos"]);
+    }[category]||["full length "+category+" videos","complete "+category+" videos","one hour "+category+" videos"]));
     let variantIndex=0,variantToken="";
     if(pageToken.startsWith("qheyp2.")){
       try{const cursor=JSON.parse(Buffer.from(pageToken.slice(7),"base64url").toString("utf8"));variantIndex=Math.max(0,Math.min(variants.length,Number(cursor.i)||0));variantToken=String(cursor.t||"");}catch{}
@@ -453,7 +453,7 @@ async function youtubeSearch(req,res){
     let items=[],nextPageToken=null,attempts=0;
     while(variantIndex<variants.length&&attempts<variants.length){
       const params=buildParams(variants[variantIndex]);
-      params.set("videoDuration","long");
+      if(category!=="shorts")params.set("videoDuration","long");
       params.set("order",q?"relevance":"viewCount");
       if(variantToken)params.set("pageToken",variantToken);
       const body=await request(params);
