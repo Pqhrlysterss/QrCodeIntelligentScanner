@@ -486,6 +486,7 @@ async function youtubeSearch(req,res){
         const fallback=await youtubePopularFallback({key,category,q,pageToken:fallbackCursor});
         if(fallback){
           if(category!=="live")fallback.items=fallback.items.filter(item=>item.durationSeconds>=1200);
+          else fallback.items=fallback.items.map(item=>({...item,live:false,upcoming:false,archive:true}));
           return res.status(200).json(fallback);
         }
       }catch{}
