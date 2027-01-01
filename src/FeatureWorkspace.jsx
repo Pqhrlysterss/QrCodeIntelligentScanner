@@ -86,14 +86,14 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
   const [soundFile,setSoundFile]=useState(null);
   const [soundFileInfo,setSoundFileInfo]=useState(null);
   const recognizeWithAudD=async(blob)=>{
-    if(!supabase)throw new Error("Sign in to use AudD song recognition.");
+    if(!supabase)throw new Error("Sign in to use QheysTV song identification.");
     const {data:{session}}=await supabase.auth.getSession();
-    if(!session?.access_token)throw new Error("Sign in to use AudD song recognition.");
+    if(!session?.access_token)throw new Error("Sign in to use QheysTV song identification.");
     const form=new FormData();
     form.append("audio",blob,"qscans-microphone-sample.webm");
     const response=await fetch("/api/audd-recognize",{method:"POST",headers:{Authorization:"Bearer "+session.access_token},body:form});
     const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||"AudD recognition request failed.");
+    if(!response.ok)throw new Error(data.error||"QheysTV identification request failed.");
     return data;
   };
   const analyseMicrophone=async()=>{
@@ -194,7 +194,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
         <h2 style={{fontSize:18,margin:"0 0 4px"}}>Listen for a song</h2>
         <p style={{margin:"0 0 18px",color:"var(--muted,#6b7280)"}}>Hold your device near the music. It listens for 10 seconds.</p>
         <button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Mic size={16}/>{soundBusy?"Working…":"Tap to listen"}</button>
-        {soundProgress&&<p className="feature-message" role="status" style={{maxWidth:390}}>{soundProgress}</p>}
+        <div className={"sound-identification-status "+(soundBusy?"is-active":soundProgress.includes("could not")||soundProgress.includes("failed")||soundProgress.includes("not supported")?"has-error":soundProgress.includes("Identified by")?"is-success":"")} role="status" aria-live="polite"><span className={soundBusy?"sound-status-spinner":"sound-status-dot"}/><span><b>{soundBusy?"QheysTV is identifying…":soundProgress.includes("Identified by")?"Identified by QheysTV":soundProgress?"QheysTV status":"Ready to identify"}</b><small>{soundProgress||"Song identification status will appear here."}</small></span></div>
       </section>
       <section className="feature-panel" style={{minHeight:300,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",padding:28}}>
         <div style={{width:118,height:118,borderRadius:"50%",background:"#e7eef8",color:"#124d9b",display:"grid",placeItems:"center",marginBottom:18}}><FileAudio2 size={44}/></div>
