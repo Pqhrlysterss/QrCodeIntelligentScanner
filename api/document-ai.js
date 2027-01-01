@@ -312,6 +312,7 @@ async function youtubeSearch(req,res){
       nextPageToken=fallbackBody.nextPageToken||null;
       fallbackUsed=true;
     }
+    items=await addVideoDurations(items);
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
     if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
