@@ -228,7 +228,7 @@ async function youtubePopularFallback({key,category,q}) {
   const params = new URLSearchParams({
     key, part:"snippet,contentDetails,statistics", chart:"mostPopular", maxResults:"50"
   });
-  if (categoryId && /^\\d+$/.test(categoryId)) params.set("videoCategoryId", categoryId);
+  if (categoryId && /^\d+$/.test(categoryId)) params.set("videoCategoryId", categoryId);
   const response = await fetch("https://www.googleapis.com/youtube/v3/videos?" + params.toString(), {
     headers:{Accept:"application/json"}, signal:AbortSignal.timeout(14000)
   });
@@ -254,7 +254,7 @@ async function youtubePopularFallback({key,category,q}) {
     return terms.some(term => haystack.includes(term));
   }).map(video => {
     const iso = video.contentDetails?.duration || "";
-    const match = iso.match(/^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+(?:\\.\\d+)?)S)?$/i);
+    const match = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
     const seconds = match ? Math.floor(Number(match[1]||0)*3600+Number(match[2]||0)*60+Number(match[3]||0)) : null;
     const hours = seconds == null ? 0 : Math.floor(seconds/3600);
     const minutes = seconds == null ? 0 : Math.floor((seconds%3600)/60);
@@ -302,7 +302,7 @@ async function youtubeSearch(req,res){
     thumbnail:x.snippet?.thumbnails?.high?.url||x.snippet?.thumbnails?.medium?.url||x.snippet?.thumbnails?.default?.url||""
   }));
   const formatVideoRuntime=value=>{
-    const match=String(value||"").match(/^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+(?:\\.\\d+)?)S)?$/i);
+    const match=String(value||"").match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
     if(!match)return "";
     const total=Math.floor(Number(match[1]||0)*3600+Number(match[2]||0)*60+Number(match[3]||0));
     if(!total)return "";
@@ -322,7 +322,7 @@ async function youtubeSearch(req,res){
         if(!response.ok)return;
         for(const video of data.items||[]){
           const iso=video.contentDetails?.duration||"";
-          durationMap.set(video.id,{duration:iso,durationLabel:formatVideoRuntime(iso),durationSeconds:iso?Math.floor((Number(iso.match(/(\\d+(?:\\.\\d+)?)H/)?.[1]||0)*3600)+(Number(iso.match(/(\\d+(?:\\.\\d+)?)M/)?.[1]||0)*60)+Number(iso.match(/(\\d+(?:\\.\\d+)?)S/)?.[1]||0)):null});
+          durationMap.set(video.id,{duration:iso,durationLabel:formatVideoRuntime(iso),durationSeconds:iso?Math.floor((Number(iso.match(/(\d+(?:\.\d+)?)H/)?.[1]||0)*3600)+(Number(iso.match(/(\d+(?:\.\d+)?)M/)?.[1]||0)*60)+Number(iso.match(/(\d+(?:\.\d+)?)S/)?.[1]||0)):null});
         }
       }catch{}
     }));
