@@ -267,20 +267,58 @@ async function youtubeSearch(req,res){
     return items.map(item=>({...item,...(durationMap.get(item.id)||{duration:"",durationLabel:"",durationSeconds:null})}));
   };
   try{
-    if(category==="for-you"&&!q&&!pageToken){
-      // Use YouTube's official most-popular chart for the home shelf instead
-      // of an unfiltered search request, which can return an empty result set.
-      const params=new URLSearchParams({key,part:"snippet,contentDetails,status",chart:"mostPopular",maxResults:"50"});
-      const upstream=await fetch("https://www.googleapis.com/youtube/v3/videos?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)});
+    if(!q){
+      // Category shelves use YouTube's most-popular chart endpoint. Unlike
+      // search.list, videos.list does not consume the exhausted Search Queries
+      // quota, and it supports YouTube's official video-category catalogue.
+      const chartCategoryIds={
+        ...categoryIds,
+        nollywood:"1",bollywood:"1",series:"43",shows:"43",
+        documentaries:"27",action:"1",wwe:"24",boxing:"17",live:"17",
+        cartoons:"1",nickelodeon:"1",football:"17",netball:"17",
+        basketball:"17",rugby:"17",cricket:"17",tennis:"17",
+        athletics:"17",motorsports:"17"
+      };
+      const params=new URLSearchParams({
+        key,part:"snippet,contentDetails,status",chart:"mostPopular",maxResults:"50"
+      });
+      if(chartCategoryIds[category])params.set("videoCategoryId",chartCategoryIds[category]);
+      if(category==="nollywood")params.set("regionCode","NG");
+      if(category==="bollywood")params.set("regionCode","IN");
+      if(pageToken)params.set("pageToken",pageToken);
+      const upstream=await fetch("https://www.googleapis.com/youtube/v3/videos?"+params.toString(),{
+        headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)
+      });
       const chart=await upstream.json().catch(()=>({}));
-      if(!upstream.ok){const error=new Error(chart?.error?.message||"YouTube could not load popular videos.");error.status=upstream.status;throw error;}
+      if(!upstream.ok){
+        const error=new Error(chart?.error?.message||"YouTube could not load this category.");
+        error.status=upstream.status;
+        throw error;
+      }
       const items=(chart.items||[]).map(video=>{
         const iso=video.contentDetails?.duration||"";
-        const total=Math.floor(Number(iso.match(/(\\d+(?:\\.\\d+)?)H/)?.[1]||0)*3600+Number(iso.match(/(\\d+(?:\\.\\d+)?)M/)?.[1]||0)*60+Number(iso.match(/(\\d+(?:\\.\\d+)?)S/)?.[1]||0));
-        const hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
-        return {id:video.id,title:video.snippet?.title||"Untitled video",description:video.snippet?.description||"",channelTitle:video.snippet?.channelTitle||"",publishedAt:video.snippet?.publishedAt||"",live:false,upcoming:false,thumbnail:video.snippet?.thumbnails?.high?.url||video.snippet?.thumbnails?.medium?.url||video.snippet?.thumbnails?.default?.url||"",duration:iso,durationSeconds:total||null,durationLabel:total?(hours?hours+":"+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0"):minutes+":"+String(seconds).padStart(2,"0")):""};
-      }).filter(item=>item.id&&item.durationSeconds==null||item.id&&item.durationSeconds>180);
-      return res.status(200).json({items,nextPageToken:null,refreshedAt:new Date().toISOString(),resultCount:items.length,feed:"youtube-most-popular"});
+        const hours=Number(iso.match(/([0-9]+)H/)?.[1]||0);
+        const minutes=Number(iso.match(/([0-9]+)M/)?.[1]||0);
+        const seconds=Number(iso.match(/([0-9]+(?:\\.[0-9]+)?)S/)?.[1]||0);
+        const total=Math.floor(hours*3600+minutes*60+seconds);
+        const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;
+        return {
+          id:video.id,title:video.snippet?.title||"Untitled video",
+          description:video.snippet?.description||"",
+          channelTitle:video.snippet?.channelTitle||"",
+          publishedAt:video.snippet?.publishedAt||"",
+          live:video.snippet?.liveBroadcastContent==="live",
+          upcoming:video.snippet?.liveBroadcastContent==="upcoming",
+          thumbnail:video.snippet?.thumbnails?.high?.url||video.snippet?.thumbnails?.medium?.url||video.snippet?.thumbnails?.default?.url||"",
+          duration:iso,durationSeconds:total||null,
+          durationLabel:total?(h?h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):m+":"+String(s).padStart(2,"0")):""
+        };
+      }).filter(item=>item.id);
+      return res.status(200).json({
+        items,nextPageToken:chart.nextPageToken||null,
+        refreshedAt:new Date().toISOString(),resultCount:items.length,
+        feed:"youtube-most-popular-category",category
+      });
     }
     if(category==="live"){
       // One broad search returns current, scheduled and archived broadcasts.
