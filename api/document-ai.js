@@ -210,65 +210,106 @@ async function cloudflareStreamSearch(req,res){
 
 
 async function youtubePopularFallback({key,category,q}) {
-  // videos.list uses the popular catalogue and does not consume Search Queries.
-  // It is used only when search.list is quota-blocked; niche shelves are
-  // keyword-filtered so unrelated popular videos are never placed in them.
   if (q) return null;
-  const categoryIds = {
-    nollywood:"1", bollywood:"1", series:"24", shows:"24",
-    documentaries:" documentary ", action:"1", wwe:"17", boxing:"17",
-    live:"17", movies:"1", sports:"17", music:"10", news:"25",
-    autos:"2", animals:"15", travel:"19", gaming:"20", people:"22",
-    comedy:"23", entertainment:"24", howto:"26", education:"27",
-    science:"28", nonprofits:"29", cartoons:"1", nickelodeon:"1",
-    football:"17", netball:"17", basketball:"17", rugby:"17",
-    cricket:"17", tennis:"17", athletics:"17", motorsports:"17", trailers:"1"
+  const shelves = {
+    "for-you":{regions:["US","GB","ZA"],ids:[]},
+    nollywood:{regions:["NG","GH"],ids:["1"]},
+    bollywood:{regions:["IN"],ids:["1"]},
+    series:{regions:["US","GB","IN"],ids:["24","43"]},
+    shows:{regions:["US","GB","IN"],ids:["24","43"]},
+    documentaries:{regions:["US","GB","ZA"],ids:["27","24"]},
+    action:{regions:["US","GB","IN"],ids:["1"]},
+    wwe:{regions:["US","GB"],ids:["17"]},
+    boxing:{regions:["US","GB","ZA"],ids:["17"]},
+    live:{regions:["US","GB","ZA"],ids:["17"]},
+    movies:{regions:["US","GB","IN"],ids:["1"]},
+    sports:{regions:["US","GB","ZA"],ids:["17"]},
+    music:{regions:["US","GB","ZA"],ids:["10"]},
+    news:{regions:["US","GB","ZA"],ids:["25"]},
+    autos:{regions:["US","GB"],ids:["2"]},
+    animals:{regions:["US","GB"],ids:["15"]},
+    travel:{regions:["US","GB","ZA"],ids:["19"]},
+    gaming:{regions:["US","GB","ZA"],ids:["20"]},
+    people:{regions:["US","GB"],ids:["22"]},
+    comedy:{regions:["US","GB","IN"],ids:["23"]},
+    entertainment:{regions:["US","GB","IN"],ids:["24"]},
+    howto:{regions:["US","GB"],ids:["26"]},
+    education:{regions:["US","GB"],ids:["27"]},
+    science:{regions:["US","GB"],ids:["28"]},
+    nonprofits:{regions:["US","GB"],ids:["29"]},
+    cartoons:{regions:["US","GB","IN"],ids:["1"]},
+    nickelodeon:{regions:["US","GB"],ids:["1"]},
+    football:{regions:["GB","ZA","NG"],ids:["17"]},
+    netball:{regions:["ZA","GB","AU"],ids:["17"]},
+    basketball:{regions:["US","GB"],ids:["17"]},
+    rugby:{regions:["ZA","GB","AU"],ids:["17"]},
+    cricket:{regions:["IN","ZA","GB"],ids:["17"]},
+    tennis:{regions:["US","GB","AU"],ids:["17"]},
+    athletics:{regions:["US","GB","ZA"],ids:["17"]},
+    motorsports:{regions:["US","GB"],ids:["17"]},
+    trailers:{regions:["US","GB","IN"],ids:["1","44"]}
   };
-  const categoryId = categoryIds[category];
-  const params = new URLSearchParams({
-    key, part:"snippet,contentDetails,statistics", chart:"mostPopular", maxResults:"50"
+  const shelf=shelves[category]||shelves["for-you"];
+  const requests=[];
+  for(const regionCode of shelf.regions){
+    for(const videoCategoryId of shelf.ids.length?shelf.ids:[""]){
+      const params=new URLSearchParams({key,part:"snippet,contentDetails",chart:"mostPopular",maxResults:"50",regionCode});
+      if(videoCategoryId)params.set("videoCategoryId",videoCategoryId);
+      requests.push(fetch("https://www.googleapis.com/youtube/v3/videos?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)}).then(async response=>({ok:response.ok,body:await response.json().catch(()=>({}))})).catch(()=>({ok:false,body:{}})));
+    }
+  }
+  const responses=await Promise.all(requests);
+  const seen=new Set();
+  const raw=[];
+  for(const result of responses){
+    if(!result.ok)continue;
+    for(const video of result.body.items||[]){
+      const id=typeof video.id==="string"?video.id:video.id?.videoId;
+      if(!id||seen.has(id)||!video.snippet)continue;
+      seen.add(id);raw.push({...video,id});
+    }
+  }
+  const terms={
+    nollywood:["nollywood","nigerian","ghanaian","african movie","african film"],
+    bollywood:["bollywood","hindi","indian movie","indian film"],
+    series:["series","episode","season","web series"],
+    shows:["show","episode","talk show","reality"],
+    documentaries:["documentary","documentaries","docuseries"],
+    action:["action","thriller","adventure"],
+    wwe:["wwe","wrestling","wweraw","smackdown"],
+    boxing:["boxing","boxer","fight"],
+    live:["live","broadcast","stream"],
+    movies:["movie","film","trailer","cinema"],
+    sports:["sports","match","highlights"],
+    music:["music","official video","song"],
+    news:["news","breaking","report"],
+    cartoons:["cartoon","animation","animated","kids show"],
+    nickelodeon:["nickelodeon","spongebob","paw patrol","loud house"],
+    football:["football","soccer","premier league","fifa","champions league"],
+    netball:["netball"],basketball:["basketball","nba"],rugby:["rugby"],
+    cricket:["cricket"],tennis:["tennis"],athletics:["athletics","track and field","marathon"],
+    motorsports:["formula 1","f1","motorsport","racing"],trailers:["trailer","teaser"]
+  }[category]||[];
+  const matches=raw.filter(video=>{
+    if(!terms.length)return true;
+    const haystack=[video.snippet.title,video.snippet.description,video.snippet.channelTitle].join(" ").toLowerCase();
+    return terms.some(term=>haystack.includes(term));
   });
-  if (categoryId && /^\d+$/.test(categoryId)) params.set("videoCategoryId", categoryId);
-  const response = await fetch("https://www.googleapis.com/youtube/v3/videos?" + params.toString(), {
-    headers:{Accept:"application/json"}, signal:AbortSignal.timeout(14000)
+  const selected=matches.length?matches:raw.filter(video=>{
+    const cat=String(video.snippet.categoryId||"");
+    return shelf.ids.includes(cat);
   });
-  const data = await response.json().catch(()=>({}));
-  if (!response.ok) return null;
-  const terms = {
-    nollywood:["nollywood","nigeria","nigerian"], bollywood:["bollywood","hindi"],
-    series:["series","episode","season"], shows:["show","episode","talk show","reality"],
-    documentaries:["documentary","documentaries"], action:["action","fight","thriller"],
-    wwe:["wwe","wrestling"], boxing:["boxing","boxer","fight"], live:["live","broadcast"],
-    movies:["movie","film","trailer"], sports:["sports","match","highlights"],
-    music:["music","official video","song"], news:["news","breaking","report"],
-    cartoons:["cartoon","animation","animated"], nickelodeon:["nickelodeon","spongebob","paw patrol"],
-    football:["football","soccer","premier league","fifa"], netball:["netball"],
-    basketball:["basketball","nba"], rugby:["rugby"], cricket:["cricket"],
-    tennis:["tennis"], athletics:["athletics","track","marathon"],
-    motorsports:["formula 1","f1","motorsport","racing"], trailers:["trailer","teaser"]
-  }[category] || [];
-  const items = (data.items || []).filter(video => {
-    if (!video.id || !video.snippet) return false;
-    if (!terms.length || category === "for-you") return true;
-    const haystack = [video.snippet.title,video.snippet.description,video.snippet.channelTitle].join(" ").toLowerCase();
-    return terms.some(term => haystack.includes(term));
-  }).map(video => {
-    const iso = video.contentDetails?.duration || "";
-    const match = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
-    const seconds = match ? Math.floor(Number(match[1]||0)*3600+Number(match[2]||0)*60+Number(match[3]||0)) : null;
-    const hours = seconds == null ? 0 : Math.floor(seconds/3600);
-    const minutes = seconds == null ? 0 : Math.floor((seconds%3600)/60);
-    const remainder = seconds == null ? 0 : seconds%60;
-    const durationLabel = seconds == null ? "" : hours ? hours+":"+String(minutes).padStart(2,"0")+":"+String(remainder).padStart(2,"0") : minutes+":"+String(remainder).padStart(2,"0");
-    return {
-      id:video.id,title:video.snippet.title||"Untitled video",
-      description:video.snippet.description||"",channelTitle:video.snippet.channelTitle||"",
-      publishedAt:video.snippet.publishedAt||"",live:false,upcoming:false,
-      thumbnail:video.snippet.thumbnails?.high?.url||video.snippet.thumbnails?.medium?.url||"",
-      duration:iso,durationLabel,durationSeconds:seconds
-    };
-  }).filter(item => category==="live" ? item.durationSeconds==null || item.durationSeconds>180 : item.durationSeconds==null || item.durationSeconds>180);
-  return {items,nextPageToken:null,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:true,source:"youtube-popular-catalogue"};
+  const items=selected.map(video=>{
+    const iso=video.contentDetails?.duration||"";
+    const match=iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
+    const seconds=match?Math.floor(Number(match[1]||0)*3600+Number(match[2]||0)*60+Number(match[3]||0)):null;
+    const hours=seconds==null?0:Math.floor(seconds/3600);
+    const minutes=seconds==null?0:Math.floor((seconds%3600)/60);
+    const remainder=seconds==null?0:seconds%60;
+    const durationLabel=seconds==null?"":hours?hours+":"+String(minutes).padStart(2,"0")+":"+String(remainder).padStart(2,"0"):minutes+":"+String(remainder).padStart(2,"0");
+    return {id:video.id,title:video.snippet.title||"Untitled video",description:video.snippet.description||"",channelTitle:video.snippet.channelTitle||"",publishedAt:video.snippet.publishedAt||"",live:false,upcoming:false,thumbnail:video.snippet.thumbnails?.high?.url||video.snippet.thumbnails?.medium?.url||video.snippet.thumbnails?.default?.url||"",duration:iso,durationLabel,durationSeconds:seconds};
+  }).filter(item=>item.durationSeconds==null||item.durationSeconds>180);
+  return {items,nextPageToken:null,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:true,source:"youtube-regional-popular-catalogue"};
 }
 
 async function youtubeSearch(req,res){
