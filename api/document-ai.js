@@ -479,9 +479,12 @@ async function youtubeSearch(req,res){
   }catch(error){
     if(String(error?.message||"").toLowerCase().includes("quota") && !q && category!=="shorts"){
       try{
-        const fallback=await youtubePopularFallback({key,category,q,pageToken});
-        if(fallback)if(category!=="live")fallback.items=fallback.items.filter(item=>item.durationSeconds>=3600);
-        return res.status(200).json(fallback);
+        const fallbackCursor=pageToken.startsWith("qheyp2.")?"":pageToken;
+        const fallback=await youtubePopularFallback({key,category,q,pageToken:fallbackCursor});
+        if(fallback){
+          if(category!=="live")fallback.items=fallback.items.filter(item=>item.durationSeconds>=3600);
+          return res.status(200).json(fallback);
+        }
       }catch{}
     }
     if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
