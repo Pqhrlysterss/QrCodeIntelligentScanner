@@ -209,7 +209,7 @@ async function cloudflareStreamSearch(req,res){
 }
 
 
-async function youtubePopularFallback({key,category,q}) {
+async function youtubePopularFallback({key,category,q,pageToken=""}) {
   if (q) return null;
   const shelves = {
     "for-you":{regions:["US","GB","ZA"],ids:[]},
@@ -251,14 +251,26 @@ async function youtubePopularFallback({key,category,q}) {
   };
   const shelf=shelves[category]||shelves["for-you"];
   const requests=[];
+  const requestKeys=[];
+  const cursors={};
+  if(pageToken.startsWith("qheys1.")){
+    try{Object.assign(cursors,JSON.parse(Buffer.from(pageToken.slice(7),"base64url").toString("utf8")));}catch{}
+  }
+  let requestIndex=0;
   for(const regionCode of shelf.regions){
     for(const videoCategoryId of shelf.ids.length?shelf.ids:[""]){
       const params=new URLSearchParams({key,part:"snippet,contentDetails",chart:"mostPopular",maxResults:"50",regionCode});
       if(videoCategoryId)params.set("videoCategoryId",videoCategoryId);
+      const cursorKey=regionCode+":"+videoCategoryId;
+      if(cursors[cursorKey])params.set("pageToken",cursors[cursorKey]);
+      requestKeys.push(cursorKey);
       requests.push(fetch("https://www.googleapis.com/youtube/v3/videos?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)}).then(async response=>({ok:response.ok,body:await response.json().catch(()=>({}))})).catch(()=>({ok:false,body:{}})));
+      requestIndex++;
     }
   }
   const responses=await Promise.all(requests);
+  const nextCursors={};
+  responses.forEach((result,index)=>{if(result.ok&&result.body.nextPageToken)nextCursors[requestKeys[index]]=result.body.nextPageToken;});
   const seen=new Set();
   const raw=[];
   for(const result of responses){
@@ -308,8 +320,11 @@ async function youtubePopularFallback({key,category,q}) {
     const remainder=seconds==null?0:seconds%60;
     const durationLabel=seconds==null?"":hours?hours+":"+String(minutes).padStart(2,"0")+":"+String(remainder).padStart(2,"0"):minutes+":"+String(remainder).padStart(2,"0");
     return {id:video.id,title:video.snippet.title||"Untitled video",description:video.snippet.description||"",channelTitle:video.snippet.channelTitle||"",publishedAt:video.snippet.publishedAt||"",live:false,upcoming:false,thumbnail:video.snippet.thumbnails?.high?.url||video.snippet.thumbnails?.medium?.url||video.snippet.thumbnails?.default?.url||"",duration:iso,durationLabel,durationSeconds:seconds};
-  }).filter(item=>item.durationSeconds==null||item.durationSeconds>180);
-  return {items,nextPageToken:null,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:true,source:"youtube-regional-popular-catalogue"};
+  });
+  const nextToken=Object.keys(nextCursors).length
+    ?"qheys1."+Buffer.from(JSON.stringify(nextCursors),"utf8").toString("base64url")
+    :null;
+  return {items,nextPageToken:nextToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:true,source:"youtube-regional-popular-catalogue"};
 }
 
 async function youtubeSearch(req,res){
@@ -471,7 +486,7 @@ async function youtubeSearch(req,res){
   }catch(error){
     if(String(error?.message||"").toLowerCase().includes("quota") && !q){
       try{
-        const fallback=await youtubePopularFallback({key,category,q});
+        const fallback=await youtubePopularFallback({key,category,q,pageToken});
         if(fallback)return res.status(200).json(fallback);
       }catch{}
     }
