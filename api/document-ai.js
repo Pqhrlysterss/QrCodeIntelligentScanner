@@ -273,7 +273,7 @@ async function youtubeSearch(req,res){
       const body=await request(buildParams(term,"",pageToken));
       const wantsShorts=/\bshorts?\b/i.test(q);
       const items=(await addVideoDurations(mapItems(body)))
-        .filter(item=>wantsShorts||Number(item.durationSeconds)>180)
+        .filter(item=>wantsShorts||item.durationSeconds==null||Number(item.durationSeconds)>180)
         .map(item=>({
           ...item,
           live:item.live===true,
@@ -336,7 +336,7 @@ async function youtubeSearch(req,res){
     // videos up to three minutes from ordinary shelves; include them only
     // when the viewer explicitly searches for short or shorts.
     const wantsShorts=/\bshorts?\b/i.test(q);
-    if(!wantsShorts)items=items.filter(item=>Number(item.durationSeconds)>180);
+    if(!wantsShorts)items=items.filter(item=>item.durationSeconds==null||Number(item.durationSeconds)>180);
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
     if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
