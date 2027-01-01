@@ -171,3 +171,7 @@
  .qheystv-hero.qheystv-theater{width:100%;margin:0 auto 14px}
  .qheystv-hero.qheystv-theater .qheystv-hero-screen{min-height:220px;aspect-ratio:16/9}
 }
+
+/* Always-visible runtime for each video/event card */
+.qheystv-thumb .qheystv-duration{position:absolute;right:8px;bottom:8px;z-index:2;background:rgba(3,7,18,.88);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:5px;padding:4px 7px;font-size:11px;font-style:normal;font-weight:800;line-height:1.2;letter-spacing:.2px;box-shadow:0 2px 8px #0008}
+.qheystv-thumb>i{right:10px;bottom:10px}.qheystv-thumb .qheystv-duration{right:8px;bottom:8px}
