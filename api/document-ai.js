@@ -271,11 +271,14 @@ async function youtubeSearch(req,res){
       // This avoids three quota-heavy search.list calls on every live refresh.
       const term=q||defaults.live;
       const body=await request(buildParams(term,"",pageToken));
-      const items=(await addVideoDurations(mapItems(body))).map(item=>({
-        ...item,
-        live:item.live===true,
-        upcoming:item.upcoming===true
-      }));
+      const wantsShorts=/\bshorts?\b/i.test(q);
+      const items=(await addVideoDurations(mapItems(body)))
+        .filter(item=>wantsShorts||item.durationSeconds==null||item.durationSeconds>180)
+        .map(item=>({
+          ...item,
+          live:item.live===true,
+          upcoming:item.upcoming===true
+        }));
       return res.status(200).json({
         items,
         nextPageToken:body.nextPageToken||null,
@@ -329,6 +332,11 @@ async function youtubeSearch(req,res){
       fallbackUsed=true;
     }
     items=await addVideoDurations(items);
+    // The YouTube Data API does not expose a dedicated Shorts flag. Exclude
+    // videos up to three minutes from ordinary shelves; include them only
+    // when the viewer explicitly searches for short or shorts.
+    const wantsShorts=/\bshorts?\b/i.test(q);
+    if(!wantsShorts)items=items.filter(item=>item.durationSeconds==null||item.durationSeconds>180);
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
     if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
