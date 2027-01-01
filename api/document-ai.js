@@ -317,7 +317,7 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
   });
   // Do not let a single short title match hide the rest of the regional
   // category chart. The caller applies the one-hour rule after this merge.
-  const selected=[...new Map([...matches,...categoryMatches].map(video=>[video.id,video])).values()];
+  const selected=shelf.ids.length?[...new Map([...matches,...categoryMatches].map(video=>[video.id,video])).values()]:raw;
   const items=selected.map(video=>{
     const iso=video.contentDetails?.duration||"";
     const match=iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
@@ -463,7 +463,7 @@ async function youtubeSearch(req,res){
       const enriched=await addVideoDurations(mapItems(body));
       const accepted=category==="shorts"
         ?enriched
-        :enriched.filter(item=>!/#shorts?\b/i.test(item.title+" "+item.description)&&!item.tags?.some(tag=>/^shorts?$/i.test(tag))&&item.durationSeconds>=3600);
+        :enriched.filter(item=>!/#shorts?\b/i.test(item.title+" "+item.description)&&!item.tags?.some(tag=>/^shorts?$/i.test(tag))&&item.durationSeconds>=1200);
       const seen=new Set(items.map(item=>item.id));
       for(const item of accepted)if(!seen.has(item.id)){items.push(item);seen.add(item.id);}
       if(body.nextPageToken){
@@ -485,7 +485,7 @@ async function youtubeSearch(req,res){
         const fallbackCursor=pageToken.startsWith("qheyp2.")?"":pageToken;
         const fallback=await youtubePopularFallback({key,category,q,pageToken:fallbackCursor});
         if(fallback){
-          if(category!=="live")fallback.items=fallback.items.filter(item=>item.durationSeconds>=3600);
+          if(category!=="live")fallback.items=fallback.items.filter(item=>item.durationSeconds>=1200);
           return res.status(200).json(fallback);
         }
       }catch{}
