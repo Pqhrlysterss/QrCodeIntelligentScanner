@@ -336,15 +336,16 @@ async function youtubeSearch(req,res){
   res.setHeader("Cache-Control","s-maxage=300, stale-while-revalidate=900");
   const key=String(process.env.YOUTUBE_API_KEY||"").trim();
   if(!key)return res.status(503).json({error:"YouTube API is not configured on the QScans production server."});
-  const allowed=new Set(["for-you","nollywood","bollywood","series","shows","documentaries","action","wwe","boxing","live","movies","sports","music","news","autos","animals","travel","gaming","people","comedy","entertainment","howto","education","science","nonprofits","cartoons","nickelodeon","football","netball","basketball","rugby","cricket","tennis","athletics","motorsports","trailers"]);
+  const allowed=new Set(["for-you","nollywood","bollywood","series","shows","documentaries","action","wwe","boxing","live","movies","sports","music","news","autos","animals","travel","gaming","people","comedy","entertainment","howto","education","science","nonprofits","cartoons","nickelodeon","football","netball","basketball","rugby","cricket","tennis","athletics","motorsports","trailers","shorts"]);
   const category=String(req.query?.category||"for-you").toLowerCase();
   if(!allowed.has(category))return res.status(400).json({error:"Unknown entertainment category."});
   const q=String(req.query?.q||"").trim().slice(0,100);
   const pageToken=String(req.query?.pageToken||"").slice(0,300);
-  const defaults={"for-you":"trending videos",nollywood:"new Nollywood official movies trailers",bollywood:"new Bollywood official movies trailers",series:"new web series official episodes",shows:"new TV shows official clips episodes talk shows reality shows",documentaries:"new documentary films official episodes",action:"new action movie official trailers clips",wwe:"WWE latest official highlights interviews",boxing:"boxing latest official highlights interviews",live:"live sports football netball boxing WWE events",movies:"new film animation official trailers",sports:"latest sports highlights official",music:"new official music videos",news:"latest news current affairs",autos:"new automotive cars vehicles",animals:"pets animals wildlife",travel:"travel events destinations",gaming:"new gaming gameplay",people:"people blogs",comedy:"new comedy",entertainment:"new entertainment",howto:"new how to tutorials style",education:"new educational learning",science:"new science technology",nonprofits:"nonprofit activism",cartoons:"new cartoons animated series official clips",nickelodeon:"Nickelodeon official cartoons kids shows",football:"football soccer latest official highlights goals",netball:"netball latest matches live events highlights",basketball:"basketball official highlights",rugby:"rugby union league official highlights",cricket:"cricket official highlights",tennis:"tennis official highlights",athletics:"athletics track field official highlights",motorsports:"motorsports Formula 1 rally official highlights",trailers:"new official movie trailers"};
+  const defaults={"for-you":"trending videos",nollywood:"new Nollywood official movies trailers",bollywood:"new Bollywood official movies trailers",series:"new web series official episodes",shows:"new TV shows official clips episodes talk shows reality shows",documentaries:"new documentary films official episodes",action:"new action movie official trailers clips",wwe:"WWE latest official highlights interviews",boxing:"boxing latest official highlights interviews",live:"live sports football netball boxing WWE events",movies:"new film animation official trailers",sports:"latest sports highlights official",music:"new official music videos",news:"latest news current affairs",autos:"new automotive cars vehicles",animals:"pets animals wildlife",travel:"travel events destinations",gaming:"new gaming gameplay",people:"people blogs",comedy:"new comedy",entertainment:"new entertainment",howto:"new how to tutorials style",education:"new educational learning",science:"new science technology",nonprofits:"nonprofit activism",cartoons:"new cartoons animated series official clips",nickelodeon:"Nickelodeon official cartoons kids shows",football:"football soccer latest official highlights goals",netball:"netball latest matches live events highlights",basketball:"basketball official highlights",rugby:"rugby union league official highlights",cricket:"cricket official highlights",tennis:"tennis official highlights",athletics:"athletics track field official highlights",motorsports:"motorsports Formula 1 rally official highlights",trailers:"new official movie trailers",shorts:"YouTube Shorts #shorts"};
   const categoryIds={movies:"1",autos:"2",music:"10",animals:"15",sports:"17",travel:"19",gaming:"20",people:"22",comedy:"23",entertainment:"24",news:"25",howto:"26",education:"27",science:"28",nonprofits:"29",shows:"43",trailers:"44"};
   const buildParams=(term,eventType="",token="")=>{
-    const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"50",q:term,relevanceLanguage:"en",safeSearch:"none",order:"date"});
+    const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"50",q:term,relevanceLanguage:"en",safeSearch:"none",order:q?"relevance":"date"});
+    if(category==="shorts")params.set("videoDuration","short");
     if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);
     if(eventType)params.set("eventType",eventType);
     if(token)params.set("pageToken",token);
@@ -378,12 +379,12 @@ async function youtubeSearch(req,res){
       const ids=batch.map(item=>item.id).filter(Boolean);
       if(!ids.length)return;
       try{
-        const response=await fetch("https://www.googleapis.com/youtube/v3/videos?"+new URLSearchParams({part:"contentDetails,status",id:ids.join(","),key}),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+        const response=await fetch("https://www.googleapis.com/youtube/v3/videos?"+new URLSearchParams({part:"snippet,contentDetails,status",id:ids.join(","),key}),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
         const data=await response.json().catch(()=>({}));
         if(!response.ok)return;
         for(const video of data.items||[]){
           const iso=video.contentDetails?.duration||"";
-          durationMap.set(video.id,{duration:iso,durationLabel:formatVideoRuntime(iso),durationSeconds:iso?Math.floor((Number(iso.match(/(\d+(?:\.\d+)?)H/)?.[1]||0)*3600)+(Number(iso.match(/(\d+(?:\.\d+)?)M/)?.[1]||0)*60)+Number(iso.match(/(\d+(?:\.\d+)?)S/)?.[1]||0)):null});
+          durationMap.set(video.id,{duration:iso,durationLabel:formatVideoRuntime(iso),durationSeconds:iso?Math.floor((Number(iso.match(/(\d+(?:\.\d+)?)H/)?.[1]||0)*3600)+(Number(iso.match(/(\d+(?:\.\d+)?)M/)?.[1]||0)*60)+Number(iso.match(/(\d+(?:\.\d+)?)S/)?.[1]||0)):null,tags:video.snippet?.tags||[]});
         }
       }catch{}
     }));
@@ -395,9 +396,7 @@ async function youtubeSearch(req,res){
       // This avoids three quota-heavy search.list calls on every live refresh.
       const term=q||defaults.live;
       const body=await request(buildParams(term,"",pageToken));
-      const wantsShorts=/\bshorts?\b/i.test(q);
       const items=(await addVideoDurations(mapItems(body)))
-        .filter(item=>wantsShorts||item.durationSeconds==null||Number(item.durationSeconds)>180)
         .map(item=>({
           ...item,
           live:item.live===true,
@@ -456,11 +455,10 @@ async function youtubeSearch(req,res){
       fallbackUsed=true;
     }
     items=await addVideoDurations(items);
-    // The YouTube Data API does not expose a dedicated Shorts flag. Exclude
-    // videos up to three minutes from ordinary shelves; include them only
-    // when the viewer explicitly searches for short or shorts.
-    const wantsShorts=/\bshorts?\b/i.test(q);
-    if(!wantsShorts)items=items.filter(item=>item.durationSeconds==null||Number(item.durationSeconds)>180);
+    // Keep legitimate short-duration regular videos. YouTube does not expose a
+    // dedicated Shorts boolean, so use explicit Shorts markers on ordinary shelves.
+    const isMarkedShort=item=>/#shorts?\b/i.test(item.title+" "+item.description)||item.tags?.some(tag=>/^shorts?$/i.test(tag));
+    if(category!=="shorts")items=items.filter(item=>!isMarkedShort(item));
     // A common empty-shelf failure is that YouTube's date-ranked first page
     // contains only Shorts. Retry with YouTube's medium and long duration
     // filters before telling viewers that a category has no media. Those
@@ -481,7 +479,7 @@ async function youtubeSearch(req,res){
         for(const item of mapItems(retryBody))if(!retryMap.has(item.id))retryMap.set(item.id,item);
       }
       const retryItems=await addVideoDurations([...retryMap.values()]);
-      items=retryItems.filter(item=>item.durationSeconds==null||Number(item.durationSeconds)>180);
+      items=retryItems.filter(item=>!isMarkedShort(item));
       if(items.length){
         nextPageToken=retryBodies.find(body=>body.nextPageToken)?.nextPageToken||null;
         fallbackUsed=true;
