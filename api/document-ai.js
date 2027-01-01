@@ -262,6 +262,7 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
       const params=new URLSearchParams({key,part:"snippet,contentDetails",chart:"mostPopular",maxResults:"50",regionCode});
       if(videoCategoryId)params.set("videoCategoryId",videoCategoryId);
       const cursorKey=regionCode+":"+videoCategoryId;
+      if(cursors[cursorKey]==="__END__")continue;
       if(cursors[cursorKey])params.set("pageToken",cursors[cursorKey]);
       requestKeys.push(cursorKey);
       requests.push(fetch("https://www.googleapis.com/youtube/v3/videos?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)}).then(async response=>({ok:response.ok,body:await response.json().catch(()=>({}))})).catch(()=>({ok:false,body:{}})));
@@ -270,7 +271,10 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
   }
   const responses=await Promise.all(requests);
   const nextCursors={};
-  responses.forEach((result,index)=>{if(result.ok&&result.body.nextPageToken)nextCursors[requestKeys[index]]=result.body.nextPageToken;});
+  responses.forEach((result,index)=>{if(result.ok)nextCursors[requestKeys[index]]=result.body.nextPageToken||"__END__";});
+  for(const [cursorKey,cursorValue] of Object.entries(cursors)){
+    if(cursorValue==="__END__"&&!Object.prototype.hasOwnProperty.call(nextCursors,cursorKey))nextCursors[cursorKey]="__END__";
+  }
   const seen=new Set();
   const raw=[];
   for(const result of responses){
@@ -321,7 +325,8 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
     const durationLabel=seconds==null?"":hours?hours+":"+String(minutes).padStart(2,"0")+":"+String(remainder).padStart(2,"0"):minutes+":"+String(remainder).padStart(2,"0");
     return {id:video.id,title:video.snippet.title||"Untitled video",description:video.snippet.description||"",channelTitle:video.snippet.channelTitle||"",publishedAt:video.snippet.publishedAt||"",live:false,upcoming:false,thumbnail:video.snippet.thumbnails?.high?.url||video.snippet.thumbnails?.medium?.url||video.snippet.thumbnails?.default?.url||"",duration:iso,durationLabel,durationSeconds:seconds};
   });
-  const nextToken=Object.keys(nextCursors).length
+  const hasMore=Object.values(nextCursors).some(value=>value!=="__END__");
+  const nextToken=hasMore
     ?"qheys1."+Buffer.from(JSON.stringify(nextCursors),"utf8").toString("base64url")
     :null;
   return {items,nextPageToken:nextToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:true,source:"youtube-regional-popular-catalogue"};
