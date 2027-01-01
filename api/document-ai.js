@@ -208,6 +208,69 @@ async function cloudflareStreamSearch(req,res){
   }
 }
 
+
+async function youtubePopularFallback({key,category,q}) {
+  // videos.list uses the popular catalogue and does not consume Search Queries.
+  // It is used only when search.list is quota-blocked; niche shelves are
+  // keyword-filtered so unrelated popular videos are never placed in them.
+  if (q) return null;
+  const categoryIds = {
+    nollywood:"1", bollywood:"1", series:"24", shows:"24",
+    documentaries:" documentary ", action:"1", wwe:"17", boxing:"17",
+    live:"17", movies:"1", sports:"17", music:"10", news:"25",
+    autos:"2", animals:"15", travel:"19", gaming:"20", people:"22",
+    comedy:"23", entertainment:"24", howto:"26", education:"27",
+    science:"28", nonprofits:"29", cartoons:"1", nickelodeon:"1",
+    football:"17", netball:"17", basketball:"17", rugby:"17",
+    cricket:"17", tennis:"17", athletics:"17", motorsports:"17", trailers:"1"
+  };
+  const categoryId = categoryIds[category];
+  const params = new URLSearchParams({
+    key, part:"snippet,contentDetails,statistics", chart:"mostPopular", maxResults:"50"
+  });
+  if (categoryId && /^\\d+$/.test(categoryId)) params.set("videoCategoryId", categoryId);
+  const response = await fetch("https://www.googleapis.com/youtube/v3/videos?" + params.toString(), {
+    headers:{Accept:"application/json"}, signal:AbortSignal.timeout(14000)
+  });
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) return null;
+  const terms = {
+    nollywood:["nollywood","nigeria","nigerian"], bollywood:["bollywood","hindi"],
+    series:["series","episode","season"], shows:["show","episode","talk show","reality"],
+    documentaries:["documentary","documentaries"], action:["action","fight","thriller"],
+    wwe:["wwe","wrestling"], boxing:["boxing","boxer","fight"], live:["live","broadcast"],
+    movies:["movie","film","trailer"], sports:["sports","match","highlights"],
+    music:["music","official video","song"], news:["news","breaking","report"],
+    cartoons:["cartoon","animation","animated"], nickelodeon:["nickelodeon","spongebob","paw patrol"],
+    football:["football","soccer","premier league","fifa"], netball:["netball"],
+    basketball:["basketball","nba"], rugby:["rugby"], cricket:["cricket"],
+    tennis:["tennis"], athletics:["athletics","track","marathon"],
+    motorsports:["formula 1","f1","motorsport","racing"], trailers:["trailer","teaser"]
+  }[category] || [];
+  const items = (data.items || []).filter(video => {
+    if (!video.id || !video.snippet) return false;
+    if (!terms.length || category === "for-you") return true;
+    const haystack = [video.snippet.title,video.snippet.description,video.snippet.channelTitle].join(" ").toLowerCase();
+    return terms.some(term => haystack.includes(term));
+  }).map(video => {
+    const iso = video.contentDetails?.duration || "";
+    const match = iso.match(/^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+(?:\\.\\d+)?)S)?$/i);
+    const seconds = match ? Math.floor(Number(match[1]||0)*3600+Number(match[2]||0)*60+Number(match[3]||0)) : null;
+    const hours = seconds == null ? 0 : Math.floor(seconds/3600);
+    const minutes = seconds == null ? 0 : Math.floor((seconds%3600)/60);
+    const remainder = seconds == null ? 0 : seconds%60;
+    const durationLabel = seconds == null ? "" : hours ? hours+":"+String(minutes).padStart(2,"0")+":"+String(remainder).padStart(2,"0") : minutes+":"+String(remainder).padStart(2,"0");
+    return {
+      id:video.id,title:video.snippet.title||"Untitled video",
+      description:video.snippet.description||"",channelTitle:video.snippet.channelTitle||"",
+      publishedAt:video.snippet.publishedAt||"",live:false,upcoming:false,
+      thumbnail:video.snippet.thumbnails?.high?.url||video.snippet.thumbnails?.medium?.url||"",
+      duration:iso,durationLabel,durationSeconds:seconds
+    };
+  }).filter(item => category==="live" ? item.durationSeconds==null || item.durationSeconds>180 : item.durationSeconds==null || item.durationSeconds>180);
+  return {items,nextPageToken:null,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:true,source:"youtube-popular-catalogue"};
+}
+
 async function youtubeSearch(req,res){
   res.setHeader("Cache-Control","s-maxage=300, stale-while-revalidate=900");
   const key=String(process.env.YOUTUBE_API_KEY||"").trim();
@@ -365,6 +428,12 @@ async function youtubeSearch(req,res){
     }
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
+    if(String(error?.message||"").toLowerCase().includes("quota") && !q){
+      try{
+        const fallback=await youtubePopularFallback({key,category,q});
+        if(fallback)return res.status(200).json(fallback);
+      }catch{}
+    }
     if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
     const status=error?.status===403?503:502;
     return res.status(status).json({error:error?.message||"Could not retrieve the Qheystv catalogue."});
