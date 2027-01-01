@@ -294,7 +294,7 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
     action:["action","thriller","adventure"],
     wwe:["wwe","wrestling","wweraw","smackdown"],
     boxing:["boxing","boxer","fight"],
-    live:["live","broadcast","stream"],
+    live:["football","soccer","netball","boxing","wwe","cricket","rugby","basketball","tennis","sports","championship","tournament","formula 1"],
     movies:["movie","film","trailer","cinema"],
     sports:["sports","match","highlights"],
     music:["music","official video","song"],
@@ -317,7 +317,7 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
   });
   // Do not let a single short title match hide the rest of the regional
   // category chart. The caller applies the one-hour rule after this merge.
-  const selected=shelf.ids.length?[...new Map([...matches,...categoryMatches].map(video=>[video.id,video])).values()]:raw;
+  const selected=["nollywood","bollywood"].includes(category)?matches:(shelf.ids.length?[...new Map([...matches,...categoryMatches].map(video=>[video.id,video])).values()]:raw);
   const items=selected.map(video=>{
     const iso=video.contentDetails?.duration||"";
     const match=iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
