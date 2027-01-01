@@ -313,7 +313,7 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
   });
   const categoryMatches=raw.filter(video=>{
     const cat=String(video.snippet.categoryId||"");
-    return shelf.ids.includes(cat);
+    return shelf.ids.filter(Boolean).includes(cat);
   });
   // Do not let a single short title match hide the rest of the regional
   // category chart. The caller applies the one-hour rule after this merge.
