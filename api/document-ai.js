@@ -457,7 +457,7 @@ async function youtubeSearch(req,res){
     while(variantIndex<variants.length&&attempts<variants.length){
       const params=buildParams(variants[variantIndex]);
       if(category!=="shorts")params.set("videoDuration","long");
-      params.set("order",q?"relevance":"viewCount");
+      params.set("order",q?"relevance":(category==="for-you"?"viewCount":"date"));
       if(variantToken)params.set("pageToken",variantToken);
       const body=await request(params);
       const enriched=await addVideoDurations(mapItems(body));
