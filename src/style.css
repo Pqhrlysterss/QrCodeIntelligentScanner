@@ -1640,3 +1640,17 @@ html,body,#root{min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 .workspace-sidebar-copy small{font-size:8px;line-height:1.3;letter-spacing:.7px}
 .ttk-brand-mark{width:36px;height:36px;display:block;object-fit:contain;border-radius:8px;background:#fff;padding:2px;flex:0 0 36px}
 @media(max-width:600px){.workspace-sidebar-logo{width:36px;height:36px;min-width:36px;flex-basis:36px}.workspace-sidebar-copy b{font-size:11px}}
+
+/* QheysTV live song-identification status stays directly below Listen for a song */
+.sound-identification-status{display:flex;align-items:center;gap:11px;width:min(100%,390px);box-sizing:border-box;margin:16px auto 0;padding:12px 15px;border:1px solid #d9e4f2;border-radius:12px;background:#f5f8fd;color:#173c68;text-align:left}
+.sound-identification-status>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sound-identification-status b{font-size:13px;font-weight:750}
+.sound-identification-status small{font-size:12px;line-height:1.4;color:#586b83;overflow-wrap:anywhere}
+.sound-status-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#7c91aa}
+.sound-status-spinner{width:16px;height:16px;flex:0 0 16px;border:2px solid #b9cce4;border-top-color:#1559a6;border-radius:50%;animation:qheys-status-spin .75s linear infinite}
+.sound-identification-status.is-active{background:#edf5ff;border-color:#9ec5f2}
+.sound-identification-status.is-success{background:#effaf4;border-color:#a8ddba;color:#14532d}
+.sound-identification-status.is-success .sound-status-dot{background:#16a34a}
+.sound-identification-status.has-error{background:#fff5f4;border-color:#f0b8b2;color:#8c2620}
+.sound-identification-status.has-error .sound-status-dot{background:#dc4b42}
+@keyframes qheys-status-spin{to{transform:rotate(360deg)}}
