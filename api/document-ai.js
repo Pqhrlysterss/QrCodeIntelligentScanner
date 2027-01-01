@@ -238,16 +238,32 @@ async function youtubeSearch(req,res){
     live:x.snippet?.liveBroadcastContent==="live",upcoming:x.snippet?.liveBroadcastContent==="upcoming",
     thumbnail:x.snippet?.thumbnails?.high?.url||x.snippet?.thumbnails?.medium?.url||x.snippet?.thumbnails?.default?.url||""
   }));
+  const formatVideoRuntime=value=>{
+    const match=String(value||"").match(/^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+(?:\\.\\d+)?)S)?$/i);
+    if(!match)return "";
+    const total=Math.floor(Number(match[1]||0)*3600+Number(match[2]||0)*60+Number(match[3]||0));
+    if(!total)return "";
+    const hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
+    return hours?hours+":"+String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0"):minutes+":"+String(seconds).padStart(2,"0");
+  };
   const addVideoDurations=async items=>{
-    const ids=items.map(item=>item.id).filter(Boolean);
-    if(!ids.length)return items;
-    try{
-      const response=await fetch("https://www.googleapis.com/youtube/v3/videos?"+new URLSearchParams({part:"contentDetails",id:ids.join(","),key}),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok)return items;
-      const durations=new Map((data.items||[]).map(video=>[video.id,video.contentDetails?.duration||null]));
-      return items.map(item=>({...item,duration:durations.get(item.id)||null}));
-    }catch{return items;}
+    const batches=[];
+    for(let i=0;i<items.length;i+=50)batches.push(items.slice(i,i+50));
+    const durationMap=new Map();
+    await Promise.all(batches.map(async batch=>{
+      const ids=batch.map(item=>item.id).filter(Boolean);
+      if(!ids.length)return;
+      try{
+        const response=await fetch("https://www.googleapis.com/youtube/v3/videos?"+new URLSearchParams({part:"contentDetails,status",id:ids.join(","),key}),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok)return;
+        for(const video of data.items||[]){
+          const iso=video.contentDetails?.duration||"";
+          durationMap.set(video.id,{duration:iso,durationLabel:formatVideoRuntime(iso),durationSeconds:iso?Math.floor((Number(iso.match(/(\\d+(?:\\.\\d+)?)H/)?.[1]||0)*3600)+(Number(iso.match(/(\\d+(?:\\.\\d+)?)M/)?.[1]||0)*60)+Number(iso.match(/(\\d+(?:\\.\\d+)?)S/)?.[1]||0)):null});
+        }
+      }catch{}
+    }));
+    return items.map(item=>({...item,...(durationMap.get(item.id)||{duration:"",durationLabel:"",durationSeconds:null})}));
   };
   try{
     if(category==="live"){
