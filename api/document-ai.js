@@ -337,6 +337,32 @@ async function youtubeSearch(req,res){
     // when the viewer explicitly searches for short or shorts.
     const wantsShorts=/\bshorts?\b/i.test(q);
     if(!wantsShorts)items=items.filter(item=>item.durationSeconds==null||Number(item.durationSeconds)>180);
+    // A common empty-shelf failure is that YouTube's date-ranked first page
+    // contains only Shorts. Retry with YouTube's medium and long duration
+    // filters before telling viewers that a category has no media. Those
+    // API filters guarantee long-form results even if videos.list metadata
+    // is temporarily unavailable.
+    if(!items.length&&!pageToken&&!wantsShorts){
+      const retryTerm=q||defaults[category]||("latest "+category+" videos");
+      const retryParams=["medium","long"].map(duration=>{
+        const params=buildParams(retryTerm);
+        params.delete("videoCategoryId");
+        params.set("videoDuration",duration);
+        params.set("order","relevance");
+        return params;
+      });
+      const retryBodies=await Promise.all(retryParams.map(request));
+      const retryMap=new Map();
+      for(const retryBody of retryBodies){
+        for(const item of mapItems(retryBody))if(!retryMap.has(item.id))retryMap.set(item.id,item);
+      }
+      const retryItems=await addVideoDurations([...retryMap.values()]);
+      items=retryItems.filter(item=>item.durationSeconds==null||Number(item.durationSeconds)>180);
+      if(items.length){
+        nextPageToken=retryBodies.find(body=>body.nextPageToken)?.nextPageToken||null;
+        fallbackUsed=true;
+      }
+    }
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
     if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
