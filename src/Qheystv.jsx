@@ -45,7 +45,7 @@ useEffect(()=>{load({reset:true,term:search,tab:category,token:""});},[category,
 const chooseShelf=id=>{setCategory(id);setSearch("");setQuery("");};
 
 const submitSearch=e=>{e.preventDefault();setCategory("for-you");setSearch(query.trim());libraryRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
-useEffect(()=>{const interval=category==="live"?300000:900000;const timer=window.setInterval(()=>{if(document.visibilityState==="visible")load({reset:true,term:search,tab:category,token:""});},interval);return()=>window.clearInterval(timer);},[load,category,search,source]);
+useEffect(()=>{const interval=category==="live"?120000:category==="for-you"?180000:600000;const timer=window.setInterval(()=>{if(document.visibilityState==="visible")load({reset:true,term:search,tab:category,token:""});},interval);return()=>window.clearInterval(timer);},[load,category,search,source]);
 const play=item=>{setSelected({...item,_catalogSource:source});playerRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
 useEffect(()=>{if(videoRef.current)videoRef.current.volume=1;if(audioRef.current)audioRef.current.volume=1;},[selected]);
 const selectedSource=selected?._catalogSource||source;
