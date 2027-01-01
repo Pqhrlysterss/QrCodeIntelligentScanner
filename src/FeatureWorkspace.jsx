@@ -110,11 +110,11 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
       recorder.stop();await stopped;
       const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
       if(!blob.size)throw new Error("No audio was captured. Check microphone permissions and try again.");
-      setSoundProgress("Sending audio to AudD for music identification…");
+      setSoundProgress("QheysTV is identifying the song…");
       const result=await recognizeWithAudD(blob);
-      if(result.match){setRecognizedSong(result.match);setSoundProgress("Song identified by AudD.");}
-      else setSoundProgress(result.reason||"AudD did not identify a song. Try a clearer recording with the music playing louder.");
-    }catch(error){setSoundProgress(error.message||"AudD music recognition failed.");}
+      if(result.match){setRecognizedSong(result.match);setSoundProgress("Identified by QheysTV.");}
+      else setSoundProgress(result.reason||"QheysTV could not identify the song. Try a clearer recording with the music playing louder.");
+    }catch(error){setSoundProgress(error.message||"QheysTV song identification failed.");}
     finally{stream?.getTracks().forEach(track=>track.stop());setSoundBusy(false);}
   };
   const uploadPhoto=e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f);setPhotoUrl(url);};
@@ -245,10 +245,10 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
                 audioBlob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});filename="qscans-video-audio.webm";
               }
               if(!audioBlob.size)throw new Error("No audio data could be read from this file.");
-              setSoundProgress("Sending the audio to AudD for song identification…");
+              setSoundProgress("QheysTV is identifying the song in this file…");
               const result=await recognizeWithAudD(new File([audioBlob],filename,{type:audioBlob.type||"audio/mpeg"}));
-              if(result.match){setRecognizedSong(result.match);setSoundProgress("Song identified by AudD.");}
-              else setSoundProgress(result.reason||"AudD did not identify a song in this file.");
+              if(result.match){setRecognizedSong(result.match);setSoundProgress("Identified by QheysTV.");}
+              else setSoundProgress(result.reason||"QheysTV could not identify the song in this file.");
             }catch(error){setSoundProgress(error.message||"Could not identify this media file.");}
             finally{setSoundBusy(false);}
           }}><Search size={15}/>{soundBusy?"Identifying…":"Identify song in this file"}</button>
@@ -256,11 +256,11 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
       </section>
     </div>
     {recognizedSong&&<div className="feature-panel sound-match-result" style={{marginTop:16}}>
-      <small>IDENTIFIED BY AUDD</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b>
+      <small>IDENTIFIED BY QHEYSTV</small><h2>{recognizedSong.title}</h2><b>{recognizedSong.artist||"Artist not supplied"}</b>
       {recognizedSong.album&&<p>Album: {recognizedSong.album}</p>}{recognizedSong.release_date&&<p>Release date: {recognizedSong.release_date}</p>}
       <div className="feature-actions">{recognizedSong.song_link&&<a href={recognizedSong.song_link} target="_blank" rel="noreferrer">Song details</a>}{recognizedSong.apple_music&&<a href={recognizedSong.apple_music} target="_blank" rel="noreferrer">Apple Music</a>}{recognizedSong.spotify&&<a href={recognizedSong.spotify} target="_blank" rel="noreferrer">Spotify</a>}</div>
     </div>}
-    <p className="feature-message">Music recognition is provided by AudD and requires an internet connection. Song identification may not work for speech, background noise, unsupported codecs or unclear recordings.</p>
+    <p className="feature-message">Song identification is provided inside QheysTV and requires an internet connection. Song identification may not work for speech, background noise, unsupported codecs or unclear recordings.</p>
   </div>;
 
   if(active==="Creative Studio"||active==="Vecta Studio") return <div className="feature-workspace"><div className="feature-hero"><div><span className="eyebrow">DESIGN WORKSPACE</span><h1>{active==="Vecta Studio"?"Vecta Vector Studio":"Creative Studio"}</h1><p>{active==="Vecta Studio"?"Create vector-style artwork using drawing tools and export it.":"Create a freehand design, sketch or visual note and export it as an image."}</p></div><PenTool size={42}/></div><Panel title="Design canvas" description="Choose a colour and draw with your mouse, pen or touchscreen."><div className="feature-actions"><label className="feature-field"><span>Stroke colour</span><input type="color" value={artColor} onChange={e=>setArtColor(e.target.value)}/></label><button className={secondary} onClick={()=>{const c=artCanvasRef.current;c?.getContext("2d").clearRect(0,0,c.width,c.height);}}>Clear canvas</button><button className={btn} onClick={()=>{const quota=consumeFreeAction(isFreePlan,user?.id||"visitor");if(!quota.allowed){setMessage(freeLimitMessage());return;}const c=artCanvasRef.current;const a=document.createElement("a");a.download="qscans-design.png";a.href=c.toDataURL("image/png");a.click();}}><Download size={15}/> Export PNG</button></div><canvas ref={artCanvasRef} width={1000} height={600} className="feature-art-canvas" onPointerDown={e=>{const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.beginPath();ctx.moveTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.strokeStyle=artColor;ctx.lineWidth=5;ctx.lineCap="round";artDrawing.current=true;c.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!artDrawing.current)return;const c=artCanvasRef.current;const r=c.getBoundingClientRect();const ctx=c.getContext("2d");ctx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.stroke();}} onPointerUp={()=>{artDrawing.current=false;}} onPointerCancel={()=>{artDrawing.current=false;}}/></Panel><p className="feature-message">This is a starter drawing canvas, not yet a professional vector editor with layers, bezier paths, typography, CMYK prepress or CorelDRAW compatibility.</p></div>;
