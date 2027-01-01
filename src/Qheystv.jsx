@@ -12,6 +12,18 @@ const youtubeVideoId=item=>{
   return match?.[1]||"";
 };
 const isAudio=item=>String(item?.mediaType||item?.type||item?.mimeType||"").toLowerCase().startsWith("audio")||!!item?.audioUrl;
+const mediaDuration=item=>{
+  const raw=item?.durationSeconds??item?.duration_seconds??item?.duration??item?.contentDetails?.duration??item?.lengthSeconds??item?.videoDuration??item?.durationMs;
+  if(raw==null||raw==="")return "";
+  let seconds=0;
+  if(typeof raw==="number")seconds=item?.durationMs===raw?raw/1000:raw;
+  else if(/^P/i.test(String(raw))){const m=String(raw).match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);if(m)seconds=Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0);}
+  else if(/^\d+(?::\d{1,2}){1,2}$/.test(String(raw))){seconds=String(raw).split(":").map(Number).reduce((a,v)=>a*60+v,0);}
+  else seconds=Number(raw);
+  if(!Number.isFinite(seconds)||seconds<=0)return "";
+  const t=Math.floor(seconds),d=Math.floor(t/86400),w=Math.floor(d/7),h=Math.floor((t%86400)/3600),m=Math.floor((t%3600)/60),s=t%60;
+  if(w)return w+"w "+(d%7)+"d";if(d)return d+"d "+h+"h";if(h)return h+"h "+m+"m";if(m)return m+"m "+s+"s";return s+"s";
+};
 function Qheystv(){
 const [category,setCategory]=useState("for-you"),[items,setItems]=useState([]),[selected,setSelected]=useState(null),[query,setQuery]=useState(""),[search,setSearch]=useState(""),[loading,setLoading]=useState(false),[error,setError]=useState(""),[nextPage,setNextPage]=useState(""),[source,setSource]=useState("youtube");
 const libraryRef=useRef(null);
@@ -55,7 +67,7 @@ return <main className="qheystv-page">
 {selected&&<div className="qheystv-now qheystv-now-under-hero"><div><span className="qheystv-eyebrow">NOW SELECTED</span><h2>{selected.title}</h2><p>{selected.publishedAt?new Date(selected.publishedAt).toLocaleDateString():""} · QheysTV</p></div><span className="qheystv-in-app-label">{youtubeCatalogOnly?"This item has no valid playback ID":"Playing inside QheysTV"}</span></div>}
 <section id="qheystv-library" ref={libraryRef} className="qheystv-library"><div className="qheystv-section-head"><div><span className="qheystv-eyebrow">DISCOVER</span><h2>{search?"Results for “"+search+"”":activeShelf.label}</h2><p>Enter your search and press the search button to retrieve matching videos. New catalogue posts refresh automatically, and Live Events checks current and scheduled broadcasts. Select a result to play an authorised source in the large-screen player. {source==="cloudflare"?"This shelf lists ready-to-stream media hosted in your Cloudflare Stream account.":"Use the player controls to adjust volume and seek backward or forward. Sound autoplay is attempted; your browser may require one tap to enable audio."}</p></div><button className="qheystv-refresh" onClick={()=>load({reset:true,term:search,tab:category,token:""})}>↻ Refresh</button></div>
 {error&&<div className="qheystv-error" role="alert">{error}</div>}{loading&&!items.length&&<div className="qheystv-loading">Retrieving the latest QheysTV posts and events…</div>}{!loading&&!error&&!items.length&&<div className="qheystv-empty">No media found for this section. Try another category or search.</div>}
-<div className="qheystv-grid">{items.map(item=><button className={"qheystv-card "+(selected?.id===item.id?"chosen":"")} key={item.id} onClick={()=>play(item)}><span className="qheystv-thumb"><img src={item.thumbnail} alt="" loading="lazy"/><i>{String(item.type||item.mediaType||"").toLowerCase().includes("audio")?"♫":"▶"}</i>{item.live&&<b>LIVE</b>}{item.upcoming&&<b className="qheystv-upcoming">UPCOMING</b>}</span><span className="qheystv-card-copy"><strong>{item.title}</strong><small>QheysTV</small></span></button>)}</div>
+<div className="qheystv-grid">{items.map(item=><button className={"qheystv-card "+(selected?.id===item.id?"chosen":"")} key={item.id} onClick={()=>play(item)}><span className="qheystv-thumb"><img src={item.thumbnail} alt="" loading="lazy"/><i>{String(item.type||item.mediaType||"").toLowerCase().includes("audio")?"♫":"▶"}</i>{item.live&&<b>LIVE</b>}{item.upcoming&&<b className="qheystv-upcoming">UPCOMING</b>}{mediaDuration(item)&&<em className="qheystv-duration">{mediaDuration(item)}</em>}</span><span className="qheystv-card-copy"><strong>{item.title}</strong><small>QheysTV</small></span></button>)}</div>
 {loading&&items.length>0&&<div className="qheystv-loading">Loading more…</div>}{nextPage&&<div className="qheystv-more"><button disabled={loading} onClick={()=>load({reset:false,term:search,tab:category,token:nextPage})}>Load more</button></div>}</section>
 <footer className="qheystv-footer"><b>QheysTV</b><span>QheysTV provides a unified catalogue and an in-app player for authorised direct video and audio sources. Playback availability depends on the media being licensed and configured for streaming.</span></footer></main>;
 }
