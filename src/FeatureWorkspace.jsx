@@ -193,7 +193,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
         <div style={{width:118,height:118,borderRadius:"50%",background:"#e7eef8",color:"#124d9b",display:"grid",placeItems:"center",marginBottom:18}}><Mic size={44}/></div>
         <h2 style={{fontSize:18,margin:"0 0 4px"}}>Listen for a song</h2>
         <p style={{margin:"0 0 18px",color:"var(--muted,#6b7280)"}}>Hold your device near the music. It listens for 10 seconds.</p>
-        <button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Mic size={16}/>{soundBusy?"Listening…":"Tap to listen"}</button>
+        <button className={btn} disabled={soundBusy} onClick={analyseMicrophone}><Mic size={16}/>{soundBusy?"Working…":"Tap to listen"}</button>
         {soundProgress&&<p className="feature-message" role="status" style={{maxWidth:390}}>{soundProgress}</p>}
       </section>
       <section className="feature-panel" style={{minHeight:300,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",padding:28}}>
@@ -251,7 +251,7 @@ export default function FeatureWorkspace({active,supabase,user,setActive,legacyR
               else setSoundProgress(result.reason||"QheysTV could not identify the song in this file.");
             }catch(error){setSoundProgress(error.message||"Could not identify this media file.");}
             finally{setSoundBusy(false);}
-          }}><Search size={15}/>{soundBusy?"Identifying…":"Identify song in this file"}</button>
+          }}><Search size={15}/>{"Identify song in this file"}</button>
         </div>}
       </section>
     </div>
