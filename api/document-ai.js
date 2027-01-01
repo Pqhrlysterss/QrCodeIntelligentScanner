@@ -217,10 +217,11 @@ async function youtubeSearch(req,res){
   if(!allowed.has(category))return res.status(400).json({error:"Unknown entertainment category."});
   const q=String(req.query?.q||"").trim().slice(0,100);
   const pageToken=String(req.query?.pageToken||"").slice(0,300);
-  const defaults={"for-you":"trending videos",nollywood:"new Nollywood official movies trailers",bollywood:"new Bollywood official movies trailers",series:"new web series official episodes",shows:"new TV shows official clips episodes talk shows reality shows",documentaries:"new documentary films official episodes",action:"new action movie official trailers clips",wwe:"WWE latest official highlights interviews",boxing:"boxing latest official highlights interviews",live:"live sports football netball boxing WWE events",movies:"new film animation official trailers",sports:"latest sports highlights official",music:"new official music videos",news:"latest news current affairs",autos:"new automotive cars vehicles",animals:"pets animals wildlife",travel:"travel events destinations",gaming:"new gaming gameplay",people:"people blogs",comedy:"new comedy",entertainment:"new entertainment",howto:"new how to tutorials style",education:"new educational learning",science:"new science technology",nonprofits:"nonprofit activism",cartoons:"new cartoons animated series official clips",nickelodeon:"Nickelodeon official cartoons kids shows",football:"football soccer latest official highlights goals",netball:"netball latest matches live events highlights",basketball:"basketball official highlights",rugby:"rugby union league official highlights",cricket:"cricket official highlights",tennis:"tennis official highlights",athletics:"athletics track field official highlights",motorsports:"motorsports Formula 1 rally official highlights",trailers:"new official movie trailers"};
+  const defaults={"for-you":"",nollywood:"Nollywood",bollywood:"Bollywood",series:"web series",shows:"TV shows",documentaries:"documentaries",action:"action movies",wwe:"WWE",boxing:"boxing",live:"live sports",movies:"",sports:"",music:"",news:"",autos:"",animals:"",travel:"",gaming:"",people:"",comedy:"",entertainment:"",howto:"",education:"",science:"",nonprofits:"",cartoons:"cartoons",nickelodeon:"Nickelodeon",football:"football",netball:"netball",basketball:"basketball",rugby:"rugby",cricket:"cricket",tennis:"tennis",athletics:"athletics",motorsports:"motorsports",trailers:"movie trailers"};
   const categoryIds={movies:"1",autos:"2",music:"10",animals:"15",sports:"17",travel:"19",gaming:"20",people:"22",comedy:"23",entertainment:"24",news:"25",howto:"26",education:"27",science:"28",nonprofits:"29",shows:"43",trailers:"44"};
   const buildParams=(term,eventType="",token="")=>{
-    const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"50",q:term,relevanceLanguage:"en",safeSearch:"none",order:"date"});
+    const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"50",relevanceLanguage:"en",safeSearch:"none",order:"date"});
+    if(term)params.set("q",term);
     if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);
     if(eventType)params.set("eventType",eventType);
     if(token)params.set("pageToken",token);
@@ -288,7 +289,7 @@ async function youtubeSearch(req,res){
         archiveCount:items.filter(item=>!item.live&&!item.upcoming).length
       });
     }
-    const term=q||defaults[category];
+    const term=q||defaults[category]||"";
     // Keep the normal YouTube search broad (all durations), then supplement the
     // first page with long-form results so Shorts do not dominate the shelf.
     const body=await request(buildParams(term,"",pageToken));
@@ -318,12 +319,7 @@ async function youtubeSearch(req,res){
     if(!items.length&&!pageToken){
       // A second, deliberately broad fallback prevents an empty For You shelf
       // merely because a long compound search phrase has no exact matches.
-      const fallbackTerm=category==="for-you"?"trending videos":({
-        nollywood:"Nollywood movies",bollywood:"Bollywood movies",series:"web series",
-        shows:"TV shows",documentaries:"documentaries",action:"action movies",
-        wwe:"WWE",boxing:"boxing",live:"live sports",football:"football highlights",
-        netball:"netball",cartoons:"cartoons",nickelodeon:"Nickelodeon shows"
-      }[category]||"latest "+category+" videos");
+      const fallbackTerm=term||({nollywood:"Nollywood",bollywood:"Bollywood",series:"series",shows:"TV",documentaries:"documentary",action:"action",wwe:"WWE",boxing:"boxing",live:"live",football:"football",netball:"netball",cartoons:"cartoons",nickelodeon:"Nickelodeon"}[category]||"");
       const fallback=buildParams(fallbackTerm);
       fallback.delete("videoCategoryId");
       const fallbackBody=await request(fallback);
