@@ -346,6 +346,7 @@ async function youtubeSearch(req,res){
   const buildParams=(term,eventType="",token="")=>{
     const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"50",q:term,relevanceLanguage:"en",safeSearch:"none",order:q?"relevance":"date"});
     if(category==="shorts")params.set("videoDuration","short");
+    else if(category!=="live")params.set("videoDuration","long");
     if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);
     if(eventType)params.set("eventType",eventType);
     if(token)params.set("pageToken",token);
@@ -412,22 +413,12 @@ async function youtubeSearch(req,res){
       });
     }
     const term=q||defaults[category];
-    // Keep the normal YouTube search broad (all durations), then supplement the
-    // first page with long-form results so Shorts do not dominate the shelf.
+    // Ordinary shelves contain hour-long and longer uploads only. Shorts have
+    // their own shelf; live/upcoming broadcasts remain in the Events shelf.
     const body=await request(buildParams(term,"",pageToken));
     let items=mapItems(body);
     let nextPageToken=body.nextPageToken||null;
     let fallbackUsed=false;
-    if(!pageToken&&category!=="shorts"){
-      const longFormParams=buildParams(term);
-      longFormParams.set("videoDuration","long");
-      longFormParams.set("order","relevance");
-      const longFormBody=await request(longFormParams);
-      const seen=new Set(items.map(item=>item.id));
-      for(const item of mapItems(longFormBody)){
-        if(!seen.has(item.id)){items.push(item);seen.add(item.id);}
-      }
-    }
     if(!items.length&&!pageToken){
       // First retry without the YouTube category filter: some categories are
       // inconsistently assigned by YouTube even when matching videos exist.
@@ -458,15 +449,15 @@ async function youtubeSearch(req,res){
     // Keep legitimate short-duration regular videos. YouTube does not expose a
     // dedicated Shorts boolean, so use explicit Shorts markers on ordinary shelves.
     const isMarkedShort=item=>/#shorts?\b/i.test(item.title+" "+item.description)||item.tags?.some(tag=>/^shorts?$/i.test(tag));
-    if(category!=="shorts")items=items.filter(item=>!isMarkedShort(item));
+    if(category!=="shorts")items=items.filter(item=>!isMarkedShort(item)&&item.durationSeconds>=3600);
     // A common empty-shelf failure is that YouTube's date-ranked first page
     // contains only Shorts. Retry with YouTube's medium and long duration
     // filters before telling viewers that a category has no media. Those
     // API filters guarantee long-form results even if videos.list metadata
     // is temporarily unavailable.
-    if(!items.length&&!pageToken&&!wantsShorts){
+    if(!items.length&&!pageToken&&category!=="shorts"){
       const retryTerm=q||defaults[category]||("latest "+category+" videos");
-      const retryParams=["medium","long"].map(duration=>{
+      const retryParams=["long"].map(duration=>{
         const params=buildParams(retryTerm);
         params.delete("videoCategoryId");
         params.set("videoDuration",duration);
@@ -479,7 +470,7 @@ async function youtubeSearch(req,res){
         for(const item of mapItems(retryBody))if(!retryMap.has(item.id))retryMap.set(item.id,item);
       }
       const retryItems=await addVideoDurations([...retryMap.values()]);
-      items=retryItems.filter(item=>!isMarkedShort(item));
+      items=retryItems.filter(item=>!isMarkedShort(item)&&(category==="shorts"||item.durationSeconds>=3600));
       if(items.length){
         nextPageToken=retryBodies.find(body=>body.nextPageToken)?.nextPageToken||null;
         fallbackUsed=true;
@@ -490,7 +481,8 @@ async function youtubeSearch(req,res){
     if(String(error?.message||"").toLowerCase().includes("quota") && !q && category!=="shorts"){
       try{
         const fallback=await youtubePopularFallback({key,category,q,pageToken});
-        if(fallback)return res.status(200).json(fallback);
+        if(fallback)if(category!=="live")fallback.items=fallback.items.filter(item=>item.durationSeconds>=3600);
+        return res.status(200).json(fallback);
       }catch{}
     }
     if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
