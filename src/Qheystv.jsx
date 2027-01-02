@@ -19,12 +19,17 @@ async function fetchCatalogue(endpoint){
   if(cached&&cached.expiresAt>Date.now())return cached.data;
   if(catalogueInflight.has(endpoint))return catalogueInflight.get(endpoint);
   const task=(async()=>{
-    const response=await fetch(endpoint,{headers:{Accept:"application/json"}});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||"QheysTV could not load its catalogue right now.");
-    catalogueCache.set(endpoint,{data,expiresAt:Date.now()+60000});
-    if(catalogueCache.size>100)catalogueCache.delete(catalogueCache.keys().next().value);
-    return data;
+    try{
+      const response=await fetch(endpoint,{headers:{Accept:"application/json"}});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"QheysTV could not load its catalogue right now.");
+      catalogueCache.set(endpoint,{data,expiresAt:Date.now()+60000});
+      if(catalogueCache.size>100)catalogueCache.delete(catalogueCache.keys().next().value);
+      return data;
+    }catch(error){
+      if(cached)return cached.data;
+      throw error;
+    }
   })().finally(()=>catalogueInflight.delete(endpoint));
   catalogueInflight.set(endpoint,task);
   return task;
