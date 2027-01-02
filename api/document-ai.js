@@ -209,6 +209,66 @@ async function cloudflareStreamSearch(req,res){
 }
 
 
+async function youtubePipedFallback({category,q,pageToken=""}) {
+  const categoryQueries={
+    "for-you":"popular full length videos and events",
+    nollywood:"Nollywood full movies",
+    bollywood:"Bollywood full movies",
+    series:"full TV series episodes",
+    shows:"full television shows episodes",
+    documentaries:"full documentaries",
+    action:"action movies full films",
+    wwe:"WWE wrestling matches and events",
+    boxing:"boxing full fights and events",
+    live:"live sports events",
+    movies:"full movies and films",
+    sports:"sports matches and full event highlights",
+    music:"official music videos and live concerts",
+    news:"latest world news",
+    cartoons:"full cartoons and animated shows",
+    nickelodeon:"Nickelodeon full episodes",
+    football:"football matches and highlights",
+    netball:"netball matches",
+    basketball:"basketball matches and highlights",
+    rugby:"rugby matches and highlights",
+    cricket:"cricket matches and highlights",
+    tennis:"tennis matches and highlights",
+    athletics:"athletics events",
+    motorsports:"motorsport and Formula 1 races",
+    trailers:"latest movie trailers"
+  };
+  const query=String(q||categoryQueries[category]||category||"popular videos").trim();
+  if(!query)return null;
+  const instances=["https://pipedapi.kavin.rocks","https://pipedapi.leptons.xyz","https://pipedapi.nosebs.ru"];
+  let cursor=null;
+  if(pageToken.startsWith("piped1.")){
+    try{cursor=JSON.parse(Buffer.from(pageToken.slice(7),"base64url").toString("utf8"));}catch{}
+  }
+  const ordered=cursor?.instance? [cursor.instance,...instances.filter(x=>x!==cursor.instance)]:instances;
+  for(const base of ordered){
+    try{
+      const endpoint=cursor?.nextpage&&base===cursor.instance
+        ?base+"/nextpage/search?"+new URLSearchParams({nextpage:cursor.nextpage,q:query,filter:"videos"})
+        :base+"/search?"+new URLSearchParams({q:query,filter:"videos"});
+      const response=await fetch(endpoint,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8500)});
+      if(!response.ok)continue;
+      const data=await response.json();
+      const streams=(Array.isArray(data.items)?data.items:[]).filter(item=>item&&item.type==="stream");
+      const items=streams.map(item=>{
+        const url=String(item.url||"");
+        const id=String(item.id||url.match(/[?&]v=([^&]+)/)?.[1]||url.match(/\/watch\/([^/?]+)/)?.[1]||"");
+        if(!id)return null;
+        const seconds=Number(item.duration)||0;
+        const hours=Math.floor(seconds/3600),minutes=Math.floor((seconds%3600)/60),remainder=seconds%60;
+        const durationLabel=hours?hours+":"+String(minutes).padStart(2,"0")+":"+String(remainder).padStart(2,"0"):minutes+":"+String(remainder).padStart(2,"0");
+        return {id,title:item.title||"Untitled video",description:item.shortDescription||"",channelTitle:item.uploaderName||"",publishedAt:item.uploadedDate||"",live:!!item.isLive,upcoming:false,thumbnail:item.thumbnail||"",duration:seconds?String(seconds):"",durationLabel:seconds?durationLabel:"",durationSeconds:seconds||null};
+      }).filter(Boolean);
+      if(items.length)return {items,nextPageToken:data.nextpage?"piped1."+Buffer.from(JSON.stringify({instance:base,nextpage:data.nextpage}),"utf8").toString("base64url"):null,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:true,source:"youtube-search-via-piped"};
+    }catch{}
+  }
+  return null;
+}
+
 async function youtubePopularFallback({key,category,q,pageToken=""}) {
   const shelves = {
     "for-you":{regions:["US","GB","ZA"],ids:[]},
