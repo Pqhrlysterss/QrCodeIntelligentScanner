@@ -314,32 +314,8 @@ async function youtubeSearch(req,res){
     let nextPageToken=body.nextPageToken||null;
     let fallbackUsed=false;
 
-    if(!items.length&&!pageToken){
-      // First retry without the YouTube category filter: some categories are
-      // inconsistently assigned by YouTube even when matching videos exist.
-      const broad=buildParams(term);
-      broad.delete("videoCategoryId");
-      const broadBody=await request(broad);
-      items=mapItems(broadBody);
-      nextPageToken=broadBody.nextPageToken||null;
-      fallbackUsed=true;
-    }
-    if(!items.length&&!pageToken){
-      // A second, deliberately broad fallback prevents an empty For You shelf
-      // merely because a long compound search phrase has no exact matches.
-      const fallbackTerm=category==="for-you"?"trending videos":({
-        nollywood:"Nollywood movies",bollywood:"Bollywood movies",series:"web series",
-        shows:"TV shows",documentaries:"documentaries",action:"action movies",
-        wwe:"WWE",boxing:"boxing",live:"live sports",football:"football highlights",
-        netball:"netball",cartoons:"cartoons",nickelodeon:"Nickelodeon shows"
-      }[category]||"latest "+category+" videos");
-      const fallback=buildParams(fallbackTerm);
-      fallback.delete("videoCategoryId");
-      const fallbackBody=await request(fallback);
-      items=mapItems(fallbackBody);
-      nextPageToken=fallbackBody.nextPageToken||null;
-      fallbackUsed=true;
-    }
+    // One explicit catalogue request per user action. Do not issue automatic
+    // fallback search.list calls when a category returns no results.
     items=await addVideoDurations(items);
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
