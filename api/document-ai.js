@@ -586,6 +586,11 @@ async function youtubeSearch(req,res){
   }catch(error){
     if(String(error?.message||"").toLowerCase().includes("quota") && category!=="shorts"){
       try{
+        const piped=await youtubePipedFallback({category,q,pageToken});
+        if(piped){
+          if(category==="live")piped.items=piped.items.map(item=>({...item,live:item.live||false,upcoming:false}));
+          return res.status(200).json(piped);
+        }
         const fallbackCursor=pageToken.startsWith("qheyp2.")?"":pageToken;
         const fallback=await youtubePopularFallback({key,category,q,pageToken:fallbackCursor});
         if(fallback){
