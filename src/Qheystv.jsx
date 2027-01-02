@@ -53,7 +53,7 @@ const videoRef=useRef(null);
 const audioRef=useRef(null);
 const activeShelf=shelves.find(s=>s.id===category)||shelves[0];
 const load=useCallback(async({reset=true,term=search,tab=category,token="",force=false}={})=>{
-const cacheKey="qheystv:v4:"+source+":"+tab+":"+String(term||"").trim().toLowerCase();
+const cacheKey="qheystv:v5:"+source+":"+tab+":"+String(term||"").trim().toLowerCase();
 const legacyKey="qheystv:v2:"+source+":"+tab+":"+String(term||"").trim().toLowerCase();
 const saved=reset?(readSavedCatalogue(cacheKey)||readSavedCatalogue(legacyKey)):null;
 if(saved){setItems(saved.items);setNextPage(source==="youtube"?(saved.nextPageToken||""):"");if(saved.items.length)setSelected(previous=>previous&&previous._catalogSource===source&&saved.items.some(item=>item.id===previous.id)?previous:{...saved.items[0],_catalogSource:source});}
