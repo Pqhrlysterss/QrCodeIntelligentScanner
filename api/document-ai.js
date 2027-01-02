@@ -530,7 +530,7 @@ async function youtubeSearch(req,res){
         const fallback=await youtubePopularFallback({key,category,q,pageToken:fallbackCursor});
         if(fallback){
           // Keep short clips out of every long-form shelf, including event replays.
-          fallback.items=fallback.items.filter(item=>item.durationSeconds>180);
+          // Preserve every playable fallback result; short clips, trailers and highlights still belong in category shelves.
           if(category==="live")fallback.items=fallback.items.map(item=>({...item,live:false,upcoming:false,archive:true}));
           return res.status(200).json(fallback);
         }
