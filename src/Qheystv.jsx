@@ -51,10 +51,11 @@ const playerRef=useRef(null);
 const videoRef=useRef(null);
 const audioRef=useRef(null);
 const activeShelf=shelves.find(s=>s.id===category)||shelves[0];
-const load=useCallback(async({reset=true,term=search,tab=category,token=""}={})=>{
+const load=useCallback(async({reset=true,term=search,tab=category,token="",force=false}={})=>{
 const cacheKey="qheystv:v2:"+source+":"+tab+":"+String(term||"").trim().toLowerCase();
 const saved=reset?readSavedCatalogue(cacheKey):null;
 if(saved){setItems(saved.items);setNextPage(source==="youtube"?(saved.nextPageToken||""):"");if(saved.items.length)setSelected(previous=>previous&&previous._catalogSource===source&&saved.items.some(item=>item.id===previous.id)?previous:{...saved.items[0],_catalogSource:source});}
+if(saved&&!force&&reset){setError("");setLoading(false);return;}
 setLoading(true);setError("");
 try{const params=new URLSearchParams({category:tab});if(term.trim())params.set("q",term.trim());if(token)params.set("pageToken",token);
 const endpoint=source==="youtube"?"/api/document-ai?action=youtube&"+params.toString():"/api/document-ai?action=cloudflare-stream&"+new URLSearchParams({category:tab,...(term.trim()?{q:term.trim()}:{})}).toString();
@@ -63,7 +64,7 @@ const found=Array.isArray(data.items)?data.items:[];
 const merged=reset?found:[...items,...found];
 setItems(merged);setNextPage(source==="youtube"?(data.nextPageToken||""):"");
 if(reset){saveCatalogue(cacheKey,{items:found,nextPageToken:data.nextPageToken||""});setSelected(previous=>{if(previous&&previous._catalogSource===source&&found.some(item=>item.id===previous.id))return previous;return found.length?{...found[0],_catalogSource:source}:null;});}
-}catch(e){setError(saved?.items?.length?"Showing previously searched videos. The latest YouTube refresh is temporarily unavailable.":(e.message||"Unable to load QheysTV catalogue."));if(reset&&!saved?.items?.length){setItems([]);setSelected(null);}}finally{setLoading(false);}
+}catch(e){setError(saved?.items?.length?"Showing previously searched videos. The saved catalogue is available; refresh failed.":(e.message||"Unable to load QheysTV catalogue."));if(reset&&!saved?.items?.length){setItems([]);setSelected(null);}}finally{setLoading(false);}
 },[category,search,source,items]);
 useEffect(()=>{
   // Load the first catalogue page once on entry, then on deliberate
@@ -74,15 +75,9 @@ useEffect(()=>{
 const chooseShelf=id=>{setCategory(id);setSearch("");setQuery("");};
 
 const submitSearch=e=>{e.preventDefault();setCategory("for-you");setSearch(query.trim());libraryRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
-useEffect(()=>{
-  const interval=category==="live"?300000:900000;
-  const timer=window.setInterval(()=>{
-    if(hasRequestedCatalogue.current&&document.visibilityState==="visible"){
-      load({reset:true,term:search,tab:category,token:""});
-    }
-  },interval);
-  return()=>window.clearInterval(timer);
-},[load,category,search,source]);
+// Do not poll YouTube automatically: a saved catalogue is reused without spending
+// another Search Queries request. Users can explicitly request a refresh.
+
 const play=item=>{setSelected({...item,_catalogSource:source});playerRef.current?.scrollIntoView({behavior:"smooth",block:"start"});};
 useEffect(()=>{if(videoRef.current)videoRef.current.volume=1;if(audioRef.current)audioRef.current.volume=1;},[selected]);
 const selectedSource=selected?._catalogSource||source;
@@ -103,7 +98,7 @@ return <main className="qheystv-page">
 <div className="qheystv-source-switch" role="group" aria-label="QheysTV catalogues"><button className={source==="youtube"?"active":""} onClick={()=>setSource("youtube")}>QheysTV Catalog</button><button className={source==="cloudflare"?"active":""} onClick={()=>setSource("cloudflare")}>QheysTV Video Library</button></div>
 <nav className="qheystv-tabs" aria-label="Entertainment categories">{shelves.map(s=><button key={s.id} className={category===s.id?"active":""} onClick={()=>chooseShelf(s.id)}>{s.label}</button>)}</nav>
 {selected&&<div className="qheystv-now qheystv-now-under-hero"><div><span className="qheystv-eyebrow">NOW SELECTED</span><h2>{selected.title}</h2><p>{selected.publishedAt?new Date(selected.publishedAt).toLocaleDateString():""} · QheysTV</p></div><span className="qheystv-in-app-label">{youtubeCatalogOnly?"This item has no valid playback ID":"Playing inside QheysTV"}</span></div>}
-<section id="qheystv-library" ref={libraryRef} className="qheystv-library"><div className="qheystv-section-head"><div><span className="qheystv-eyebrow">DISCOVER</span><h2>{search?"Results for “"+search+"”":activeShelf.label}</h2><p>Enter your search and press the search button to retrieve matching videos. New catalogue posts refresh automatically, and Live Events checks current and scheduled broadcasts. Select a result to play an authorised source in the large-screen player. {source==="cloudflare"?"This shelf lists ready-to-stream media hosted in your Cloudflare Stream account.":"Use the player controls to adjust volume and seek backward or forward. Sound autoplay is attempted; your browser may require one tap to enable audio."}</p></div><button className="qheystv-refresh" onClick={()=>load({reset:true,term:search,tab:category,token:""})}>↻ Refresh</button></div>
+<section id="qheystv-library" ref={libraryRef} className="qheystv-library"><div className="qheystv-section-head"><div><span className="qheystv-eyebrow">DISCOVER</span><h2>{search?"Results for “"+search+"”":activeShelf.label}</h2><p>Enter your search and press the search button to retrieve matching videos. New catalogue posts refresh automatically, and Live Events checks current and scheduled broadcasts. Select a result to play an authorised source in the large-screen player. {source==="cloudflare"?"This shelf lists ready-to-stream media hosted in your Cloudflare Stream account.":"Use the player controls to adjust volume and seek backward or forward. Sound autoplay is attempted; your browser may require one tap to enable audio."}</p></div><button className="qheystv-refresh" onClick={()=>load({reset:true,term:search,tab:category,token:"",force:true})}>↻ Refresh</button></div>
 {error&&<div className="qheystv-error" role="alert">{error}</div>}{loading&&!items.length&&<div className="qheystv-loading">Retrieving the latest QheysTV posts and events…</div>}{!loading&&!error&&!items.length&&<div className="qheystv-empty">No catalogue items are available right now. Please try again later.</div>}
 <div className="qheystv-grid">{items.map(item=><button className={"qheystv-card "+(selected?.id===item.id?"chosen":"")} key={item.id} onClick={()=>play(item)}><span className="qheystv-thumb"><img src={item.thumbnail} alt="" loading="lazy"/><i>{String(item.type||item.mediaType||"").toLowerCase().includes("audio")?"♫":"▶"}</i>{item.live&&<b>LIVE</b>}{item.upcoming&&<b className="qheystv-upcoming">UPCOMING</b>}{mediaDuration(item)&&<em className="qheystv-duration">{mediaDuration(item)}</em>}</span><span className="qheystv-card-copy"><strong>{item.title}</strong><small>QheysTV</small></span></button>)}</div>
 {loading&&items.length>0&&<div className="qheystv-loading">Loading more…</div>}{nextPage&&<div className="qheystv-more"><button disabled={loading} onClick={()=>load({reset:false,term:search,tab:category,token:nextPage})}>Load more</button></div>}</section>
