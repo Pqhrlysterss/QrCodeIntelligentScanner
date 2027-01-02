@@ -41,6 +41,8 @@ const displayDuration=seconds=>{
   return hours?hours+":"+String(minutes).padStart(2,"0")+":"+String(secs).padStart(2,"0"):minutes+":"+String(secs).padStart(2,"0");
 };
 const mediaDuration=item=>item?.eventDurationLabel||displayDuration(item?.eventDurationSeconds)||item?.durationLabel||displayDuration(item?.durationSeconds);
+const readSavedCatalogue=key=>{try{const raw=window.localStorage.getItem(key);if(!raw)return null;const saved=JSON.parse(raw);return Array.isArray(saved?.items)?saved:null;}catch{return null;}};
+const saveCatalogue=(key,data)=>{try{window.localStorage.setItem(key,JSON.stringify({...data,savedAt:Date.now()}));}catch{}};
 function Qheystv(){
 const [category,setCategory]=useState("for-you"),[items,setItems]=useState([]),[selected,setSelected]=useState(null),[query,setQuery]=useState(""),[search,setSearch]=useState(""),[loading,setLoading]=useState(false),[error,setError]=useState(""),[nextPage,setNextPage]=useState(""),[source,setSource]=useState("youtube");
 const hasRequestedCatalogue=useRef(false);
@@ -50,13 +52,19 @@ const videoRef=useRef(null);
 const audioRef=useRef(null);
 const activeShelf=shelves.find(s=>s.id===category)||shelves[0];
 const load=useCallback(async({reset=true,term=search,tab=category,token=""}={})=>{
+const cacheKey="qheystv:v2:"+source+":"+tab+":"+String(term||"").trim().toLowerCase();
+const saved=reset?readSavedCatalogue(cacheKey):null;
+if(saved){setItems(saved.items);setNextPage(source==="youtube"?(saved.nextPageToken||""):"");if(saved.items.length)setSelected(previous=>previous&&previous._catalogSource===source&&saved.items.some(item=>item.id===previous.id)?previous:{...saved.items[0],_catalogSource:source});}
 setLoading(true);setError("");
 try{const params=new URLSearchParams({category:tab});if(term.trim())params.set("q",term.trim());if(token)params.set("pageToken",token);
 const endpoint=source==="youtube"?"/api/document-ai?action=youtube&"+params.toString():"/api/document-ai?action=cloudflare-stream&"+new URLSearchParams({category:tab,...(term.trim()?{q:term.trim()}:{})}).toString();
 const data=await fetchCatalogue(endpoint);
-const found=Array.isArray(data.items)?data.items:[];setItems(old=>reset?found:[...old,...found]);setNextPage(source==="youtube"?(data.nextPageToken||""):"");if(reset)setSelected(previous=>{if(previous&&previous._catalogSource===source&&found.some(item=>item.id===previous.id))return previous;return found.length?{...found[0],_catalogSource:source}:null;});
-}catch(e){setError(e.message||"Unable to load QheysTV catalogue.");if(reset){setItems([]);setSelected(null);}}finally{setLoading(false);}
-},[category,search,source]);
+const found=Array.isArray(data.items)?data.items:[];
+const merged=reset?found:[...items,...found];
+setItems(merged);setNextPage(source==="youtube"?(data.nextPageToken||""):"");
+if(reset){saveCatalogue(cacheKey,{items:found,nextPageToken:data.nextPageToken||""});setSelected(previous=>{if(previous&&previous._catalogSource===source&&found.some(item=>item.id===previous.id))return previous;return found.length?{...found[0],_catalogSource:source}:null;});}
+}catch(e){setError(saved?.items?.length?"Showing previously searched videos. The latest YouTube refresh is temporarily unavailable.":(e.message||"Unable to load QheysTV catalogue."));if(reset&&!saved?.items?.length){setItems([]);setSelected(null);}}finally{setLoading(false);}
+},[category,search,source,items]);
 useEffect(()=>{
   // Load the first catalogue page once on entry, then on deliberate
   // category/search/source changes. The API performs one search per load.
