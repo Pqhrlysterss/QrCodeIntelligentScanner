@@ -210,7 +210,6 @@ async function cloudflareStreamSearch(req,res){
 
 
 async function youtubePopularFallback({key,category,q,pageToken=""}) {
-  if (q) return null;
   const shelves = {
     "for-you":{regions:["US","GB","ZA"],ids:[]},
     nollywood:{regions:["NG","GH","ZA","US","GB"],ids:["1",""]},
@@ -315,9 +314,14 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
     const cat=String(video.snippet.categoryId||"");
     return shelf.ids.filter(Boolean).includes(cat);
   });
+  const queryWords=String(q||"").toLowerCase().split(/\\s+/).filter(word=>word.length>1);
+  const searchMatches=q?raw.filter(video=>{
+    const haystack=[video.snippet.title,video.snippet.description,video.snippet.channelTitle].join(" ").toLowerCase();
+    return queryWords.some(word=>haystack.includes(word));
+  }):[];
   // Do not let a single short title match hide the rest of the regional
   // category chart. The caller applies the one-hour rule after this merge.
-  const selected=["nollywood","bollywood"].includes(category)?matches:(shelf.ids.length?[...new Map([...matches,...categoryMatches].map(video=>[video.id,video])).values()]:raw);
+  const selected=q?searchMatches:(["nollywood","bollywood"].includes(category)?matches:(shelf.ids.length?[...new Map([...matches,...categoryMatches].map(video=>[video.id,video])).values()]:raw));
   const items=selected.map(video=>{
     const iso=video.contentDetails?.duration||"";
     const match=iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
@@ -497,7 +501,7 @@ async function youtubeSearch(req,res){
     }
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:variantIndex>0,source:"youtube-long-form"});
   }catch(error){
-    if(String(error?.message||"").toLowerCase().includes("quota") && !q && category!=="shorts"){
+    if(String(error?.message||"").toLowerCase().includes("quota") && category!=="shorts"){
       try{
         const fallbackCursor=pageToken.startsWith("qheyp2.")?"":pageToken;
         const fallback=await youtubePopularFallback({key,category,q,pageToken:fallbackCursor});
