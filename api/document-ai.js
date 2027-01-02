@@ -248,7 +248,22 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
     motorsports:{regions:["US","GB"],ids:["17"]},
     trailers:{regions:["US","GB","IN"],ids:["1","44"]}
   };
-  const shelf=shelves[category]||shelves["for-you"];
+  const queryText=String(q||"").toLowerCase();
+  const queryCategory=/(football|soccer|premier league|fifa|champions league)/.test(queryText)?"football"
+    :/(basketball|nba)/.test(queryText)?"basketball"
+    :/(netball)/.test(queryText)?"netball"
+    :/(cricket)/.test(queryText)?"cricket"
+    :/(rugby)/.test(queryText)?"rugby"
+    :/(boxing|boxer)/.test(queryText)?"boxing"
+    :/(wwe|wrestling)/.test(queryText)?"wwe"
+    :/(movie|film|nollywood|nigerian)/.test(queryText)?"nollywood"
+    :/(bollywood|hindi|indian)/.test(queryText)?"bollywood"
+    :/(cartoon|animation|nickelodeon)/.test(queryText)?"cartoons"
+    :/(music|song|concert)/.test(queryText)?"music"
+    :/(documentary|documentaries)/.test(queryText)?"documentaries"
+    :/(gaming|gameplay|games)/.test(queryText)?"gaming"
+    :null;
+  const shelf=q?(shelves[queryCategory]||{regions:["US","GB","ZA","IN","NG"],ids:["1","10","17","20","22","23","24","25","27","28"]}):(shelves[category]||shelves["for-you"]);
   const requests=[];
   const requestKeys=[];
   const cursors={};
