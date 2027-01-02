@@ -271,9 +271,10 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
     try{Object.assign(cursors,JSON.parse(Buffer.from(pageToken.slice(7),"base64url").toString("utf8")));}catch{}
   }
   let requestIndex=0;
-  for(const regionCode of shelf.regions){
+  for(const regionCode of [""]){
     for(const videoCategoryId of shelf.ids.length?shelf.ids:[""]){
-      const params=new URLSearchParams({key,part:"snippet,contentDetails",chart:"mostPopular",maxResults:"50",regionCode});
+      const params=new URLSearchParams({key,part:"snippet,contentDetails",chart:"mostPopular",maxResults:"50"});
+      // Do not set regionCode: the fallback catalogue must discover globally, not rank by a country.
       if(videoCategoryId)params.set("videoCategoryId",videoCategoryId);
       const cursorKey=regionCode+":"+videoCategoryId;
       if(cursors[cursorKey]==="__END__")continue;
@@ -351,7 +352,7 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
   const nextToken=hasMore
     ?"qheys1."+Buffer.from(JSON.stringify(nextCursors),"utf8").toString("base64url")
     :null;
-  return {items,nextPageToken:nextToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:true,source:"youtube-regional-popular-catalogue"};
+  return {items,nextPageToken:nextToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed:true,source:"youtube-global-popular-catalogue"};
 }
 
 async function youtubeSearch(req,res){
@@ -522,7 +523,7 @@ async function youtubeSearch(req,res){
         const fallback=await youtubePopularFallback({key,category,q,pageToken:fallbackCursor});
         if(fallback){
           // Keep short clips out of every long-form shelf, including event replays.
-          fallback.items=fallback.items.filter(item=>item.durationSeconds>=1200);
+          fallback.items=fallback.items.filter(item=>item.durationSeconds>180);
           if(category==="live")fallback.items=fallback.items.map(item=>({...item,live:false,upcoming:false,archive:true}));
           return res.status(200).json(fallback);
         }
