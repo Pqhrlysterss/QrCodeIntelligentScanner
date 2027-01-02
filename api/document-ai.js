@@ -417,7 +417,7 @@ async function youtubeSearch(req,res){
         if(!response.ok)return;
         for(const video of data.items||[]){
           const iso=video.contentDetails?.duration||"";
-          durationMap.set(video.id,{duration:iso,durationLabel:formatVideoRuntime(iso),durationSeconds:iso?Math.floor((Number(iso.match(/(\d+(?:\.\d+)?)H/)?.[1]||0)*3600)+(Number(iso.match(/(\d+(?:\.\d+)?)M/)?.[1]||0)*60)+Number(iso.match(/(\d+(?:\.\d+)?)S/)?.[1]||0)):null,tags:video.snippet?.tags||[]});
+          durationMap.set(video.id,{duration:iso,durationLabel:formatVideoRuntime(iso),durationSeconds:iso?Math.floor((Number(iso.match(/(\d+(?:\.\d+)?)H/)?.[1]||0)*3600)+(Number(iso.match(/(\d+(?:\.\d+)?)M/)?.[1]||0)*60)+Number(iso.match(/(\d+(?:\.\d+)?)S/)?.[1]||0)):null,tags:video.snippet?.tags||[],embeddable:video.status?.embeddable!==false,privacyStatus:video.status?.privacyStatus||"",regionRestriction:video.contentDetails?.regionRestriction||null});
         }
       }catch{}
     }));
