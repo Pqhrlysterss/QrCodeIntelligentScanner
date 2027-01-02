@@ -14,9 +14,9 @@ const youtubeVideoId=item=>{
 const isAudio=item=>String(item?.mediaType||item?.type||item?.mimeType||"").toLowerCase().startsWith("audio")||!!item?.audioUrl;
 const catalogueCache=new Map();
 const catalogueInflight=new Map();
-async function fetchCatalogue(endpoint){
+async function fetchCatalogue(endpoint,{force=false}={}){
   const cached=catalogueCache.get(endpoint);
-  if(cached&&cached.expiresAt>Date.now())return cached.data;
+  if(!force&&cached&&cached.expiresAt>Date.now())return cached.data;
   if(catalogueInflight.has(endpoint))return catalogueInflight.get(endpoint);
   const task=(async()=>{
     try{
@@ -61,7 +61,7 @@ if(saved&&!force&&reset){setError("");setLoading(false);return;}
 setLoading(true);setError("");
 try{const params=new URLSearchParams({category:tab});if(term.trim())params.set("q",term.trim());if(token)params.set("pageToken",token);
 const endpoint=source==="youtube"?"/api/document-ai?action=youtube&"+params.toString():"/api/document-ai?action=cloudflare-stream&"+new URLSearchParams({category:tab,...(term.trim()?{q:term.trim()}:{})}).toString();
-const data=await fetchCatalogue(endpoint);
+const data=await fetchCatalogue(endpoint,{force});
 const found=Array.isArray(data.items)?data.items:[];
 const merged=reset?found:[...items,...found];
 setItems(merged);setNextPage(source==="youtube"?(data.nextPageToken||""):"");
