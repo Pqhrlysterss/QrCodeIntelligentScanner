@@ -273,7 +273,7 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
   let requestIndex=0;
   for(const regionCode of [""]){
     for(const videoCategoryId of shelf.ids.length?shelf.ids:[""]){
-      const params=new URLSearchParams({key,part:"snippet,contentDetails",chart:"mostPopular",maxResults:"50"});
+      const params=new URLSearchParams({key,part:"snippet,contentDetails,status",chart:"mostPopular",maxResults:"50"});
       // Do not set regionCode: the fallback catalogue must discover globally, not rank by a country.
       if(videoCategoryId)params.set("videoCategoryId",videoCategoryId);
       const cursorKey=regionCode+":"+videoCategoryId;
@@ -338,7 +338,16 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
   // Do not let a single short title match hide the rest of the regional
   // category chart. The caller applies the one-hour rule after this merge.
   const selected=q?searchMatches:(["nollywood","bollywood"].includes(category)?matches:(shelf.ids.length?[...new Map([...matches,...categoryMatches].map(video=>[video.id,video])).values()]:raw));
-  const items=selected.map(video=>{
+  // Exclude videos YouTube marks private or non-embeddable, and videos explicitly blocked in Zambia.
+  const playable=selected.filter(video=>{
+    if(video.status?.privacyStatus && video.status.privacyStatus!=="public")return false;
+    if(video.status?.embeddable===false)return false;
+    const restriction=video.contentDetails?.regionRestriction||{};
+    if(Array.isArray(restriction.blocked)&&restriction.blocked.includes("ZM"))return false;
+    if(Array.isArray(restriction.allowed)&&!restriction.allowed.includes("ZM"))return false;
+    return true;
+  });
+  const items=playable.map(video=>{
     const iso=video.contentDetails?.duration||"";
     const match=iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
     const seconds=match?Math.floor(Number(match[1]||0)*3600+Number(match[2]||0)*60+Number(match[3]||0)):null;
@@ -498,9 +507,7 @@ async function youtubeSearch(req,res){
       if(variantToken)params.set("pageToken",variantToken);
       const body=await request(params);
       const enriched=await addVideoDurations(mapItems(body));
-      const accepted=category==="shorts"
-        ?enriched
-        :enriched.filter(item=>item.durationSeconds>180);
+      const accepted=enriched.filter(item=>item.embeddable!==false&&item.privacyStatus==="public"&&!(item.regionRestriction?.blocked||[]).includes("ZM")&&(!(item.regionRestriction?.allowed)||item.regionRestriction.allowed.includes("ZM"))).filter(item=>category==="shorts"||item.durationSeconds>180);
       const seen=new Set(items.map(item=>item.id));
       for(const item of accepted)if(!seen.has(item.id)){items.push(item);seen.add(item.id);}
       if(body.nextPageToken){
