@@ -284,7 +284,10 @@ async function youtubeSearch(req,res){
       }));
       return items.map(item=>({...item,...(byId.get(item.id)||{})})).filter(item=>item.embeddable===true&&item.privacyStatus==="public"&&item.ageRestricted!==true);
     }catch{
-      return items;
+      // Keep the catalogue usable if the optional duration/details lookup is
+      // temporarily unavailable (including a YouTube quota or network error).
+      // The caller can still display the search results without duration data.
+      return items.map(item=>({...item,durationLookupFailed:true}));
     }
   };
   try{
@@ -321,7 +324,10 @@ async function youtubeSearch(req,res){
     // The default For You shelf is a long-form discovery feed, not a Shorts feed.
     // Keep explicit user searches and every specialist shelf unrestricted.
     if(category==="for-you"&&!q){
-      items=items.filter(item=>Number(item.durationSeconds)>=240);
+      // Prefer long-form videos when duration metadata is available. If the
+      // optional details request fails, retain search results rather than
+      // presenting an empty shelf; explicit searches are always unrestricted.
+      items=items.filter(item=>item.durationLookupFailed===true||Number(item.durationSeconds)>=240);
     }
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
