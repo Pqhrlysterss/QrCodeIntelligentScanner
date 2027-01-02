@@ -238,11 +238,11 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
     nonprofits:{regions:["US","GB"],ids:["29"]},
     cartoons:{regions:["US","GB","IN"],ids:["1"]},
     nickelodeon:{regions:["US","GB"],ids:["1"]},
-    football:{regions:["GB","ZA","NG"],ids:["17"]},
+    football:{regions:["GB","ZA","NG","US","IN","AU","CA","IE"],ids:["17",""]},
     netball:{regions:["ZA","GB","AU"],ids:["17"]},
-    basketball:{regions:["US","GB"],ids:["17"]},
+    basketball:{regions:["US","GB","CA","AU","ZA"],ids:["17",""]},
     rugby:{regions:["ZA","GB","AU"],ids:["17"]},
-    cricket:{regions:["IN","ZA","GB"],ids:["17"]},
+    cricket:{regions:["IN","ZA","GB","AU","PK","BD"],ids:["17",""]},
     tennis:{regions:["US","GB","AU"],ids:["17"]},
     athletics:{regions:["US","GB","ZA"],ids:["17"]},
     motorsports:{regions:["US","GB"],ids:["17"]},
@@ -263,7 +263,7 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
     :/(documentary|documentaries)/.test(queryText)?"documentaries"
     :/(gaming|gameplay|games)/.test(queryText)?"gaming"
     :null;
-  const shelf=q?(shelves[queryCategory]||{regions:["US","GB","ZA","IN","NG"],ids:["1","10","17","20","22","23","24","25","27","28"]}):(shelves[category]||shelves["for-you"]);
+  const shelf=q?(shelves[queryCategory]||{regions:["US","GB","ZA","IN","NG","AU","CA","IE"],ids:[""]}):(shelves[category]||shelves["for-you"]);
   const requests=[];
   const requestKeys=[];
   const cursors={};
@@ -332,7 +332,7 @@ async function youtubePopularFallback({key,category,q,pageToken=""}) {
   const queryWords=String(q||"").toLowerCase().split(/\\s+/).filter(word=>word.length>1);
   const searchMatches=q?raw.filter(video=>{
     const haystack=[video.snippet.title,video.snippet.description,video.snippet.channelTitle].join(" ").toLowerCase();
-    return queryWords.some(word=>haystack.includes(word));
+    return queryWords.every(word=>haystack.includes(word));
   }):[];
   // Do not let a single short title match hide the rest of the regional
   // category chart. The caller applies the one-hour rule after this merge.
@@ -368,7 +368,7 @@ async function youtubeSearch(req,res){
   const buildParams=(term,eventType="",token="")=>{
     const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"50",q:term,relevanceLanguage:"en",safeSearch:"none",order:q?"relevance":"date"});
     if(category==="shorts")params.set("videoDuration","short");
-    else if(category!=="live")params.set("videoDuration","long");
+    
     if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);
     if(eventType)params.set("eventType",eventType);
     if(token)params.set("pageToken",token);
@@ -419,7 +419,7 @@ async function youtubeSearch(req,res){
       const body=await request(buildParams(term,"",pageToken));
       const items=await addVideoDurations(mapItems(body));
       // Preserve actual live/upcoming broadcasts, but keep archive shelves focused on full events.
-      const eventItems=items.filter(item=>item.live||item.upcoming||item.durationSeconds>=1200);
+      const eventItems=items.filter(item=>item.live||item.upcoming||item.durationSeconds>180);
       return res.status(200).json({
         items:eventItems.map(item=>({...item,live:item.live===true,upcoming:item.upcoming===true,archive:!item.live&&!item.upcoming})),
         nextPageToken:body.nextPageToken||null,
@@ -430,9 +430,9 @@ async function youtubeSearch(req,res){
       });
     }
 
-    // Ordinary catalogue shelves keep full-length videos of at least 20 minutes.
+    // Ordinary shelves retain videos longer than three minutes while excluding short clips.
     // Shorts are only returned for an explicit Shorts search.
-    const variants=q?[q,q+" full length",q+" complete video",q+" one hour",q+" full event"]:(category==="shorts"?[defaults.shorts]:({
+    const variants=q?[q]:(category==="shorts"?[defaults.shorts]:({
       "for-you":["trending full length videos","popular full length videos","complete long videos"],
       nollywood:["Nollywood full movies","Nigerian full length movies","Ghanaian full movies"],
       bollywood:["Bollywood full movies","Hindi full length movies","Indian full movies"],
@@ -492,14 +492,14 @@ async function youtubeSearch(req,res){
     let items=[],nextPageToken=null,attempts=0;
     while(variantIndex<variants.length&&attempts<variants.length){
       const params=buildParams(variants[variantIndex]);
-      if(category!=="shorts")params.set("videoDuration","long");
+      
       params.set("order",q?"relevance":(category==="for-you"?"viewCount":"date"));
       if(variantToken)params.set("pageToken",variantToken);
       const body=await request(params);
       const enriched=await addVideoDurations(mapItems(body));
       const accepted=category==="shorts"
         ?enriched
-        :enriched.filter(item=>item.durationSeconds>=1200);
+        :enriched.filter(item=>item.durationSeconds>180);
       const seen=new Set(items.map(item=>item.id));
       for(const item of accepted)if(!seen.has(item.id)){items.push(item);seen.add(item.id);}
       if(body.nextPageToken){
