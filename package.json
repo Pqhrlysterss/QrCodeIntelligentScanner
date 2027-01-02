@@ -88,7 +88,8 @@
   },
   "allowScripts": {
     "tesseract.js@6.0.1": false,
-    "electron-winstaller@5.4.0": true
+    "electron-winstaller@5.4.0": true,
+    "protobufjs@7.6.6": true
   },
   "overrides": {
     "image-size": "2.0.3",
