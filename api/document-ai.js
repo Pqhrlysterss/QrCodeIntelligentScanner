@@ -12,12 +12,17 @@ async function fetchYouTubeJson(url,ttlMs=300000){
   const pending=youtubeJsonInflight.get(url);
   if(pending)return pending;
   const task=(async()=>{
-    const response=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok){const error=new Error(data?.error?.message||"YouTube could not complete the catalogue request.");error.status=response.status;throw error;}
-    youtubeJsonCache.set(url,{data,expiresAt:Date.now()+ttlMs});
-    if(youtubeJsonCache.size>500){for(const [key,value] of youtubeJsonCache){if(value.expiresAt<=Date.now())youtubeJsonCache.delete(key);}if(youtubeJsonCache.size>500)youtubeJsonCache.delete(youtubeJsonCache.keys().next().value);}
-    return data;
+    try{
+      const response=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok){const error=new Error(data?.error?.message||"YouTube could not complete the catalogue request.");error.status=response.status;throw error;}
+      youtubeJsonCache.set(url,{data,expiresAt:Date.now()+ttlMs});
+      if(youtubeJsonCache.size>500){for(const [key,value] of youtubeJsonCache){if(value.expiresAt<=Date.now())youtubeJsonCache.delete(key);}if(youtubeJsonCache.size>500)youtubeJsonCache.delete(youtubeJsonCache.keys().next().value);}
+      return data;
+    }catch(error){
+      if(cached)return cached.data;
+      throw error;
+    }
   })().finally(()=>youtubeJsonInflight.delete(url));
   youtubeJsonInflight.set(url,task);
   return task;
