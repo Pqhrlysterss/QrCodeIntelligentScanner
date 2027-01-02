@@ -3,6 +3,26 @@ import { PDFDocument } from "pdf-lib";
 import signpdf from "@signpdf/signpdf";
 import { P12Signer } from "@signpdf/signer-p12";
 import { pdflibAddPlaceholder } from "@signpdf/placeholder-pdf-lib";
+const youtubeJsonCache=new Map();
+const youtubeJsonInflight=new Map();
+async function fetchYouTubeJson(url,ttlMs=300000){
+  const now=Date.now();
+  const cached=youtubeJsonCache.get(url);
+  if(cached&&cached.expiresAt>now)return cached.data;
+  const pending=youtubeJsonInflight.get(url);
+  if(pending)return pending;
+  const task=(async()=>{
+    const response=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok){const error=new Error(data?.error?.message||"YouTube could not complete the catalogue request.");error.status=response.status;throw error;}
+    youtubeJsonCache.set(url,{data,expiresAt:Date.now()+ttlMs});
+    if(youtubeJsonCache.size>500){for(const [key,value] of youtubeJsonCache){if(value.expiresAt<=Date.now())youtubeJsonCache.delete(key);}if(youtubeJsonCache.size>500)youtubeJsonCache.delete(youtubeJsonCache.keys().next().value);}
+    return data;
+  })().finally(()=>youtubeJsonInflight.delete(url));
+  youtubeJsonInflight.set(url,task);
+  return task;
+}
+
 const firstEnv = (...names) => names.map((name) => String(process.env[name] || "").trim()).find(Boolean) || "";
 const parseKeys = (raw) => {
   const value = String(raw || "").trim();
@@ -226,25 +246,48 @@ async function youtubeSearch(req,res){
     if(token)params.set("pageToken",token);
     return params;
   };
-  const request=async params=>{
-    const upstream=await fetch("https://www.googleapis.com/youtube/v3/search?"+params.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(14000)});
-    const body=await upstream.json().catch(()=>({}));
-    if(!upstream.ok){const error=new Error(body?.error?.message||"YouTube could not complete the catalogue request.");error.status=upstream.status;throw error;}
-    return body;
-  };
+  const request=async params=>fetchYouTubeJson("https://www.googleapis.com/youtube/v3/search?"+params.toString(),300000);
   const mapItems=body=>(body.items||[]).filter(x=>x.id?.videoId).map(x=>({
     id:x.id.videoId,title:x.snippet?.title||"Untitled video",description:x.snippet?.description||"",
     channelTitle:x.snippet?.channelTitle||"",publishedAt:x.snippet?.publishedAt||"",
     live:x.snippet?.liveBroadcastContent==="live",upcoming:x.snippet?.liveBroadcastContent==="upcoming",
     thumbnail:x.snippet?.thumbnails?.high?.url||x.snippet?.thumbnails?.medium?.url||x.snippet?.thumbnails?.default?.url||""
   }));
+  const parseIsoDuration=value=>{
+    const match=String(value||"").match(/^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+(?:\\.\\d+)?)S)?$/i);
+    return match?Math.floor(Number(match[1]||0)*3600+Number(match[2]||0)*60+Number(match[3]||0)):null;
+  };
+  const formatDuration=seconds=>{
+    if(!Number.isFinite(seconds)||seconds<=0)return "";
+    const total=Math.floor(seconds),hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60),secs=total%60;
+    return hours?hours+":"+String(minutes).padStart(2,"0")+":"+String(secs).padStart(2,"0"):minutes+":"+String(secs).padStart(2,"0");
+  };
+  const addVideoDurations=async items=>{
+    const ids=items.map(item=>item.id).filter(Boolean);
+    if(!ids.length)return items;
+    const url="https://www.googleapis.com/youtube/v3/videos?"+new URLSearchParams({part:"contentDetails,liveStreamingDetails",id:ids.join(","),key});
+    try{
+      const metadata=await fetchYouTubeJson(url,6*60*60*1000);
+      const byId=new Map((metadata.items||[]).map(video=>{
+        const seconds=parseIsoDuration(video.contentDetails?.duration);
+        const live=video.liveStreamingDetails||{};
+        const start=Date.parse(live.scheduledStartTime||live.actualStartTime||"");
+        const end=Date.parse(live.scheduledEndTime||live.actualEndTime||"");
+        const eventSeconds=Number.isFinite(start)&&Number.isFinite(end)&&end>start?Math.floor((end-start)/1000):null;
+        return [video.id,{durationSeconds:seconds,durationLabel:formatDuration(seconds),eventDurationSeconds:eventSeconds,eventDurationLabel:formatDuration(eventSeconds),scheduledStartTime:live.scheduledStartTime||live.actualStartTime||"",scheduledEndTime:live.scheduledEndTime||live.actualEndTime||""}];
+      }));
+      return items.map(item=>({...item,...(byId.get(item.id)||{})}));
+    }catch{
+      return items;
+    }
+  };
   try{
     if(category==="live"){
       // One broad search returns current, scheduled and archived broadcasts.
       // This avoids three quota-heavy search.list calls on every live refresh.
       const term=q||defaults.live;
       const body=await request(buildParams(term,"",pageToken));
-      const items=mapItems(body).map(item=>({
+      const items=(await addVideoDurations(mapItems(body))).map(item=>({
         ...item,
         live:item.live===true,
         upcoming:item.upcoming===true
@@ -265,16 +308,7 @@ async function youtubeSearch(req,res){
     let items=mapItems(body);
     let nextPageToken=body.nextPageToken||null;
     let fallbackUsed=false;
-    if(!pageToken){
-      const longFormParams=buildParams(term);
-      longFormParams.set("videoDuration","long");
-      longFormParams.set("order","relevance");
-      const longFormBody=await request(longFormParams);
-      const seen=new Set(items.map(item=>item.id));
-      for(const item of mapItems(longFormBody)){
-        if(!seen.has(item.id)){items.push(item);seen.add(item.id);}
-      }
-    }
+
     if(!items.length&&!pageToken){
       // First retry without the YouTube category filter: some categories are
       // inconsistently assigned by YouTube even when matching videos exist.
@@ -301,6 +335,7 @@ async function youtubeSearch(req,res){
       nextPageToken=fallbackBody.nextPageToken||null;
       fallbackUsed=true;
     }
+    items=await addVideoDurations(items);
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
     if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
