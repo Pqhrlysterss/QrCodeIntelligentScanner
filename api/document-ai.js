@@ -282,7 +282,11 @@ async function youtubeSearch(req,res){
         const statistics=video.statistics||{};
         return [video.id,{durationSeconds:seconds,durationLabel:formatDuration(seconds),eventDurationSeconds:eventSeconds,eventDurationLabel:formatDuration(eventSeconds),scheduledStartTime:live.scheduledStartTime||live.actualStartTime||"",scheduledEndTime:live.scheduledEndTime||live.actualEndTime||"",viewCount:Number(statistics.viewCount||0),likeCount:Number(statistics.likeCount||0),embeddable:video.status?.embeddable===true,privacyStatus:video.status?.privacyStatus||"",ageRestricted:video.contentDetails?.contentRating?.ytRating==="ytAgeRestricted"}];
       }));
-      return items.map(item=>({...item,...(byId.get(item.id)||{})})).filter(item=>item.embeddable===true&&item.privacyStatus==="public"&&item.ageRestricted!==true);
+      return items.map(item=>({...item,...(byId.get(item.id)||{})}))
+        // Search results are already public catalogue candidates. Exclude only
+        // videos explicitly marked private, non-embeddable or age-restricted;
+        // missing optional status fields must not erase an entire shelf.
+        .filter(item=>item.privacyStatus!=="private"&&item.embeddable!==false&&item.ageRestricted!==true);
     }catch{
       // Keep the catalogue usable if the optional duration/details lookup is
       // temporarily unavailable (including a YouTube quota or network error).
@@ -324,10 +328,11 @@ async function youtubeSearch(req,res){
     // The default For You shelf is a long-form discovery feed, not a Shorts feed.
     // Keep explicit user searches and every specialist shelf unrestricted.
     if(category==="for-you"&&!q){
-      // Prefer long-form videos when duration metadata is available. If the
-      // optional details request fails, retain search results rather than
-      // presenting an empty shelf; explicit searches are always unrestricted.
-      items=items.filter(item=>item.durationLookupFailed===true||Number(item.durationSeconds)>=240);
+      // Prefer videos of at least four minutes. If this page has no verified
+      // long-form results, retain its original results rather than show an
+      // empty shelf. Explicit searches and specialist shelves stay unrestricted.
+      const longForm=items.filter(item=>item.durationLookupFailed===true||Number(item.durationSeconds)>=240);
+      if(longForm.length)items=longForm;
     }
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
