@@ -245,7 +245,7 @@ async function youtubeSearch(req,res){
   const defaults={"for-you":"trending videos",nollywood:"new Nollywood official movies trailers",bollywood:"new Bollywood official movies trailers",series:"new web series official episodes",shows:"new TV shows official clips episodes talk shows reality shows",documentaries:"new documentary films official episodes",action:"new action movie official trailers clips",wwe:"WWE latest official highlights interviews",boxing:"boxing latest official highlights interviews",live:"live sports football netball boxing WWE events",movies:"new film animation official trailers",sports:"latest sports highlights official",music:"new official music videos",news:"latest news current affairs",autos:"new automotive cars vehicles",animals:"pets animals wildlife",travel:"travel events destinations",gaming:"new gaming gameplay",people:"people blogs",comedy:"new comedy",entertainment:"new entertainment",howto:"new how to tutorials style",education:"new educational learning",science:"new science technology",nonprofits:"nonprofit activism",cartoons:"new cartoons animated series official clips",nickelodeon:"Nickelodeon official cartoons kids shows",football:"football soccer latest official highlights goals",netball:"netball latest matches live events highlights",basketball:"basketball official highlights",rugby:"rugby union league official highlights",cricket:"cricket official highlights",tennis:"tennis official highlights",athletics:"athletics track field official highlights",motorsports:"motorsports Formula 1 rally official highlights",trailers:"new official movie trailers"};
   const categoryIds={movies:"1",autos:"2",music:"10",animals:"15",sports:"17",travel:"19",gaming:"20",people:"22",comedy:"23",entertainment:"24",news:"25",howto:"26",education:"27",science:"28",nonprofits:"29",shows:"43",trailers:"44"};
   const buildParams=(term,eventType="",token="")=>{
-    const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"50",q:term,relevanceLanguage:"en",safeSearch:"none",order:"date"});
+    const params=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"50",q:term,relevanceLanguage:"en",safeSearch:"none",videoDuration:"any",order:category==="live"?"date":"relevance"});
     if(categoryIds[category])params.set("videoCategoryId",categoryIds[category]);
     if(eventType)params.set("eventType",eventType);
     if(token)params.set("pageToken",token);
@@ -270,7 +270,7 @@ async function youtubeSearch(req,res){
   const addVideoDurations=async items=>{
     const ids=items.map(item=>item.id).filter(Boolean);
     if(!ids.length)return items;
-    const url="https://www.googleapis.com/youtube/v3/videos?"+new URLSearchParams({part:"contentDetails,liveStreamingDetails",id:ids.join(","),key});
+    const url="https://www.googleapis.com/youtube/v3/videos?"+new URLSearchParams({part:"contentDetails,liveStreamingDetails,statistics",id:ids.join(","),key});
     try{
       const metadata=await fetchYouTubeJson(url,6*60*60*1000);
       const byId=new Map((metadata.items||[]).map(video=>{
@@ -279,7 +279,8 @@ async function youtubeSearch(req,res){
         const start=Date.parse(live.scheduledStartTime||live.actualStartTime||"");
         const end=Date.parse(live.scheduledEndTime||live.actualEndTime||"");
         const eventSeconds=Number.isFinite(start)&&Number.isFinite(end)&&end>start?Math.floor((end-start)/1000):null;
-        return [video.id,{durationSeconds:seconds,durationLabel:formatDuration(seconds),eventDurationSeconds:eventSeconds,eventDurationLabel:formatDuration(eventSeconds),scheduledStartTime:live.scheduledStartTime||live.actualStartTime||"",scheduledEndTime:live.scheduledEndTime||live.actualEndTime||""}];
+        const statistics=video.statistics||{};
+        return [video.id,{durationSeconds:seconds,durationLabel:formatDuration(seconds),eventDurationSeconds:eventSeconds,eventDurationLabel:formatDuration(eventSeconds),scheduledStartTime:live.scheduledStartTime||live.actualStartTime||"",scheduledEndTime:live.scheduledEndTime||live.actualEndTime||"",viewCount:Number(statistics.viewCount||0),likeCount:Number(statistics.likeCount||0)}];
       }));
       return items.map(item=>({...item,...(byId.get(item.id)||{})}));
     }catch{
