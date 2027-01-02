@@ -35,6 +35,7 @@ export default function CommercialHome({setActive,user,hasPaidAccess,templateCou
    </div>
   </section>
   <section className="commercial-bottom-band qheystv-dashboard-promo"><div><span>QHEYSTV · ENTERTAINMENT</span><h3>Movies, series, live events and more — in one entertainment destination.</h3><p>Explore Nollywood, Bollywood, TV shows, documentaries, action, sports, WWE, boxing and other available categories. Supported streams play inside the Qheystv viewing experience where the source permits it.</p></div><button onClick={()=>setActive("Qheystv")}>Open Qheystv <ArrowUpRight size={16}/></button></section>
+  <section className="commercial-bottom-band youtube-integration-promo"><div><span>YOUTUBE API INTEGRATION · GLOBAL COMPLIANCE</span><h3>Explore our YouTube technology integration</h3><p>Learn how QScans and QHeystv use YouTube API Services for video discovery and public metadata, and read about our approach to YouTube branding, platform policies, privacy and applicable global requirements.</p></div><button onClick={()=>setActive("YouTube & Global Compliance")}>View YouTube integration & compliance <ArrowUpRight size={16}/></button></section>
   <section className="commercial-metrics">
    <div><span>YOUR WORKSPACE</span><b>{user?.email?"Personal account":"Guest access"}</b><small>{hasPaidAccess?"Paid workspace access":"Free access · Upgrade for eligible premium tools"}</small></div>
    <div><span>PRODUCTIVITY AREAS</span><b>5 connected suites</b><small>Office, PDF, design, scanning and business</small></div>
