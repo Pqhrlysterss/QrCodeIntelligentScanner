@@ -450,6 +450,22 @@ async function youtubeSearch(req,res){
       motorsports:["full motorsport races","complete Formula 1 races replay","full racing events"],
       trailers:["full length movie previews","complete film showcases","long movie featurettes"]
     }[category]||["full length "+category+" videos","complete "+category+" videos","one hour "+category+" videos"]));
+    if(!q&&category!=="shorts"){
+      variants.push(
+        "latest "+category+" full length videos",
+        "classic "+category+" full videos",
+        "complete "+category+" events replay",
+        "old "+category+" full videos",
+        "new "+category+" long form videos",
+        "full "+category+" archive",
+        "complete "+category+" episodes",
+        "full "+category+" documentaries",
+        category+" full broadcast",
+        category+" complete programme",
+        category+" full event recording",
+        category+" long form collection"
+      );
+    }
     let variantIndex=0,variantToken="";
     if(pageToken.startsWith("qheyp2.")){
       try{const cursor=JSON.parse(Buffer.from(pageToken.slice(7),"base64url").toString("utf8"));variantIndex=Math.max(0,Math.min(variants.length,Number(cursor.i)||0));variantToken=String(cursor.t||"");}catch{}
