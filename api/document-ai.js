@@ -318,6 +318,11 @@ async function youtubeSearch(req,res){
     // One explicit catalogue request per user action. Do not issue automatic
     // fallback search.list calls when a category returns no results.
     items=await addVideoDurations(items);
+    // The default For You shelf is a long-form discovery feed, not a Shorts feed.
+    // Keep explicit user searches and every specialist shelf unrestricted.
+    if(category==="for-you"&&!q){
+      items=items.filter(item=>Number(item.durationSeconds)>=240);
+    }
     return res.status(200).json({items,nextPageToken,refreshedAt:new Date().toISOString(),resultCount:items.length,fallbackUsed});
   }catch(error){
     if(error?.name==="TimeoutError")return res.status(504).json({error:"Qheystv catalogue refresh timed out. Please try again."});
