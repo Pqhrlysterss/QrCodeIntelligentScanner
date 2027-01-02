@@ -68,8 +68,8 @@ const friendlyGoogleAuthError = (error) => {
   }
   return message;
 };
-const publicInfoPages = new Set(["About Us", "FAQ", "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark", "Data Subject Rights", "Data Deletions", "Contact Us", "Compliance", "Public Compliance Centre", "Qizmoney"]);
-const routePageNames = ["Overview","Qheystv","Business Workspaces","Template Library","Account History","QR & Barcode Studio","Scan a link","Document Scanner","Scan History","Documents","QR Docs Suite","Office Suite","Word Studio","PDF Studio","Document Studio","Spreadsheet Studio","Excel Studio","Slide Studio","PowerPoint Studio","Creative Studio","Vecta Studio","Passport Photo Creator","Document Converter","Document Resizer","File Extractor","Electronic Signature","Document Combiner","Document Sharing","Document Unlocker","Document Reader","Sound","Video Downloader","Social Media Downloader","Business Services","Service Requests","Domains & Email","Communications","Virtual Numbers","Global Virtual Office","Virtual Office Plan","Virtual Office Marketplace","Submit Office Documents","Plans & Billing","Public Compliance Centre","Compliance","About Us","FAQ","Terms of Service","Refund Policy","Privacy Policy","Copyright & Trademark","Data Subject Rights","Data Deletions","Contact Us","TikTok Ads","Install App","Qizmoney","Qiz Financial Banks","Admin & Security","Admin Dashboard","Content Management","Settings"];
+const publicInfoPages = new Set(["About Us", "FAQ", "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark", "Data Subject Rights", "Data Deletions", "Contact Us", "Compliance", "Public Compliance Centre", "YouTube & Global Compliance", "YouTube & Global Compliance", "Qizmoney"]);
+const routePageNames = ["Overview","Qheystv","Business Workspaces","Template Library","Account History","QR & Barcode Studio","Scan a link","Document Scanner","Scan History","Documents","QR Docs Suite","Office Suite","Word Studio","PDF Studio","Document Studio","Spreadsheet Studio","Excel Studio","Slide Studio","PowerPoint Studio","Creative Studio","Vecta Studio","Passport Photo Creator","Document Converter","Document Resizer","File Extractor","Electronic Signature","Document Combiner","Document Sharing","Document Unlocker","Document Reader","Sound","Video Downloader","Social Media Downloader","Business Services","Service Requests","Domains & Email","Communications","Virtual Numbers","Global Virtual Office","Virtual Office Plan","Virtual Office Marketplace","Submit Office Documents","Plans & Billing","Public Compliance Centre","Compliance","YouTube & Global Compliance","About Us","FAQ","Terms of Service","Refund Policy","Privacy Policy","Copyright & Trademark","Data Subject Rights","Data Deletions","Contact Us","TikTok Ads","Install App","Qizmoney","Qiz Financial Banks","Admin & Security","Admin Dashboard","Content Management","Settings"];
 const pageSlug = (page) => page === "Overview" ? "home" : String(page).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const resolvePageFromLocation = () => {
   const params = new URLSearchParams(window.location.search);
@@ -90,7 +90,7 @@ const freeAccessPages = new Set([
   "Video Downloader", "Sound", "Social Media Downloader",
   "Plans & Billing", "Settings", "Install App", "Qizmoney", "About Us", "FAQ",
   "Terms of Service", "Refund Policy", "Privacy Policy", "Copyright & Trademark", "TikTok Ads",
-  "Data Subject Rights", "Data Deletions", "Contact Us", "Compliance", "Public Compliance Centre"
+  "Data Subject Rights", "Data Deletions", "Contact Us", "Compliance", "Public Compliance Centre", "YouTube & Global Compliance"
 ]);
 const visitorFreePages = new Set([
   "Overview", "Qheystv", "Document Scanner", "QR Docs Suite",
